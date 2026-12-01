@@ -19,6 +19,17 @@ describe('LenziGlassKnob', () => {
     }
   });
 
+  it("its glass is kube.io's slider's: a convex bezel round a flat middle, its rim reaching the rail and showing it (lenzi, 2026-12-01)", () => {
+    expect(KNOB_GLASS.dome).toBe(false);
+    expect(KNOB_GLASS.surface).toBe('squircle');
+    expect(KNOB_GLASS.reachMiddle).toBe(true);
+    expect(KNOB_GLASS.reflection).toBe(1);
+    expect(KNOB_GLASS.fine).toBe('held');
+    // the capsules that slide over words keep their own: no reflection of the words, the limit they were tuned with
+    expect(CAPSULE_SETTINGS.reflection).toBe(0);
+    expect(CAPSULE_SETTINGS.reachMiddle).toBeFalsy();
+  });
+
   it('is thin by default, a little taller than a rail (lenzi, 2026-11-26: "i pomelli più fini"), its lens 1.35 times it', () => {
     const { knob, element } = make();
     expect(knob.size()).toEqual(KNOB_SIZES.capsule);

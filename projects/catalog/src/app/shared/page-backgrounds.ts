@@ -45,10 +45,10 @@ const NONE: PageBackground = { computer: null, phone: 'same' };
  * three materials, the glass liquid (lenzi, 2026-11-26: the home's scene moves inside one of its tiles instead: "al
  * posto di metterle come sfondo vorrei applicarlo ad una delle schede della overview"); the same behind the components
  * (lenzi, 2026-11-26: "nella pagina dei components sempre lo sfondo della overview"; before, the home's scene, from
- * 2026-11-14: "put the same scene that there's on the overview in the background of the components"), the lighter
- * ones on a phone; nothing behind the rest.
+ * 2026-11-14: "put the same scene that there's on the overview in the background of the components"), and behind the
+ * highlights' page, whose tiles are lit by the same blobs (2026-12-01); the lighter ones on a phone; nothing behind the rest.
  */
-export const OWN_BACKGROUNDS: Readonly<Record<string, PageBackground>> = { '': OVERVIEW, components: OVERVIEW };
+export const OWN_BACKGROUNDS: Readonly<Record<string, PageBackground>> = { '': OVERVIEW, components: OVERVIEW, highlights: OVERVIEW };
 
 /** The page whose background an address has: a component's is every component's; a frame or a scene's, none. */
 export function backgroundKey(url: string): string | null {

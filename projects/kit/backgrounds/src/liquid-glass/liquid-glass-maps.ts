@@ -26,9 +26,10 @@ export interface LenziLiquidGlassShape {
   ior: number;
   surface: LenziGlassSurface;
   /**
-   * How wide the line on its edge is, times kube.io's (1: about 1.5 px, brightest 1 px in). Wider on a screen of
-   * density 1 (lenzi, 2026-11-27, on an Intel UHD at 1920 × 1080: "sti cazzo di bordi non sono come ti ho chiesto ieri"):
-   * kube.io's line there is two px alike, with no px to fade over nor to narrow by, so it showed as a hard border.
+   * How wide the line on its edge is, times kube.io's (1: about 1.5 px, brightest 1 px in; 0.25 at least). The kit's
+   * variables say it (`--lenzi-liquid-line`, `--lenzi-liquid-line-low`: `lineWidth`), wider on a screen of density 1
+   * (lenzi, 2026-11-27, on an Intel UHD at 1920 × 1080: "sti cazzo di bordi non sono come ti ho chiesto ieri"): kube.io's
+   * line there is two px alike, with no px to fade over nor to narrow by, so it showed as a hard border.
    */
   line?: number;
 }
@@ -253,8 +254,9 @@ function mapsOf(field: DistanceField, bezel: number, optics: Optics): LenziLiqui
   };
   const displacement = new Uint8ClampedArray(width * height * 4);
   const specular = new Uint8ClampedArray(width * height * 4);
-  // the line's width, times kube.io's: its brightest point and its fade move in with it
-  const wide = Math.max(1, optics.line ?? 1);
+  // the line's width, times kube.io's: its brightest point and its fade move in with it (finer than kube.io's too: lenzi,
+  // 2026-12-01, "vorrei che questi nel mezzo fossero più fini")
+  const wide = Math.max(0.25, optics.line ?? 1);
   /** One point of the glass: its shift (a vector, -1 to 1 of the largest) and its line (0 to 1); null outside. */
   const sample = (px: number, py: number) => {
     const d = -distance(px, py);
@@ -275,6 +277,18 @@ function mapsOf(field: DistanceField, bezel: number, optics: Optics): LenziLiqui
   // A pixel the outline crosses is four points averaged (lenzi, 2026-11-25: "attiva antialiasing"): its line and its
   // bending fade with how much of it is glass, instead of a staircase round the corners.
   const SUB = [-0.25, 0.25];
+  // The line itself, wherever it is, sixteen points of each px averaged (lenzi, 2026-12-01, a corner's highlight: "i
+  // corner a caso rispondono male agli highlight dinamici"; "è comunque tutto a zigzag"): taken at the middle of each px
+  // only, a line about as wide as a px came out round a corner in steps, some px on its brightest point and the next
+  // beside it. Over a whole px, each is as much of the line as covers it: smooth however fine (its variables). Made once.
+  const FINE = [-0.375, -0.125, 0.125, 0.375];
+  const reach = 2.4 * wide + 1;
+  const glintAt = (px: number, py: number) => {
+    const d = -distance(px, py);
+    if (d <= 0 || d >= bezel) return 0;
+    const line = Math.max(0, 1 - ((d - wide) / (1.4 * wide)) ** 2);
+    return line * line;
+  };
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const px = x + 0.5;
@@ -286,19 +300,23 @@ function mapsOf(field: DistanceField, bezel: number, optics: Optics): LenziLiqui
       const points = edge ? SUB.flatMap((oy) => SUB.map((ox) => sample(px + ox, py + oy))) : [sample(px, py)];
       let sx = 0;
       let sy = 0;
-      let lit = 0;
       for (const point of points) {
         if (!point) continue;
         sx += point.sx;
         sy += point.sy;
-        lit += point.glint;
       }
       const n = points.length;
       displacement[at] = Math.round(128 + (sx / n) * 127);
       displacement[at + 1] = Math.round(128 + (sy / n) * 127);
+      // the line: over the whole px where it may be, else none
+      let lit = 0;
+      if (d > -1 && d < reach) {
+        for (const oy of FINE) for (const ox of FINE) lit += glintAt(px + ox, py + oy);
+        lit /= FINE.length * FINE.length;
+      }
       // kube.io's: alpha the glint squared, the colour the glint (grey where it is faint, white where it is bright)
-      specular[at] = specular[at + 1] = specular[at + 2] = displacement[at + 2] = Math.round(255 * Math.sqrt(lit / n));
-      specular[at + 3] = Math.round((255 * lit) / n);
+      specular[at] = specular[at + 1] = specular[at + 2] = displacement[at + 2] = Math.round(255 * Math.sqrt(lit));
+      specular[at + 3] = Math.round(255 * lit);
     }
   }
   return { width, height, displacement, scale: largest, specular };

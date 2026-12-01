@@ -13,8 +13,8 @@ test('the site map lists the fixed pages and one page per piece, with what each 
   for (const key of ['', 'components', 'rules', 'ai-rules', 'variables', 'libraries', 'history', 'admin', 'components/add-button']) {
     assert.ok(keys.includes(key), key || 'the overview');
   }
-  // the catalog itself is always public; the documents' pages are the admin's to hide
-  assert.deepEqual(pages.filter((page) => !page.always).map((page) => page.key).sort(), ['ai-rules', 'history', 'libraries', 'rules', 'variables']);
+  // the catalog itself is always public; the documents' pages are the admin's to hide (the highlights', 2026-12-01, too)
+  assert.deepEqual(pages.filter((page) => !page.always).map((page) => page.key).sort(), ['ai-rules', 'highlights', 'history', 'libraries', 'rules', 'variables']);
 });
 
 test('every file a page reads exists in the kit', async () => {

@@ -67,7 +67,7 @@ change from one into another and melt into each other where they meet, glowing o
 | input | `spin` | `number`, turns a minute | `1.2` |
 | input | `shapes` | `string[]` (`BLOB_SHAPE_NAMES`) | `DEFAULT_BLOB_SHAPES` |
 | input | `merge` | `number` 0..1 | `0.35` |
-| input | `soft` | `number` px | `2` |
+| input | `soft` | `number` px | `0.5` (sharp, smoothed over a px of the screen at least, `EDGE_PX`; 2 before 2026-12-01, lenzi: "Prediligi solo la qualità adesso", then "è comunque tutto a zigzag") |
 | input | `pull` | `number` 0..1 (the pointer draws them) | `0` |
 | input | `throwable` | `boolean` (the pointer throws them) | `false` |
 | input | `materials` | `('lamp' \| 'glass' \| 'solid')[]`, each blob's, round again | `['lamp']` |

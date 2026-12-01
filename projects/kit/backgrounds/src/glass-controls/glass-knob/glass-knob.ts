@@ -36,11 +36,26 @@ export const KNOB_SIZES = {
 export const KNOB_GROW = 1.35;
 
 /**
- * The knob's glass: the thumbs' (a dome), gentle on something this small: a dome magnifies all of it, and the browser
- * takes the pixels it bends one by one, so a strong one showed them as steps (lenzi, 2026-11-26: "la risoluzione delle
- * distorsioni si è abbassata notevolmente").
+ * The knob's glass, kube.io's slider's (lenzi, 2026-12-01, kube.io's slider beside ours: "come mai il nostro non ha questa
+ * specie di riflesso? Sei sicuro di non aver sbagliato ... l'implementazione?"): a convex bezel round a flat middle, so
+ * what is under its middle shows as it is, sharp (the rail at its own size), and its sides bend it; refraction 1, no
+ * blur, specular 0.4 and 7, its rim showing what it bends there (`reflection`). A dome (2026-11-26) magnified all of
+ * its middle, and the screen's px it took one by one came out in steps ("fatto male e sgranato").
  */
-export const KNOB_GLASS: LenziLiquidGlassSettings = { ...LENS_SETTINGS, bezel: 10, thickness: 16, refraction: 0.8, blur: 0, specularOpacity: 0.4, specularSaturation: 7 };
+export const KNOB_GLASS: LenziLiquidGlassSettings = {
+  ...LENS_SETTINGS,
+  dome: false,
+  surface: 'squircle',
+  bezel: 10,
+  thickness: 16,
+  refraction: 1,
+  blur: 0,
+  specularOpacity: 0.4,
+  specularSaturation: 7,
+  reflection: 1,
+  // its rim takes from as far as its middle: the rail under it, as kube.io's (the blue round its rim)
+  reachMiddle: true,
+};
 
 const STEPS = 72;
 
@@ -205,6 +220,9 @@ export class LenziGlassKnob {
     effect(() => {
       const held = this.held();
       untracked(() => {
+        // held, its lens is seen: each pixel of it from sixteen points (lenzi, 2026-12-01: "Prediligi solo la qualità
+        // adesso"); let go, two again once it has faded
+        this.lens.fine(held);
         if (!held) return;
         const lens = this.lensKind();
         if (isBlobShape(lens)) this.shapeLens(this.lensShape() === null && this.shown ? this.shown : { from: lens, to: lens, mix: 0 });

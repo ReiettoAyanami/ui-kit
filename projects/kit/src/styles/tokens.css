@@ -20,6 +20,14 @@
   --lenzi-glow-rim: 100%;
   --lenzi-shadow: 60%;
 
+  /* Highlights */
+  --lenzi-liquid-line: 1px;
+  --lenzi-liquid-line-low: 1.6px;
+  --lenzi-liquid-line-core: 1.6;
+  --lenzi-liquid-line-softness: 2;
+  --lenzi-liquid-line-strength: 100%;
+  --lenzi-liquid-light-gain: 2.4;
+
   /* Borders */
   --lenzi-border: 1px;
   --lenzi-border-focus: 2px;

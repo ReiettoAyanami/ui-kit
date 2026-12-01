@@ -23,9 +23,13 @@
   all'arrivo"), **dragged it is clear Liquid Glass**, larger, magnifying the rail under it, and settles white again,
   thicker glass than kube.io's (lenzi, 2026-11-26: "configura gli elementi più piccoli per fare in modo che l'effetto liquidglass si veda meglio, come lo slider, toggle ecc."). First made as Apple's (lenzi, 2026-11-25:
   "come quelli di apple").
+- **Its knob's ring only from the keyboard** (lenzi, 2026-12-01, the white knob after a drag: "questo inoltre ha una
+  linea attorno per qualche ragione"): a tap or a drag focuses it too, and the ring stayed round it; now the ring shows
+  when the keyboard brought the focus (`:focus-visible`) or a key moves it.
 - A tap on the rail jumps there; the arrow keys step, Page Up/Down ten steps, Home and End the ends; always on a step,
   inside the ends. A `role="slider"` with its ends, value and `aria-valuetext`.
-- **Built as kube.io's** (read from its code; the knob now `LenziGlassKnob`): one thumb, glass under a white fill (`--lenzi-glass-thumb`);
+- **Built as kube.io's** (read from its code; the knob now `LenziGlassKnob`, its glass kube.io's slider's since 2026-12-01: a
+  convex bezel round a flat middle, the rail through it as it is, its rim showing the rail; see the knob's page): one thumb, glass under a white fill (`--lenzi-glass-thumb`);
   dragged, the fill goes to 10% and the thumb grows from 0.6 to 1: the rail shows through it. A convex bezel,
   specular 0.4 and 7, no blur.
 

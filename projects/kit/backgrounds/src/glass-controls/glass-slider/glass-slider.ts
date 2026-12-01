@@ -228,8 +228,25 @@ export class LenziGlassSlider {
     this.letGo();
   }
 
+  /**
+   * Focused: its knob shows the ring only when the keyboard brought it here (lenzi, 2026-12-01, the white knob after a
+   * drag: "questo inoltre ha una linea attorno per qualche ragione": a tap focuses it too, and the ring stayed).
+   */
+  protected focusedBy(event: FocusEvent): void {
+    const target = event.target as HTMLElement | null;
+    let byKeyboard = true;
+    try {
+      byKeyboard = target?.matches?.(':focus-visible') ?? true;
+    } catch {
+      /* a browser that does not know :focus-visible: the ring, as before */
+    }
+    this.focused.set(byKeyboard);
+  }
+
   protected key(event: KeyboardEvent): void {
     if (this.disabled()) return;
+    // the keyboard is in use now: the ring, as it moves
+    this.focused.set(true);
     const step = this.step();
     const moves: Record<string, number> = {
       ArrowRight: step,

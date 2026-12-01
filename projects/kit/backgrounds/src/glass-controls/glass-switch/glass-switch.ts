@@ -1,6 +1,32 @@
 import { Component, ElementRef, booleanAttribute, effect, input, model, signal, viewChild } from '@angular/core';
 
-import { LENS_BENDING, glassLens } from '../lens';
+import { LenziLiquidGlassSettings } from '../../liquid-glass/liquid-surface';
+import { LENS_BENDING, LENS_SETTINGS, glassLens } from '../lens';
+
+/**
+ * The thumb's glass, kube.io's switch's (lenzi, 2026-12-01, kube.io's switch beside ours: "vedi che i nostri non sono
+ * così? ... anche come il verde proprio curva su tutto in questa foto, il nostro non lo fa"; "Io dall'inizio ti avevo
+ * detto di implementarlo come questo"): a lip bezel, a quarter of its height, convex at its rim and concave inside it,
+ * round a flat middle. The track's edges lie under the bezel: its rim, bending in, shows the track (its colour running
+ * round the rim), the concave part the dark between the track and the rim (kube.io's dark band), so the track inside
+ * shows narrower; the middle the track as it is, sharp. Refraction 1, blur 0.2, specular 0.5 and 6, the rim showing what
+ * it bends there (`reflection`). 14 px thick on its 38 px thumb: held, its rim takes from 1 px inside the track, its
+ * concave part from at least 0.3 px inside its own edge. Thicker (16 and more; 36 on 2026-11-26: "hanno un quadratino
+ * sopra"), the concave part took px from past its edge, where nothing is; a dome of it (2026-12-01) showed the track's
+ * edge in teeth.
+ */
+export const SWITCH_GLASS: LenziLiquidGlassSettings = {
+  ...LENS_SETTINGS,
+  dome: false,
+  surface: 'lip',
+  bezel: 10,
+  thickness: 14,
+  refraction: 1,
+  blur: 0.2,
+  specularOpacity: 0.5,
+  specularSaturation: 6,
+  reflection: 1,
+};
 
 /** How long the thumb stays glass after it is let go, ms: the time of its way to the other side. */
 const SETTLE = 420;
@@ -47,8 +73,13 @@ export class LenziGlassSwitch {
   private settle: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
-    const lens = glassLens(() => this.thumb().nativeElement);
-    effect(() => lens.bending(this.active() ? LENS_BENDING.held : LENS_BENDING.rest));
+    const lens = glassLens(() => this.thumb().nativeElement, SWITCH_GLASS);
+    effect(() => {
+      lens.bending(this.active() ? LENS_BENDING.held : LENS_BENDING.rest);
+      // held, its fill gone, the glass is seen whole: each pixel of it from sixteen points (lenzi, 2026-12-01: "Prediligi
+      // solo la qualità adesso")
+      lens.fine(this.active());
+    });
   }
 
   /** Where the thumb is drawn, 0 to 1. */

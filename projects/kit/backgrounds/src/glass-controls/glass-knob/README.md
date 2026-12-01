@@ -12,7 +12,7 @@ animare"). `<lenzi-glass-slider>` takes one as its content, or makes its own.
 - **Held, a lens of Liquid Glass a little larger than itself** (lenzi: "si espande gradualmente diventando la lente
   leggermente più grande del pomello magari 25-50% ... qualcosa di non troppo grande"): `grow`, 1.35 (1.25 to 1.5 in the
   kit, never past 2), in `growDuration` (240 ms) with `growEasing` (a little past, then back). Let go, it shrinks back
-  white. A dome, as every pill.
+  white. Its glass kube.io's slider's (below).
 - **Any shape**: `capsule`, `circle`, `bar`, or one of the blobs' (`squircle`, `clover4`, `cookie9`, `flower`, `sunny`
   …, `BLOB_SHAPES`). Its glass may have its own (`lensShape`); by default the shape it has when it is grabbed.
 - **A blob may turn** from shape to shape (`morph`: the shapes it turns through, round; `morphDuration` each): the
@@ -20,10 +20,13 @@ animare"). `<lenzi-glass-slider>` takes one as its content, or makes its own.
   dragghi"): its lens's outline follows it at every frame, its bending in four steps a turn, each step's maps made once
   and decoded before they are shown (never a frame of glass bent by a picture not drawn yet). Its size never moves.
   Still with reduced motion.
-- **A gentle dome** (`KNOB_GLASS`: thickness 16, refraction 0.8): a dome magnifies all of it and the browser takes the
-  one pixel nearest where it bends to, so a strong one showed them as steps (lenzi, 2026-11-26: "la risoluzione delle
-  distorsioni si è abbassata notevolmente"). Each pixel of it is taken at two points and averaged (`DOME_TAPS`; lenzi,
-  2026-11-27, on a screen of density 1: "ma perchè è pixelato?"), never blurred.
+- **kube.io's slider's glass** (`KNOB_GLASS`; lenzi, 2026-12-01, kube.io's slider beside ours: "come mai il nostro
+  non ha questa specie di riflesso? ... Io dall'inizio ti avevo detto di implementarlo come questo"): a convex bezel a
+  third of its height round a flat middle, so what is under its middle shows as it is, sharp, and its sides bend it;
+  its rim reaches the rail under its middle (`reachMiddle`) and shows it (`reflection`), only where the rail is brighter
+  than what lies under the rim (2026-12-01: "ma sto viola di contorno?"). Refraction 1, thickness 16, specular 0.4 and
+  7. Held, each pixel of what it bends from sixteen points over a whole pixel (`fine`, FINE_TAPS: "Prediligi solo la
+  qualità adesso"). It was a gentle dome (2026-11-26 to 2026-12-01), which magnified its middle: steps, "sgranato".
 - Its control places it, says when it is held (`held`) and focused (`focused`), and leaves room at its ends for its lens
   (`lensSize`).
 

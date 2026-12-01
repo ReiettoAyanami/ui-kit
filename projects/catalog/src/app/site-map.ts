@@ -35,6 +35,9 @@ export const SITE = [
   { path: 'rules', title: 'Rules', file: 'RULES.md' },
   { path: 'ai-rules', title: 'AI rules', file: 'AI-RULES.md' },
   { path: 'variables', title: 'Variables', resources: ['kit-src/src/styles/tokens.json'] },
+  // the highlights of Liquid Glass, their variables tuned over glass (lenzi, 2026-12-01: "fammi una pagina che facciamo
+  // il fine tuning di questi highlight")
+  { path: 'highlights', title: 'Highlights', resources: ['kit-src/src/styles/tokens.json'] },
   { path: 'libraries', title: 'Libraries', resources: ['kit-src/libraries.json'] },
   { path: 'history', title: 'History', resources: ['api/history'] },
   { path: 'admin', title: 'Admin', always: true },

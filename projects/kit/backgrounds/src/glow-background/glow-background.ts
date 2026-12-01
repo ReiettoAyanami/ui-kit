@@ -88,8 +88,12 @@ export abstract class LenziGlowBackground implements OnChanges {
   readonly animate = input(true, { transform: booleanAttribute });
   /** It follows the pointer. */
   readonly pointer = input(true, { transform: booleanAttribute });
-  /** Device px drawn for one CSS px, never more than the screen has: lower is cheaper and softer. */
-  readonly resolution = input(1, { transform: numberAttribute });
+  /**
+   * Device px drawn for one CSS px, never more than the screen has: all of the screen's by default (lenzi, 2026-12-01,
+   * a blob seen soft on a screen of density 2, the page zoomed: "qui ancora tutto blurrato. Prediligi solo la qualità
+   * adesso"; it was 1, half the px of a screen of density 2, stretched). Lower is cheaper and softer.
+   */
+  readonly resolution = input(Infinity, { transform: numberAttribute });
   /**
    * Pictures a second while it moves, at most (lenzi, 2026-11-25: "l'animazione dietro è troppo pesante sul mio pc ...
    * sta consumando tutta la cpu e gpu sul mio i5"): 30 by default, half a screen's; every picture also makes the
@@ -99,9 +103,10 @@ export abstract class LenziGlowBackground implements OnChanges {
   /**
    * When the computer cannot keep up (its pictures come late for four seconds, not counting a page that was being
    * built), it draws fewer px: 87% of them each time, never under three quarters (lenzi, 2026-11-25: "adesso le scene
-   * sono tutte pixellate a schifo": down to two fifths, they were). false: always `resolution`.
+   * sono tutte pixellate a schifo": down to two fifths, they were). Off by default: the picture is never softened for
+   * speed (lenzi, 2026-12-01: "Prediligi solo la qualità adesso"); true, a page that asks.
    */
-  readonly adapt = input(true, { transform: booleanAttribute });
+  readonly adapt = input(false, { transform: booleanAttribute });
   /** Still while the window is not the one in use (another app in front): a still picture, moving again on focus. */
   readonly pauseUnfocused = input(true, { transform: booleanAttribute });
   /** It lights the page's lit surfaces (`lenziLit`). */

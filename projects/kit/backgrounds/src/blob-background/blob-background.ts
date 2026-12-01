@@ -61,8 +61,11 @@ export class LenziBlobBackground extends LenziGlowBackground {
   readonly shapes = input<readonly string[]>(DEFAULT_BLOBS.shapes);
   /** How softly two blobs join, 0 (they only overlap) to 1 (they melt from far away). */
   readonly merge = input(0.35, { transform: numberAttribute });
-  /** How soft a blob's edge is, in px. */
-  readonly soft = input(2, { transform: numberAttribute });
+  /**
+   * How soft a blob's edge is, in px: half a px, sharp, smoothed only as much as a line is (lenzi, 2026-12-01, a blob's
+   * edge: "qui ancora tutto blurrato. Prediligi solo la qualità adesso"; 2 before, a soft band four px wide).
+   */
+  readonly soft = input(0.5, { transform: numberAttribute });
   /** How much the pointer draws them, 0 (not at all) to 1. */
   readonly pull = input(DEFAULT_BLOBS.pull, { transform: numberAttribute });
   /**

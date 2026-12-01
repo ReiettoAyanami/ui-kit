@@ -90,6 +90,9 @@ export class LenziGlassList {
   constructor() {
     const glass = glassLens(() => this.lens().nativeElement, GLASS_LIST_LENS, LENS_BENDING.rest);
     effect(() => glass.bending(this.moving() ? LENS_BENDING.held : LENS_BENDING.rest));
+    // its lens is seen at rest too: each pixel of it from sixteen points, always (lenzi, 2026-12-01: "Prediligi solo la
+    // qualità adesso"; one lens a list)
+    glass.fine(true);
     // the lens follows the chosen entry, measured: again when the entries or the list change size (a row on a phone, a
     // caption that wraps)
     effect(() => {

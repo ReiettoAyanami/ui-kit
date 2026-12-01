@@ -22,7 +22,7 @@
   (pointercancel)="up()"
   (lostpointercapture)="up()"
   (keydown)="key($event)"
-  (focus)="focused.set(true)"
+  (focus)="focusedBy($event)"
   (blur)="focused.set(false)"
 >
   @if (track() === 'wave') {

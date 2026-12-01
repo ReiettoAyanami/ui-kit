@@ -1,0 +1,88 @@
+<!-- The highlights of Liquid Glass tuned over glass (lenzi, 2026-12-01: "fammi una pagina che facciamo il fine tuning di
+     questi highlight"): tiles like the overview's, over the overview's blobs (its background), and the line's variables
+     beside them. The tiles are the glass, so the page has no pane behind them. -->
+<main class="page" lenziGlassPage [pane]="false">
+  <header class="head-of-page">
+    <h1 class="title">Highlights</h1>
+    <p class="lead">
+      The light on the edge of every glass: a thin line, as bright as what is under it, narrowing where its light fades.
+      Each slider changes it at once on every glass, here and on every page of the catalog in this browser.
+      @if (server.admin()) {
+        "Save to the kit" writes the values into the kit's variables.
+      } @else {
+        To save them into the kit, sign in on the <a routerLink="/admin">Admin</a> page first.
+      }
+    </p>
+  </header>
+
+  @if (failure(); as failure) {
+    <lenzi-status-message kind="error" [text]="failure" />
+  } @else if (tokens.hasValue()) {
+    <div class="layout">
+      <lenzi-bento class="tiles">
+        <lenzi-bento-tile class="hero" [span]="7">
+          <span class="name large">The line on the edge</span>
+          <span class="words">
+            Where a light lies under a glass, its edge lights on that side: brightest where the light is whole, thinner and
+            thinner where it fades, to a hair.
+          </span>
+          <lenzi-figure-grid class="numbers">
+            <lenzi-figure label="This screen's density" [value]="screen().density" />
+            <lenzi-figure label="Line width here" [value]="screen().width + ' px'" />
+          </lenzi-figure-grid>
+        </lenzi-bento-tile>
+
+        <lenzi-bento-tile class="panel" [span]="5">
+          <div class="head between">
+            <span class="name">What changed</span>
+            <a mat-button routerLink="/history">History</a>
+          </div>
+          <span class="words">A panel as the overview's, its words over the glass.</span>
+        </lenzi-bento-tile>
+
+        <lenzi-bento-tile class="controls-tile" [span]="7" [rows]="2">
+          <div class="head between">
+            <span class="name large">Components</span>
+            <a mat-button routerLink="/components">Every one</a>
+          </div>
+          <span class="words">The kit's own controls, live: their glass takes the same line.</span>
+          <div class="controls">
+            <lenzi-glass-switch label="Glass" [(checked)]="glass" />
+            <lenzi-glass-segmented label="Period" [options]="periods" [(value)]="period" />
+            <lenzi-glass-slider class="slider" label="Strength" track="wave" [(value)]="strength" />
+          </div>
+          <lenzi-glass-search placeholder="Search the components" />
+        </lenzi-bento-tile>
+
+        <lenzi-bento-tile class="link" [span]="5">
+          <span class="head"><mat-icon class="icon" aria-hidden="true">tune</mat-icon><span class="name">Variables</span></span>
+          <span class="words">What each one is for, its value and why.</span>
+        </lenzi-bento-tile>
+
+        <lenzi-bento-tile class="link" [span]="5">
+          <span class="head"><mat-icon class="icon" aria-hidden="true">rule</mat-icon><span class="name">Rules</span></span>
+          <span class="words">The look and the behaviour every app follows.</span>
+        </lenzi-bento-tile>
+
+        <lenzi-bento-tile class="link" [span]="4">
+          <span class="head"><mat-icon class="icon" aria-hidden="true">smart_toy</mat-icon><span class="name">AI rules</span></span>
+          <span class="words">How Claude works with the kit.</span>
+        </lenzi-bento-tile>
+
+        <lenzi-bento-tile class="link" [span]="4">
+          <span class="head"><mat-icon class="icon" aria-hidden="true">inventory_2</mat-icon><span class="name">Libraries</span></span>
+          <span class="words">Every library the apps use.</span>
+        </lenzi-bento-tile>
+
+        <lenzi-bento-tile class="link" [span]="4">
+          <span class="head"><mat-icon class="icon" aria-hidden="true">history</mat-icon><span class="name">History</span></span>
+          <span class="words">Every save, and its way back.</span>
+        </lenzi-bento-tile>
+      </lenzi-bento>
+
+      <app-token-panel class="tuning" publicEdit sticky [groups]="groups()" label="The highlights" (saved)="tokens.reload()" />
+    </div>
+  } @else {
+    <lenzi-status-message kind="loading" />
+  }
+</main>

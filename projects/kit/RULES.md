@@ -100,7 +100,10 @@ the rule says what, the variable says how much.
     the line into dashes), **and narrows as its light fades** ("al termine del nostro highlight diminuire gradualmente
     la larghezza"), **on every screen** (lenzi, 2026-11-27, on a screen of density 1: "non c'è nemmeno l'ombra di quella
     implementazione": the line had two px alike there, so it could neither fade across nor narrow; it is drawn wider
-    below density 1.6, `LINE_DENSITY`). **No dark border round it** (lenzi, 2026-11-26: "ci sono come dei bordi neri a tutto"): every
+    at density 1, `--lenzi-liquid-line-low`). **Its measures are the variables of "Highlights"** (width, core, softness,
+    brightness, the light it takes), tuned over glass on the catalog's Highlights page (lenzi, 2026-12-01: "vorrei che
+    questi nel mezzo fossero più fini, così sono troppo spessi, ma ci siamo quasi, fammi una pagina che facciamo il fine
+    tuning di questi highlight"). **No dark border round it** (lenzi, 2026-11-26: "ci sono come dei bordi neri a tutto"): every
     glass's border is clear, the panels' (`.lenzi-surface`) too.
   - **The default optics** (lenzi, 2026-11-25: "per il vetro tieni i valori dafault di apple per ora"; kube.io's: refraction
     1, blur 0.2, specular opacity 0.5, specular saturation 6): **its edge takes the colour of what is under it** (a
@@ -134,13 +137,24 @@ the rule says what, the variable says how much.
     molla"): dragged past an end, it follows less and less, a rubber band (`OVERSHOOT` for the switch, a little over
     half of itself; `SLIDER_OVERSHOOT` for the slider, 0.4 of its glass), the value staying at the end; let go, it springs
     back, a little past, then home. The switch's and the slider's thumbs alike, and any thumb the kit adds.
-  - **Every thumb is a dome** (lenzi, 2026-11-26: "le pillole così voglio che siano più rotonde sopra come una pillola
-    vera, senza che si tagli a metà"): a thumb's glass is curved to its middle (`dome`, a circle's profile), no flat
-    middle where what is behind shows cut in two; **a gentle one** (lenzi, 2026-11-26: "la risoluzione delle distorsioni
-    si è abbassata notevolmente": a strong dome magnified the pixels it took into steps), **each pixel of it taken at
-    two points and averaged, never blurred** (lenzi, 2026-11-27, on a screen of density 1: "è normale che il vetro
-    sotto sta pixelato?", "ma perchè è pixelato?": the browser takes the one pixel nearest where the glass bends to, so
-    a dome showed steps; blurred after it, it was soft and still stepped; `DOME_TAPS`). **But a capsule that slides over words keeps a flat middle**
+  - **Every thumb is kube.io's** (lenzi, 2026-12-01, kube.io's switch and slider beside ours: "vedi che i nostri non sono
+    così? ... anche come il verde proprio curva su tutto in questa foto, il nostro non lo fa", "come mai il nostro non ha
+    questa specie di riflesso? ... Io dall'inizio ti avevo detto di implementarlo come questo"): **the switch's a lip**
+    (`SWITCH_GLASS`: convex at its rim, concave inside it, a quarter of its height, round a flat middle: its rim shows the
+    track, the concave part the dark between the track and the rim, the track inside narrower); **the slider's knob
+    convex** (`KNOB_GLASS`: a third of its height round a flat middle, its rim reaching the rail under its middle,
+    `reachMiddle`). **Its middle flat**: what is under it as it is, sharp (from 2026-11-26 a dome, lenzi: "più rotonde
+    sopra come una pillola vera, senza che si tagli a metà"; it magnified its middle, and the screen's px it took came out
+    in steps: "fatto male e sgranato"). **Its rim shows what it bends there** (`reflection`, kube.io's specular layer):
+    a bright rail or track it bends in from its middle, a little saturated (`REFLECTION_SATURATION`, kube.io's 6 to 9
+    turned the kit's lilac magenta); **only what is brighter than what lies under the rim** (lenzi, 2026-12-01, a thumb
+    over a blob's violet light: "ma sto viola di contorno?"), so never a line all round. **Held, each pixel of what it
+    bends taken at sixteen points over a whole pixel and averaged** (lenzi, 2026-12-01: "Prediligi solo la qualità
+    adesso"; `FINE_TAPS`): smooth, as a picture enlarged by the GPU (two taps, `DOME_TAPS`, reached half a pixel: steps;
+    blurred after, soft and still stepped, 2026-11-27). **Every glass takes the pixel nearest where it bends to**
+    (`FLAT_TAPS`, half a px past the point: Chromium takes the pixel whose corner is at or before it, and what a glass
+    bent came out half a px up and left, a dark bar over a track and none under it). **But a capsule that slides over
+    words keeps a flat middle**
     (`CAPSULE_SETTINGS`: the segmented control's, the tab bar's; lenzi, 2026-11-26: "non so cosa succede con il testo":
     a dome magnifies all that is under it, the words came out large and doubled), and **a thumb never goes over the
     words beside its control** (the slider has room at its ends for its glass).

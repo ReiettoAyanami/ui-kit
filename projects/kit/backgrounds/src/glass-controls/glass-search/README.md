@@ -9,7 +9,9 @@
 - **It searches as you type**, after a 300 ms pause (at once when cleared), as `LenziSearchBar` does; the page keeps the
   text (the URL) and gives it back.
 - A floating control: over the content, never inside a card (Apple: Liquid Glass is the layer of controls).
-- **kube.io's search box's optics**: a convex bezel, refraction 0.7, blur 1, specular 0.2 and 4.
+- **kube.io's search box's optics**: a convex bezel, refraction 0.7, specular 0.2 and 4; **no blur** (kube.io's 1:
+  lenzi, 2026-12-01, a blob behind the field: "qui ancora tutto blurrato. Prediligi solo la qualità adesso"), what is
+  behind it sharp.
 
 ## API
 

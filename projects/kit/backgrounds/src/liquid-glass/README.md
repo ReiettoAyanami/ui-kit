@@ -26,14 +26,37 @@ rimanga nascosto fino all'ultimo"). The way: kube.io, "Liquid Glass in the Brows
 - **No border; its edge is lit by the light under it** (lenzi, 2026-11-26: "i bordi ancora non sono dinamici alle luci,
   sono tutti scattanti e la direzione della luce deve cambiare rispetto a quello che sta sotto, no il mouse o roba che
   ti inventi"; before, a rim lit by the pointer and the boids, one of eight sides at a time): kube.io's line on the very
-  edge (about 1.5 px, the same all round; on a screen of density 1 wider, `LINE_DENSITY`, so it has px to fade over
-  and to narrow by: lenzi, 2026-11-27, "sti cazzo di bordi non sono come ti ho chiesto ieri", there it was two px alike,
-  a hard border), as bright as what is under each point of it is (what is behind, gathered
+  edge (about 1.5 px, the same all round; on a screen of density 1 wider, so it has px to fade over and to narrow by:
+  lenzi, 2026-11-27, "sti cazzo di bordi non sono come ti ho chiesto ieri", there it was two px alike, a hard border),
+  as bright as what is under each point of it is (what is behind, gathered
   `lightReach` px round it, 24; nothing below the page's dark colour; whole a little past half; rising and dying
   smoothly along the edge, so each highlight ends soft, almost faded: lenzi, 2026-11-26, "che terminano bene soffici
   quasi sfumati"), in its colour (the saturated copy) with a highlight in the light's own colour over it
   (`specularOpacity`). All in the filter: at every frame the page draws, the edge lights on the side a light is under
   it and follows it smoothly. No fixed side, no pointer, no script.
+- **The line's measures are the kit's variables** (tokens.json, "Highlights"; lenzi, 2026-12-01: "vorrei che questi nel
+  mezzo fossero più fini, così sono troppo spessi, ma ci siamo quasi, fammi una pagina che facciamo il fine tuning di
+  questi highlight"): its width on a dense screen and on a screen of density 1 (`--lenzi-liquid-line`,
+  `--lenzi-liquid-line-low`: from one to the other between densities 1 and 2), how much of it is whole where its light
+  is (`--lenzi-liquid-line-core`), how softly its sides fade (`--lenzi-liquid-line-softness`), how bright the light over
+  it is (`--lenzi-liquid-line-strength`, times `specularOpacity`) and how quickly the light under it lights it
+  (`--lenzi-liquid-light-gain`). Each glass reads them from its own style (`lineOf`), so a glass may have its own, and
+  draws its filter again when they change (`check`, about twice a second). The catalog's **Highlights** page tunes them
+  over tiles like the overview's, and its admin saves them.
+- **The pixel nearest where it bends to** (`FLAT_TAPS`; 2026-12-01): Chromium's feDisplacementMap takes the pixel whose
+  corner is at or before the point, and moves a pixel half its scale at most; every glass takes from half a px past the
+  point (the map moved half a px down and right), so what it bends is no longer half a px up and left (a switch held
+  showed a dark bar over its track and none under it).
+- **Fine, sixteen points a pixel** (`fine`, `FINE_TAPS`; lenzi, 2026-12-01: "Prediligi solo la qualità adesso"): each
+  pixel of what it bends from sixteen points over a whole pixel, averaged: smooth as a picture the GPU enlarges.
+  `true` always (the search field), `'held'` while a thumb is held (a twin filter it points at, the same maps).
+- **The line drawn over whole pixels** (2026-12-01, the corners: "i corner a caso rispondono male agli highlight
+  dinamici", "è comunque tutto a zigzag"): each px of the line on the edge is as much of it as covers it, from sixteen
+  points; taken at its middle alone, a line about a px wide came out round a corner in steps. Made once with the maps.
+- **Its rim may show what it bends there** (`reflection`, kube.io's specular layer; lenzi, 2026-12-01, kube.io's slider:
+  "come mai il nostro non ha questa specie di riflesso?"): a little saturated (`REFLECTION_SATURATION`, 1.5), only
+  where it is brighter than what lies under the rim (lenzi: "ma sto viola di contorno?", a violet line all round over a
+  blob's light). The kit's thumbs; never a panel.
 - **On a layer behind what it holds** (lenzi, 2026-11-26: "il liquidglass non funziona bene, non funziona con altri
   layer di liquidglass ... funziona solo con quello che gli sta sotto direttamente ma non con gli altri livelli"): the
   filter is the backdrop-filter of the glass's `::before` (`lenzi-liquid-layered`), not of the glass itself. In
@@ -86,6 +109,9 @@ rimanga nascosto fino all'ultimo"). The way: kube.io, "Liquid Glass in the Brows
 | input | `brightness` | -0.5 to 0.5: brighter or darker than what is behind (ybouane's) | `0` |
 | input | `distortion` | 0 to 1: a fine ripple all over it, rough glass (ybouane's) | `0` |
 | input | `dome` | curved to its middle, as a real pill: the bezel half its smaller side, no flat middle (ybouane's dome; the kit's thumbs and capsules; lenzi, 2026-11-26: "più rotonde sopra come una pillola vera, senza che si tagli a metà") | `false` |
+| setting | `fine` | `true \| 'held'` | none (one point a pixel; a dome two) |
+| setting | `reflection` | 0 to 1: its rim shows what it bends there, brighter than what is under it | `0` (the kit's thumbs: 1) |
+| setting | `reachMiddle` | its bezel may take from as far as its middle (the slider's knob) | `false` |
 | input | `glassPath` | an SVG path (even-odd): the glass's own shape | `null` (its box) |
 | input | `glassViewBox` | the path's view box | `'0 0 100 100'` |
 | function | `liquidGlassMaps(shape)` | the displacement and rim maps, and the scale | |

@@ -5,13 +5,16 @@
 ## Rules
 
 - **A capsule track**, grey off, the accent on; **a light capsule thumb** on its side.
-- **Held, the thumb is Liquid Glass** (kube.io's switch: "a lip bezel ... the center slider zoomed out, while the edges
-  refract the inside"): larger, bending the track under it, its edge taking the track's colour; it follows the pointer
-  and **settles white** on the side it is let go (lenzi, 2026-11-26: "il toggle non diventa piú bianco all'arrivo", after
-  a few hours of milky glass at rest); on its way it is thicker glass than kube.io's, bending more (lenzi, 2026-11-26:
-  "configura gli elementi più piccoli per fare in modo che l'effetto liquidglass si veda meglio, come lo slider, toggle
-  ecc.") (lenzi, 2026-11-25: "implementa gli slider/toggle/searchbar nel kit come
-  quelli di apple").
+- **Held, the thumb is Liquid Glass, kube.io's switch's** (`SWITCH_GLASS`; lenzi, 2026-12-01, kube.io's switch beside
+  ours: "vedi che i nostri non sono così? ... anche come il verde proprio curva su tutto in questa foto, il nostro non
+  lo fa"; "Io dall'inizio ti avevo detto di implementarlo come questo"): a lip bezel a quarter of its height, convex at
+  its rim and concave inside it, round a flat middle. The track's edges lie under the bezel: its rim shows the track,
+  its colour running round it (`reflection`, only where it is brighter than what lies under the rim), the concave part
+  the dark between the track and the rim, so the track inside shows narrower; its middle the track as it is. Larger
+  held, it settles **white** on the side it is let go (lenzi, 2026-11-26: "il toggle non diventa piú bianco
+  all'arrivo"). Held, each pixel of what it bends from sixteen points (`fine`). Its size in whole px (38 × 62 on the 28
+  px track): its glass's map is the same size, its bending centred on the track (half a px off showed more dark over
+  the track than under it). (lenzi, 2026-11-25: "implementa gli slider/toggle/searchbar nel kit come quelli di apple").
 - **A tap switches it; a drag puts it where it is let go**; Space and Enter switch it.
 - **A `role="switch"`** with its name and `aria-checked`.
 - **Its words beside it** are its content (`<lenzi-glass-switch>Notifications</lenzi-glass-switch>`): a tap on them

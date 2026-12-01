@@ -58,7 +58,8 @@ apart, head the same way and stay together, around the pointer or onto it.
 | input | `brightness` / `glow` / `halo` | `number` | `1` / `1` / `0.6` |
 | input | `blur` | `number` px | `0` |
 | input | `speed` / `animate` / `pointer` / `lights` | `number` / `boolean` | `1` / `true` / `true` / `true` |
-| input | `resolution` | `number`, device px per CSS px | `1` |
+| input | `resolution` | `number`, device px per CSS px | all of the screen's (`Infinity`; 1 before 2026-12-01, half the px of a screen of density 2: lenzi, "Prediligi solo la qualità adesso") |
+| input | `adapt` | `boolean` | `false`: never fewer px for speed (lenzi, 2026-12-01: "Prediligi solo la qualità adesso"); true, fewer px while the computer cannot keep up, never under three quarters |
 
 ## Example
 

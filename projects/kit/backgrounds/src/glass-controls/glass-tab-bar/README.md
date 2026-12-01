@@ -12,6 +12,11 @@
   the screen. Its items rest on a Liquid Glass background"; lenzi, 2026-11-25: "una barra orizzontale (magari da usare
   su mobile invece che su web, ma in realtà anche su web deve funzionare e può essere un'alternativa) ... come il
   selettore che abbiamo creato prima").
+- **Its glass is the App Store's** (lenzi, 2026-12-01, a video of Instagram's tab bar and the App Store's: "come quella
+  dell'app store non instagram"): clear, thick at its edges (`BAR_GLASS`: thickness 72, refraction 1.5), so a light
+  under an edge bends a long way in, and in colours, red bent more than blue (chromatic aberration 0.5), as the light
+  round the App Store's bar; Instagram's is milky and bends little. Over the dark page there is nothing to bend: it shows
+  where a light passes under it.
 - **A tab per page**, its icon and its name: on a phone the icon over the name and the bar as wide as the screen;
   wider, the icon beside the name and the bar as wide as its tabs, in the middle.
 - **The current page on a capsule**, its icon and name in the accent; when the page changes the capsule slides there as

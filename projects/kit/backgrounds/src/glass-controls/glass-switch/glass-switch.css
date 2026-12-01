@@ -48,9 +48,11 @@
   position: absolute;
   top: 50%;
   left: calc(var(--inset) + var(--rest-width) / 2 + var(--lenzi-switch-at) * (var(--lenzi-switch-width) - var(--rest-width) - 2 * var(--inset)));
-  width: calc(var(--lenzi-switch-height) * 146 / 67);
-  height: calc(var(--lenzi-switch-height) * 92 / 67);
-  border-radius: calc(var(--lenzi-switch-height) * 46 / 67);
+  /* in whole px, an even number of them: its glass's map is the same size, and its middle on the track's (38.45 px tall,
+     its bending sat a quarter of a px off, and showed more of the dark over the track than under it: 2026-12-01) */
+  width: round(calc(var(--lenzi-switch-height) * 146 / 67), 2px);
+  height: round(calc(var(--lenzi-switch-height) * 92 / 67), 2px);
+  border-radius: round(calc(var(--lenzi-switch-height) * 46 / 67), 1px);
   background-color: rgb(var(--lenzi-glass-thumb) / var(--lenzi-glass-rest));
   box-shadow: 0 4px 22px rgb(0 0 0 / 0.14);
   transform: translate(-50%, -50%) scale(0.65);

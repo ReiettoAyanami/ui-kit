@@ -246,9 +246,12 @@ export class LenziBlobFlockBackground extends LenziGlowBackground {
   readonly spin = input(DEFAULT_BLOBS.spin, { transform: numberAttribute });
   /** The shapes they take (BLOB_SHAPES' names). */
   readonly shapes = input<readonly string[]>(DEFAULT_BLOBS.shapes);
-  /** How softly two blobs join, 0 to 1, and how soft their edge is, px. */
+  /**
+   * How softly two blobs join, 0 to 1, and how soft their edge is, px: half a px, sharp (lenzi, 2026-12-01: "qui ancora
+   * tutto blurrato. Prediligi solo la qualità adesso"; 2 before, a soft band four px wide).
+   */
   readonly merge = input(0.35, { transform: numberAttribute });
-  readonly soft = input(2, { transform: numberAttribute });
+  readonly soft = input(0.5, { transform: numberAttribute });
   /**
    * How its glass blobs look (lenzi, 2026-11-19: "un'altra scelta nel kit"): `frosted`, the page's glass (`lenziLit`);
    * or `liquid`, clear glass that bends what is behind it near its edge, as `lenziLiquidGlass` does, on shapes that

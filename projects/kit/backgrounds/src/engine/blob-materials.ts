@@ -19,6 +19,13 @@ import { LIQUID_GLASS, LIQUID_STEPS, LenziLiquidBlobGlass, LiquidProfile, liquid
 
 /** What a blob is made of: a lamp (the glowing blobs), glass, or something solid. */
 export type BlobMaterial = 'lamp' | 'glass' | 'solid';
+
+/**
+ * The least an edge of the blobs is smoothed over, device px each side of it: a whole px, so a curve never steps, however
+ * sharp the blobs ask to be (`soft`, CSS px; lenzi, 2026-12-01: "qui ancora tutto blurrato", then "è comunque tutto a
+ * zigzag").
+ */
+export const EDGE_PX = 1;
 export const BLOB_MATERIALS: readonly BlobMaterial[] = ['lamp', 'glass', 'solid'];
 
 /** One object of the fields: a blob, or a boid that is a blob (a circle). CSS px. */
@@ -1085,7 +1092,9 @@ export class MaterialScene {
         addBelow(this.layers[slot] ?? 0);
         gl.useProgram(program);
         gl.uniform1f(engine.uniform(program, 'level'), look.level);
-        gl.uniform1f(engine.uniform(program, 'soft'), Math.max(0.75, look.soft * engine.scale));
+        // an edge smoothed over a whole px of the screen at least, at any density (lenzi, 2026-12-01: "è comunque tutto a
+        // zigzag": three quarters of a px, at density 1, were steps round a curve)
+        gl.uniform1f(engine.uniform(program, 'soft'), Math.max(EDGE_PX, look.soft * engine.scale));
         gl.uniform2f(engine.uniform(program, 'pixel'), 1 / Math.max(1, engine.pixelWidth), 1 / Math.max(1, engine.pixelHeight));
         this.useLayers(program, 'weights', fields.weights, 0);
         this.useLayers(program, 'colours', fields.colours, 1);
@@ -1209,7 +1218,7 @@ export class MaterialScene {
     gl.uniform1f(engine.uniform(program, 'borderPx'), look.borderWidth * engine.scale);
     gl.uniform2f(engine.uniform(program, 'pixel'), 1 / Math.max(1, engine.pixelWidth), 1 / Math.max(1, engine.pixelHeight));
     // a lamp's edge, as the light pass draws it: what it covers of the levels under it
-    gl.uniform1f(engine.uniform(program, 'lampSoft'), Math.max(0.75, look.soft * engine.scale));
+    gl.uniform1f(engine.uniform(program, 'lampSoft'), Math.max(EDGE_PX, look.soft * engine.scale));
   }
 
   /** The glass and the solid things over the finished picture; false when there are none. */

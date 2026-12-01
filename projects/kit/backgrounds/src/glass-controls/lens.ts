@@ -35,6 +35,11 @@ export const LENS_SETTINGS: LenziLiquidGlassSettings = {
   // a real pill: curved to its middle (lenzi, 2026-11-26: "più rotonde sopra come una pillola vera, senza che si tagli a
   // metà")
   dome: true,
+  // seen whole (held), each pixel of what it bends from sixteen points (lenzi, 2026-12-01: "Prediligi solo la qualità
+  // adesso"); and kube.io's specular layer: its rim shows what it bends there, saturated (lenzi, 2026-12-01, kube.io's
+  // slider: "come mai il nostro non ha questa specie di riflesso?")
+  fine: 'held',
+  reflection: 1,
 };
 
 /**
@@ -43,7 +48,7 @@ export const LENS_SETTINGS: LenziLiquidGlassSettings = {
  * magnifies what is under all of it, and words under it came out large and doubled). Its middle shows the words as they
  * are, its bezel bends them at its edge.
  */
-export const CAPSULE_SETTINGS: LenziLiquidGlassSettings = { ...LENS_SETTINGS, dome: false };
+export const CAPSULE_SETTINGS: LenziLiquidGlassSettings = { ...LENS_SETTINGS, dome: false, reflection: 0 };
 
 /**
  * How much of its bending a thumb shows at rest and while held (kube.io's: 0.4 and 0.9; 2026-11-26: 0.8 and 1.2, the
@@ -55,9 +60,17 @@ export const LENS_BENDING = { rest: 0.8, held: 1.2 } as const;
 export interface LenziGlassLens {
   /** How much of its bending it shows, 0 to 1. */
   bending(share: number): void;
+  /**
+   * Seen whole (held, its fill gone): a dome takes each pixel at sixteen points (FINE_TAPS); false, back to two once it
+   * is hidden again (FINE_LINGER after: the fill coming back, the glass fading).
+   */
+  fine(on: boolean): void;
   /** Its filter again, for settings that changed (a knob's shape, frozen when it is held). */
   refresh(): void;
 }
+
+/** How long a thumb's glass stays fine after it is let go, ms: its fill comes back, its glass fades (≤ 420 + 180). */
+export const FINE_LINGER = 640;
 
 /**
  * Makes `element()` a Liquid Glass thumb once it is in the page (Chromium bends; elsewhere the control's CSS blurs).
@@ -74,12 +87,15 @@ export function glassLens(
   let surface: LenziLiquidSurface | null = null;
   let resize: ResizeObserver | null = null;
   let share = rest;
+  let fine = false;
+  let lingering: ReturnType<typeof setTimeout> | null = null;
   afterNextRender(() => {
     const target = element();
     if (!target || !refracts(document.defaultView)) return;
     // on itself, not on a layer: a thumb holds no glass, and its fill lies over its glass (glassPlace)
     surface = new LenziLiquidSurface(target, document, read, false);
     surface.bending(share);
+    surface.fine(fine);
     surface.build();
     if (typeof ResizeObserver === 'function') {
       resize = new ResizeObserver(() => surface?.build());
@@ -87,6 +103,7 @@ export function glassLens(
     }
   });
   destroyRef.onDestroy(() => {
+    if (lingering) clearTimeout(lingering);
     resize?.disconnect();
     surface?.destroy();
   });
@@ -94,6 +111,21 @@ export function glassLens(
     bending(value: number): void {
       share = value;
       surface?.bending(value);
+    },
+    fine(on: boolean): void {
+      if (lingering) clearTimeout(lingering);
+      lingering = null;
+      if (on) {
+        fine = true;
+        surface?.fine(true);
+        return;
+      }
+      if (!fine) return;
+      lingering = setTimeout(() => {
+        lingering = null;
+        fine = false;
+        surface?.fine(false);
+      }, FINE_LINGER);
     },
     refresh(): void {
       surface?.build();

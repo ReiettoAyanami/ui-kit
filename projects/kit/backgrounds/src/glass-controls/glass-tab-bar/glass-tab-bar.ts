@@ -23,9 +23,11 @@ const SUBTREE: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored',
 
 /**
  * The bar's own glass (lenzi, 2026-11-25: "la barra di lato ... non è liquidglass, solo di nome"): Liquid Glass of its
- * own, whatever the app: the kit's glass, which is this bar's (a squircle bezel, the default optics, its edge lit by what is under it).
+ * own, whatever the app: the kit's glass (a squircle bezel, its edge lit by what is under it), as the App Store's tab bar
+ * (lenzi, 2026-12-01, a video of Instagram's bar and the App Store's: "come quella dell'app store non instagram"): clear,
+ * thick at its edges, so what is under them bends a long way in, in colours (red bent more than blue).
  */
-const BAR_GLASS: LenziLiquidGlassSettings = LIQUID_EVERYWHERE_SETTINGS;
+export const BAR_GLASS: LenziLiquidGlassSettings = { ...LIQUID_EVERYWHERE_SETTINGS, thickness: 72, refraction: 1.5, chromaticAberration: 0.5 };
 
 /** How long the capsule stays glass on its way to the next page, ms. */
 const SETTLE = 420;

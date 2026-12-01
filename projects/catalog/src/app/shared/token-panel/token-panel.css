@@ -19,9 +19,10 @@
   backdrop-filter: var(--lenzi-glass-filter);
 }
 
+/* under the top bar; in a column that scrolls by itself (the Highlights page), at its top: the page says where */
 .actions.sticky {
   position: sticky;
-  top: 80px;
+  top: var(--app-token-actions-top, 80px);
   z-index: 3;
 }
 
@@ -114,7 +115,9 @@
   gap: 12px;
 }
 
-.number mat-slider {
+/* the slider takes the row (the kit's glass slider since 2026-11-25; the rule still named Material's, so it was as narrow
+   as its knob's room) */
+.number lenzi-glass-slider {
   flex: 1;
   min-width: 0;
 }

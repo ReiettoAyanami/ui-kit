@@ -1,7 +1,81 @@
 import { liquidGlassMaps } from './liquid-glass-maps';
-import { DOME_TAPS, LIGHT_BASE, LIGHT_FLOOR, SLICE_AREA, SQUIRCLE_CONCENTRIC, bendLimit, concentric, cornerOf, domeBend, glassCuts, glassPlace, lightMatrix, lightOf, tapMatrix } from './liquid-surface';
+import {
+  DOME_TAPS,
+  FINE_TAPS,
+  FLAT_TAPS,
+  GLASS_LINE,
+  GLASS_LINE_VARIABLES,
+  LIGHT_BASE,
+  LIGHT_FLOOR,
+  LIGHT_GAIN,
+  SLICE_AREA,
+  SQUIRCLE_CONCENTRIC,
+  TAPER,
+  bendLimit,
+  concentric,
+  cornerOf,
+  domeBend,
+  glassCuts,
+  glassPlace,
+  lightMatrix,
+  lightOf,
+  lineKey,
+  lineOf,
+  lineWidth,
+  tapMatrix,
+} from './liquid-surface';
 
 const OPTICS = { bezel: 14, thickness: 28, ior: 1.5, surface: 'squircle' as const };
+
+describe('the line on the edge, from the kit\'s variables (lenzi, 2026-12-01: "fammi una pagina che facciamo il fine tuning di questi highlight")', () => {
+  const styleOf = (values: Record<string, string>) => ({ getPropertyValue: (name: string) => values[name] ?? '' });
+
+  it('without its variables it is the line of 2026-11-27: kube.io\'s, wider at density 1, TAPER, a square, LIGHT_GAIN', () => {
+    expect(lineOf(null)).toEqual({ width: 1, widthLow: 1.6, core: TAPER, softness: 2, strength: 1, gain: LIGHT_GAIN });
+    expect(lineOf(styleOf({}))).toEqual(GLASS_LINE);
+    // as LINE_DENSITY made it: 1.6 px of the page at density 1, 1 from density 2
+    expect(lineWidth(GLASS_LINE, 1)).toBeCloseTo(1.6, 6);
+    expect(lineWidth(GLASS_LINE, 2)).toBeCloseTo(1, 6);
+    expect(lineWidth(GLASS_LINE, 3)).toBeCloseTo(1, 6);
+  });
+
+  it('reads its variables as the kit writes them (px, numbers, percent), and keeps its own for what is not a number', () => {
+    const line = lineOf(
+      styleOf({
+        [GLASS_LINE_VARIABLES.width]: ' 0.6px',
+        [GLASS_LINE_VARIABLES.widthLow]: '0.9px',
+        [GLASS_LINE_VARIABLES.core]: '1.2',
+        [GLASS_LINE_VARIABLES.softness]: '3',
+        [GLASS_LINE_VARIABLES.strength]: '150%',
+        [GLASS_LINE_VARIABLES.gain]: 'bright',
+      }),
+    );
+    expect(line).toEqual({ width: 0.6, widthLow: 0.9, core: 1.2, softness: 3, strength: 1.5, gain: LIGHT_GAIN });
+    expect(lineKey(line)).not.toBe(lineKey(GLASS_LINE));
+  });
+
+  it('between densities 1 and 2 its width goes from the one to the other, never thinner than a quarter of a px', () => {
+    const line = { ...GLASS_LINE, width: 0.6, widthLow: 1 };
+    expect(lineWidth(line, 1.5)).toBeCloseTo(0.8, 6);
+    expect(lineWidth({ ...GLASS_LINE, width: 0, widthLow: 0 }, 1)).toBe(0.25);
+  });
+
+  it('a finer line lies nearer the edge: its light ends sooner going in', () => {
+    // the line's light along a row into the glass from its left edge, mid-height (the map's blue)
+    const blue = (line: number) => {
+      const maps = liquidGlassMaps({ width: 80, height: 60, radius: 12, ...OPTICS, line });
+      return Array.from({ length: 6 }, (_, x) => maps.displacement[(30 * 80 + x) * 4 + 2]!);
+    };
+    const kube = blue(1);
+    const fine = blue(0.5);
+    // kube.io's: still lit in the second px; the finer one: dark there already, and bright in the first, on the edge
+    expect(kube[1]).toBeGreaterThan(200);
+    // (a whole px of sixteen points: the finer line only grazes the second)
+    expect(fine[1]).toBeLessThan(40);
+    expect(fine[0]).toBeGreaterThan(200);
+    expect(kube[3]).toBe(0);
+  });
+});
 
 describe('glassCuts (a large glass in nine pieces, 2026-11-25)', () => {
   it('a tiny glass is one picture, any other nine pieces that cover all of it (2026-11-26: small glass too)', () => {
@@ -91,11 +165,12 @@ describe('a dome takes each pixel at two points (lenzi, 2026-11-27: "è normale 
     expect(values[9] * 4.75).toBeCloseTo(-0.25, 3);
   });
 
-  it('round the point itself, within half a px, apart across and down', () => {
+  it('round the point half a px past it (Chromium takes the px whose corner is at or before a point), within half a px, apart across and down', () => {
     const mean = DOME_TAPS.reduce((sum, [x, y]) => [sum[0] + x / DOME_TAPS.length, sum[1] + y / DOME_TAPS.length], [0, 0]);
-    expect(mean[0]).toBeCloseTo(0, 6);
-    expect(mean[1]).toBeCloseTo(0, 6);
-    for (const [x, y] of DOME_TAPS) expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(0.5);
+    expect(mean[0]).toBeCloseTo(0.5, 6);
+    expect(mean[1]).toBeCloseTo(0.5, 6);
+    expect(FLAT_TAPS).toEqual([[0.5, 0.5]]);
+    for (const [x, y] of DOME_TAPS) expect(Math.max(Math.abs(x - 0.5), Math.abs(y - 0.5))).toBeLessThan(0.5);
     expect(new Set(DOME_TAPS.map(([x]) => x)).size).toBe(DOME_TAPS.length);
     expect(new Set(DOME_TAPS.map(([, y]) => y)).size).toBe(DOME_TAPS.length);
   });
@@ -104,6 +179,37 @@ describe('a dome takes each pixel at two points (lenzi, 2026-11-27: "è normale 
     const at = (markup: string) => [...markup.matchAll(/data-x="([^"]+)"/g)].map((m) => Number(m[1]));
     expect(at(domeBend('4', 2))).toEqual(at(domeBend('4', 1)).map((x) => x / 2));
     expect(tapMatrix(0.25, 0.25, 0)).toBe('1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0');
+  });
+});
+
+describe('a dome seen whole takes each pixel at sixteen points (lenzi, 2026-12-01: "Prediligi solo la qualità adesso")', () => {
+  it('spread evenly over a whole pixel past the point (its middle half a px down and right), four across and four down', () => {
+    expect(FINE_TAPS.length).toBe(16);
+    const xs = [...new Set(FINE_TAPS.map(([x]) => x))].sort((a, b) => a - b);
+    const ys = [...new Set(FINE_TAPS.map(([, y]) => y))].sort((a, b) => a - b);
+    expect(xs).toEqual([0.125, 0.375, 0.625, 0.875]);
+    expect(ys).toEqual(xs);
+    // each a quarter of the pixel: between two pixels, a mix of them by how near each is, in sixteenths
+    expect(xs[1]! - xs[0]!).toBeCloseTo(0.25, 6);
+    expect(xs[3]! - xs[0]! + 0.25).toBeCloseTo(1, 6);
+  });
+
+  it('sixteen bendings, averaged two by two into the bent picture, each the same share', () => {
+    const markup = domeBend('6', 1, FINE_TAPS);
+    expect(markup.match(/<feDisplacementMap /g)?.length).toBe(16);
+    expect(markup.match(/class="lenzi-liquid-glass-tap"/g)?.length).toBe(16);
+    expect(markup.match(/<feComposite /g)?.length).toBe(15);
+    expect(markup.match(/k2="0.5" k3="0.5"/g)?.length).toBe(15);
+    expect(markup.match(/result="bent"/g)?.length).toBe(1);
+    // every bending is taken once into the means
+    for (let k = 0; k < 16; k++) expect(markup.match(new RegExp(`in2?="bent-${k}"`, 'g'))?.length).toBe(1);
+    // the two of rest, as they were
+    expect(domeBend('6', 1)).toBe(domeBend('6', 1, DOME_TAPS));
+    // one point: its bending is the bent picture itself, from the map moved half a px
+    const one = domeBend('6', 1, FLAT_TAPS);
+    expect(one.match(/<feDisplacementMap /g)?.length).toBe(1);
+    expect(one).toContain('result="bent"');
+    expect(one).not.toContain('feComposite');
   });
 });
 

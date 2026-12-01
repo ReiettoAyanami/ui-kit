@@ -16,7 +16,8 @@ describe('the pages of the catalog', () => {
 
   it('the catalog itself is always public: the overview, the components, each piece; so is the Admin page', () => {
     const toggled = pages.filter((page) => !page.always).map((page) => page.key);
-    expect(toggled.sort()).toEqual(['ai-rules', 'history', 'libraries', 'rules', 'variables']);
+    // the highlights' page (2026-12-01) is the admin's to hide, as the variables' it tunes
+    expect(toggled.sort()).toEqual(['ai-rules', 'highlights', 'history', 'libraries', 'rules', 'variables']);
     const addButton = pages.find((page) => page.key === 'components/add-button')!;
     expect(addButton.always).toBe(true);
     expect(addButton.resources).toContain('kit-src/src/lib/add-button/README.md');

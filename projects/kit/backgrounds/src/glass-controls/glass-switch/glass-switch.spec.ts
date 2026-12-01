@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { LenziGlassSwitch, OVERSHOOT } from './glass-switch';
+import { LenziGlassSwitch, OVERSHOOT, SWITCH_GLASS } from './glass-switch';
 
 describe('LenziGlassSwitch', () => {
   function make(checked = false) {
@@ -77,5 +77,16 @@ describe('LenziGlassSwitch', () => {
     fixture.detectChanges();
     track.click();
     expect(fixture.componentInstance.checked()).toBe(false);
+  });
+});
+
+describe('the switch\'s glass, kube.io\'s (lenzi, 2026-12-01: "Io dall\'inizio ti avevo detto di implementarlo come questo")', () => {
+  it('a lip bezel a quarter of its height round a flat middle, its rim showing what it bends, fine while held', () => {
+    expect(SWITCH_GLASS.surface).toBe('lip');
+    expect(SWITCH_GLASS.dome).toBe(false);
+    expect(SWITCH_GLASS.bezel / 38).toBeCloseTo(0.26, 1);
+    expect(SWITCH_GLASS.refraction).toBe(1);
+    expect(SWITCH_GLASS.reflection).toBe(1);
+    expect(SWITCH_GLASS.fine).toBe('held');
   });
 });

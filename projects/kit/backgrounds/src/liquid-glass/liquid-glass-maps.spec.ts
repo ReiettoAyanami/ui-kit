@@ -49,8 +49,8 @@ describe('liquidGlassMaps', () => {
     const alpha = (maps: ReturnType<typeof liquidGlassMaps>, y: number) => maps.specular[(y * maps.width + 100) * 4 + 3]!;
     const narrow = liquidGlassMaps(SHAPE);
     const wide = liquidGlassMaps({ ...SHAPE, line: 1.6 });
-    // kube.io's: two px nearly alike, nothing at the third
-    expect(alpha(narrow, 2)).toBe(0);
+    // kube.io's: two px nearly alike, at the third only a hair of it (each px is the line over all of it, 2026-12-01)
+    expect(alpha(narrow, 2)).toBeLessThan(16);
     expect(Math.abs(alpha(narrow, 0) - alpha(narrow, 1))).toBeLessThan(16);
     // wider: a third and a fourth px, fading; its brightest a px further in
     expect(alpha(wide, 2)).toBeGreaterThan(alpha(wide, 3));
@@ -106,3 +106,43 @@ describe('liquidGlassOutlineMaps', () => {
   });
 });
 
+
+describe('the line round a corner, fine as it may be (lenzi, 2026-12-01: "i corner a caso rispondono male agli highlight dinamici")', () => {
+  it('never breaks into steps: each px of it is as much of the line as covers it, round the corner too', () => {
+    const size = 96;
+    const radius = 40;
+    const wide = 0.5;
+    const maps = liquidGlassMaps({ width: size, height: size, radius, bezel: 12, thickness: 24, ior: 1.5, surface: 'squircle', line: wide });
+    // the line itself, over a px, from sixty-four points of it
+    const half = size / 2;
+    const distance = (x: number, y: number) => {
+      const qx = Math.abs(x - half) - (half - radius);
+      const qy = Math.abs(y - half) - (half - radius);
+      return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radius;
+    };
+    const covered = (x: number, y: number) => {
+      let sum = 0;
+      for (let j = 0; j < 8; j++) {
+        for (let i = 0; i < 8; i++) {
+          const d = -distance(x + (i + 0.5) / 8, y + (j + 0.5) / 8);
+          const line = d <= 0 || d >= 12 ? 0 : Math.max(0, 1 - ((d - wide) / (1.4 * wide)) ** 2);
+          sum += line * line;
+        }
+      }
+      return (255 * sum) / 64;
+    };
+    let worst = 0;
+    let lit = 0;
+    for (let y = 0; y < radius; y++) {
+      for (let x = 0; x < radius; x++) {
+        const ideal = covered(x, y);
+        if (ideal > 8) lit++;
+        worst = Math.max(worst, Math.abs(maps.specular[(y * size + x) * 4 + 3]! - ideal));
+      }
+    }
+    // the corner's px along the line, each within a little of the line itself (the middle of each px alone: some on its
+    // brightest point and the next beside it, steps)
+    expect(lit).toBeGreaterThan(40);
+    expect(worst).toBeLessThan(24);
+  });
+});
