@@ -252,6 +252,8 @@ export class GlowEngine {
   /** Where the GPU copies the light without the page waiting for it, and the sign that the copy is done. */
   private lightBuffer: WebGLBuffer | null = null;
   private lightFence: WebGLSync | null = null;
+  /** The copy asked for is done (seen at an earlier call: taken at the next). */
+  private lightDone = false;
   private readonly programs = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
   private readonly vertexArray: WebGLVertexArrayObject;
   private readonly copy: WebGLProgram;
@@ -526,39 +528,71 @@ export class GlowEngine {
   }
 
   /**
+   * Whether the copy of the light asked for is done, looked at without waiting: called at every frame, so it is known
+   * done before it is taken.
+   */
+  pollLight(): void {
+    const gl = this.gl;
+    if (this.disposed || !this.lightFence || this.lightDone || typeof gl.clientWaitSync !== 'function') return;
+    const state = gl.clientWaitSync(this.lightFence, 0, 0);
+    if (state === gl.ALREADY_SIGNALED || state === gl.CONDITION_SATISFIED) this.lightDone = true;
+    else if (state === gl.WAIT_FAILED) {
+      // a copy that will never be done: the next one is asked for at the next read
+      gl.deleteSync(this.lightFence);
+      this.lightFence = null;
+    }
+  }
+
+  /**
+   * Takes the copy of the light asked for, when it is known done (`pollLight`), into the light `readLight` gives. Called
+   * at the start of a frame, before anything is drawn (2026-11-27, a profile of the overview on an Intel UHD: taken after
+   * the frame's drawing, the take waited for the GPU's process to get through that drawing, 172 ms a second; Chromium
+   * reads in the order it was asked; taken at the frame's start, 98 ms a second: it still waits for the drawing of the
+   * frames before, but no longer for this one's). The same copy as before, given at the same read.
+   */
+  takeLight(): void {
+    const gl = this.gl;
+    if (this.disposed || !this.lightFence || !this.lightDone || !this.lightBuffer) return;
+    this.lightDone = false;
+    gl.deleteSync(this.lightFence);
+    this.lightFence = null;
+    const rows = new Uint8Array(LIGHT_WIDTH * LIGHT_HEIGHT * 4);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.lightBuffer);
+    gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, rows);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    this.flipLight(rows);
+  }
+
+  /** The rows of a read (WebGL's first row is the bottom one) into the light, top row first. */
+  private flipLight(rows: Uint8Array): void {
+    const row = LIGHT_WIDTH * 4;
+    for (let y = 0; y < LIGHT_HEIGHT; y++) this.lightPixels.set(rows.subarray((LIGHT_HEIGHT - 1 - y) * row, (LIGHT_HEIGHT - y) * row), y * row);
+  }
+
+  /**
    * The finished light, very small: LIGHT_WIDTH × LIGHT_HEIGHT pixels (r, g, b, a), the top row first. While it moves
    * (`wait` false) the page never waits for the GPU (lenzi, 2026-11-25: "troppo pesante sul mio pc"; a profile: a
    * waiting read was a fifth of the page's time): it gives the light of the copy asked for last time, if the GPU has
-   * finished it, and asks for the next one. `wait`: the light now (a still picture, drawn once).
+   * finished it (`takeLight` may have taken it at the frame's start), and asks for the next one. `wait`: the light now (a
+   * still picture, drawn once).
    */
   readLight(wait = false): Uint8Array {
     const gl = this.gl;
     if (this.disposed || !this.lightTarget) return this.lightPixels;
     const size = LIGHT_WIDTH * LIGHT_HEIGHT * 4;
-    const rows = new Uint8Array(size);
-    // WebGL's first row is the bottom one
-    const flip = () => {
-      const row = LIGHT_WIDTH * 4;
-      for (let y = 0; y < LIGHT_HEIGHT; y++) this.lightPixels.set(rows.subarray((LIGHT_HEIGHT - 1 - y) * row, (LIGHT_HEIGHT - y) * row), y * row);
-    };
     if (wait || typeof gl.fenceSync !== 'function') {
+      const rows = new Uint8Array(size);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.lightTarget.framebuffer);
       gl.readPixels(0, 0, LIGHT_WIDTH, LIGHT_HEIGHT, gl.RGBA, gl.UNSIGNED_BYTE, rows);
-      flip();
+      this.flipLight(rows);
       return this.lightPixels;
     }
-    // the copy asked for last time: taken when the GPU is done with it, else the light before it
+    // the copy asked for last time: taken when the GPU is done with it (at the frame's start, `takeLight`, or here, if
+    // nobody took it), else the light before it
     if (this.lightFence) {
-      const state = gl.clientWaitSync(this.lightFence, 0, 0);
-      if (state === gl.TIMEOUT_EXPIRED) return this.lightPixels;
-      gl.deleteSync(this.lightFence);
-      this.lightFence = null;
-      if (state !== gl.WAIT_FAILED) {
-        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.lightBuffer);
-        gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, rows);
-        gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-        flip();
-      }
+      this.pollLight();
+      if (!this.lightDone) return this.lightPixels;
+      this.takeLight();
     }
     // the next copy, into a buffer of the GPU's: nothing waits
     if (!this.lightBuffer) {

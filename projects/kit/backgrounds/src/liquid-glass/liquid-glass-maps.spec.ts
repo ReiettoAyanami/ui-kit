@@ -45,6 +45,21 @@ describe('liquidGlassMaps', () => {
     expect(Math.abs(colour(100, 1) - Math.round(255 * Math.sqrt(alpha(100, 1) / 255)))).toBeLessThan(3);
   });
 
+  it('draws the line wider on a screen of density 1, with px to fade over and to narrow by (lenzi, 2026-11-27)', () => {
+    const alpha = (maps: ReturnType<typeof liquidGlassMaps>, y: number) => maps.specular[(y * maps.width + 100) * 4 + 3]!;
+    const narrow = liquidGlassMaps(SHAPE);
+    const wide = liquidGlassMaps({ ...SHAPE, line: 1.6 });
+    // kube.io's: two px nearly alike, nothing at the third
+    expect(alpha(narrow, 2)).toBe(0);
+    expect(Math.abs(alpha(narrow, 0) - alpha(narrow, 1))).toBeLessThan(16);
+    // wider: a third and a fourth px, fading; its brightest a px further in
+    expect(alpha(wide, 2)).toBeGreaterThan(alpha(wide, 3));
+    expect(alpha(wide, 3)).toBeGreaterThan(0);
+    expect(alpha(wide, 1)).toBeGreaterThan(alpha(wide, 0));
+    // the same bending
+    expect(wide.displacement[(60 * wide.width + 6) * 4]).toBe(narrow.displacement[(60 * narrow.width + 6) * 4]);
+  });
+
   it('carries the line in the blue of the bending map, one picture for the filter, opaque everywhere', () => {
     const maps = liquidGlassMaps(SHAPE);
     const at = (x: number, y: number) => (y * maps.width + x) * 4;

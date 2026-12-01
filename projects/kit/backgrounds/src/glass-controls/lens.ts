@@ -22,10 +22,16 @@ export const LENS_SETTINGS: LenziLiquidGlassSettings = {
   blur: 0.2,
   specularOpacity: 0.5,
   specularSaturation: 6,
-  // its edge's line shows all round over a dark panel too (lenzi, 2026-11-26: "la barra di ricerca nella overview non é glass e non il pomello del toggle ancora non lo é, o comunque si vede poco")
-  lightBase: 0.45,
-  // the light gathered close round it, as before (2026-11-26: the panels' reach went to 24, for highlights that end soft)
-  lightReach: 12,
+  // highlights only, no line all round (lenzi, 2026-11-26, his general rule: "si possono scegliere o gli highlight o un
+  // bordo su un elemento"; 2026-11-27, of a slider's lens: "sti cazzo di bordi non sono come ti ho chiesto ieri"): its
+  // edge lights where what is under it is bright, as every glass's (it was 0.45, a line all round, from 2026-11-26: "si
+  // vede poco")
+  lightBase: 0,
+  // lit by what under it is brighter than round it (lenzi, 2026-11-27: a capsule on its light track lit all round, a ring
+  // again): the light gathered close round each point (what lights a thumb is thin, a slider's wave under its edge), the
+  // surroundings over 12 px (`lightAround`)
+  lightReach: 3,
+  lightAround: 12,
   // a real pill: curved to its middle (lenzi, 2026-11-26: "più rotonde sopra come una pillola vera, senza che si tagli a
   // metà")
   dome: true,

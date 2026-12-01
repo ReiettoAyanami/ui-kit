@@ -1,4 +1,5 @@
-import { Component, ElementRef, booleanAttribute, computed, contentChild, effect, input, model, numberAttribute, signal, viewChild } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Component, DestroyRef, ElementRef, booleanAttribute, computed, contentChild, effect, inject, input, model, numberAttribute, signal, viewChild } from '@angular/core';
 
 import { LenziGlassKnob, LenziKnobShape } from '../glass-knob/glass-knob';
 
@@ -14,6 +15,89 @@ const SETTLE = 260;
  * comportamento a molla", as the switch's thumb).
  */
 export const SLIDER_OVERSHOOT = 0.4;
+
+/**
+ * One length of the wave's line as a picture in px of the screen, each px as much of the line as covers it (lenzi,
+ * 2026-11-27, on a screen of density 1: "ma ste scalette sull'onda?"). Drawn by the browser from an SVG, the line was the
+ * GPU's: its antialiasing takes four samples a px, so a gentle slope came out in steps of a quarter. Here each px is its
+ * distance from the line's middle: within half the line's width all line, a px past it none, a mix between. The line is
+ * the SVG's: two quadratic halves, their control points at twice the amplitude (a parabola each, up then down).
+ */
+export function waveCoverage(length: number, amplitude: number, density: number): { width: number; height: number; alpha: Uint8ClampedArray } {
+  const tall = 2 * amplitude + WAVE_STROKE;
+  const width = Math.max(1, Math.round(length * density));
+  const height = Math.max(1, Math.round(tall * density));
+  // px of the picture for each px of the page, across and down (a whole number of px a length: the lengths meet)
+  const across = width / length;
+  const down = height / tall;
+  const radius = (WAVE_STROKE / 2) * Math.min(across, down);
+  // the line's middle as points close together, in px of the picture, from half a length before to half after (a px
+  // near an end is nearest the next length's line)
+  const per = Math.max(32, Math.ceil(width * 4));
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let i = -per / 2; i <= per + per / 2; i++) {
+    const x = (i / per) * length;
+    const phase = ((x % length) + length) % length;
+    const half = phase < length / 2 ? 1 : -1;
+    const u = (phase % (length / 2)) / (length / 2);
+    xs.push(x * across);
+    ys.push((tall / 2 - half * 4 * amplitude * u * (1 - u)) * down);
+  }
+  const alpha = new Uint8ClampedArray(width * height);
+  const step = xs[1]! - xs[0]!;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const px = x + 0.5;
+      const py = y + 0.5;
+      // the segments within reach across
+      const from = Math.max(0, Math.floor((px - radius - 2 - xs[0]!) / step));
+      const to = Math.min(xs.length - 2, Math.ceil((px + radius + 2 - xs[0]!) / step));
+      let nearest = Infinity;
+      for (let k = from; k <= to; k++) {
+        const ax = xs[k]!;
+        const ay = ys[k]!;
+        const dx = xs[k + 1]! - ax;
+        const dy = ys[k + 1]! - ay;
+        const t = Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+        nearest = Math.min(nearest, Math.hypot(px - ax - t * dx, py - ay - t * dy));
+      }
+      alpha[y * width + x] = Math.round(255 * Math.min(1, Math.max(0, radius + 0.5 - nearest)));
+    }
+  }
+  return { width, height, alpha };
+}
+
+/** The wave's pictures made, by length, amplitude and density (every wavy slider of a page shares them). */
+const WAVES = new Map<string, string>();
+
+/** The wave's mask: its picture (`waveCoverage`), or where there is no canvas to make one, the SVG the browser draws. */
+function waveImage(document: Document, length: number, amplitude: number, density: number): string {
+  const key = `${length}|${amplitude}|${density}`;
+  const known = WAVES.get(key);
+  if (known) return known;
+  const { width, height, alpha } = waveCoverage(length, amplitude, density);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext?.('2d');
+  let image: string;
+  if (context) {
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < alpha.length; i++) pixels[i * 4 + 3] = alpha[i]!;
+    context.putImageData(new ImageData(pixels, width, height), 0, 0);
+    image = `url("${canvas.toDataURL()}")`;
+  } else {
+    const tall = 2 * amplitude + WAVE_STROKE;
+    const middle = tall / 2;
+    const path = `M0 ${middle} Q${length / 4} ${middle - 2 * amplitude} ${length / 2} ${middle} T${length} ${middle}`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${length}" height="${tall}" viewBox="0 0 ${length} ${tall}"><path d="${path}" fill="none" stroke="black" stroke-width="${WAVE_STROKE}" stroke-linecap="round"/></svg>`;
+    image = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }
+  if (WAVES.size >= 16) WAVES.delete(WAVES.keys().next().value!);
+  WAVES.set(key, image);
+  return image;
+}
 
 /** A thumb's shape: a lying capsule (Apple's), a circle, an upright bar (Android's), or a blob's (`LenziKnobShape`). */
 export type LenziSliderThumb = LenziKnobShape;
@@ -58,16 +142,15 @@ export class LenziGlassSlider {
   /** The wave flows along (as music plays); false: still. */
   readonly waveMoving = input(true, { transform: booleanAttribute });
 
+  private readonly document = inject(DOCUMENT);
+  /** The screen's density (its px for each px of the page), followed (a window moved to another screen, a zoom). */
+  private readonly density = signal(1);
+
   /** The wave's line, 4 px thick, as a mask of one length (the fill shows through it, repeated along). */
   protected readonly waveMask = computed(() => {
     const length = Math.max(8, this.waveLength());
     const amplitude = Math.max(0, this.waveAmplitude());
-    const height = 2 * amplitude + WAVE_STROKE;
-    const middle = height / 2;
-    // a quadratic curve reaches half its control point's height: the control at twice the amplitude
-    const path = `M0 ${middle} Q${length / 4} ${middle - 2 * amplitude} ${length / 2} ${middle} T${length} ${middle}`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${length}" height="${height}" viewBox="0 0 ${length} ${height}"><path d="${path}" fill="none" stroke="black" stroke-width="${WAVE_STROKE}" stroke-linecap="round"/></svg>`;
-    return { image: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, length, height };
+    return { image: waveImage(this.document, length, amplitude, this.density()), length, height: 2 * amplitude + WAVE_STROKE };
   });
 
   protected readonly active = signal(false);
@@ -98,6 +181,18 @@ export class LenziGlassSlider {
     // its knob is held while it is active (dragged, and a moment after), and shows the focus ring with the slider's
     effect(() => this.knob()?.held.set(this.active()));
     effect(() => this.knob()?.focused.set(this.focused()));
+    // the screen's density now, and again when it changes (the wave's picture is in its px)
+    const view = this.document.defaultView;
+    let query: MediaQueryList | null = null;
+    const watch = () => {
+      const density = view?.devicePixelRatio || 1;
+      this.density.set(density);
+      query?.removeEventListener?.('change', watch);
+      query = view?.matchMedia?.(`(resolution: ${density}dppx)`) ?? null;
+      query?.addEventListener?.('change', watch);
+    };
+    watch();
+    inject(DestroyRef).onDestroy(() => query?.removeEventListener?.('change', watch));
   }
 
   protected down(event: PointerEvent): void {

@@ -6,6 +6,29 @@ import { LenziGlassSurface, LenziLiquidGlassMaps, LenziLiquidGlassShape, liquidG
 const SVG = 'http://www.w3.org/2000/svg';
 /** How many frames apart the glass looks at its corners again (about half a second). */
 const RADIUS_FRAMES = 30;
+
+/**
+ * The screen's density below which the line on the edge is drawn wider, and how wide there: kube.io's line times
+ * LINE_DENSITY ÷ the density (lenzi, 2026-11-27, on a screen of density 1: "sti cazzo di bordi non sono come ti ho chiesto
+ * ieri ... non c'è nemmeno l'ombra di quella implementazione": the highlights that end soft and narrow as their light
+ * fades, measured on a screen of density 2 the day before, had two px alike there, and showed as a hard border).
+ */
+export const LINE_DENSITY = 1.6;
+
+/**
+ * Where a dome takes each pixel from, twice, in px of the screen round the point it bends to: a GPU's 2× antialiasing
+ * (lenzi, 2026-11-27, of a slider's lens on a screen of density 1: "è normale che il vetro sotto sta pixelato?", then "ma
+ * perchè è pixelato?"). Chromium's bending takes the one pixel nearest that point, never a mix of two; a dome magnifies
+ * (a slider's lens up to 1.8 times), so some pixels came out twice and some once, steps on every slanted edge. The two
+ * averaged, a point between two pixels is a mix of them. Measured with the slider lens's map over a wave, against the
+ * same bent smoothly (0 to 255): the nearest pixel 13.5 off, blurred 0.8 px after it 15.9 (soft, still stepped), these
+ * two 8.9, four 7.5. On an Intel UHD, 60 lenses: two cost what that blur did (38 frames a second against 39), four
+ * half as much again (25).
+ */
+export const DOME_TAPS: readonly (readonly [number, number])[] = [
+  [-0.25, -0.25],
+  [0.25, 0.25],
+];
 let made = 0;
 
 /** How the glass bends and shines (the directive's inputs). */
@@ -33,6 +56,14 @@ export interface LenziLiquidGlassSettings {
    * under it adds to it as on any glass.
    */
   lightBase: number;
+  /**
+   * 0: the edge's light is what is under it, bright past the page's dark colour (a panel's: over the dark page a light
+   * under it lights it). More: what is under it brighter than what lies round it, gathered over that many px (a control's;
+   * lenzi, 2026-11-27, "sti cazzo di bordi non sono come ti ho chiesto ieri": a capsule on its light track was lit all
+   * round, a ring again, while a slider's bright wave under a thumb's edge lit nothing): a light thing under its edge
+   * lights it there, the surface it sits on never.
+   */
+  lightAround?: number;
   /**
    * Colour fringes where it bends, 0 to 1 (ybouane's "chromatic aberration", lenzi 2026-11-26): the red of what is behind
    * bent that much more, the blue that much less. 0: none (and no cost).
@@ -65,6 +96,7 @@ export const LIQUID_GLASS_SETTINGS: LenziLiquidGlassSettings = {
   specularSaturation: 6,
   lightReach: 24,
   lightBase: 0,
+  lightAround: 0,
   chromaticAberration: 0,
   brightness: 0,
   distortion: 0,
@@ -241,7 +273,7 @@ function boxMaps(width: number, height: number, corner: LenziGlassCorner, optics
 const WHOLES = new Map<string, LenziGlassTiles>();
 
 function sharedWholeTiles(width: number, height: number, corner: LenziGlassCorner, optics: Omit<LenziLiquidGlassShape, 'width' | 'height' | 'radius'>, document: Document): LenziGlassTiles {
-  const key = `${width}x${height}|${cornerKey(corner)}|${optics.bezel}|${optics.thickness}|${optics.ior}|${optics.surface}`;
+  const key = `${width}x${height}|${cornerKey(corner)}|${optics.bezel}|${optics.thickness}|${optics.ior}|${optics.surface}|${optics.line ?? 1}`;
   let tiles = WHOLES.get(key);
   if (!tiles) {
     tiles = wholeTiles(boxMaps(width, height, corner, optics, document), document);
@@ -269,7 +301,7 @@ export function slicedTiles(
   const cuts = glassCuts(width, height, Math.max(corner.rx, corner.ry), optics.bezel);
   if (!cuts) return null;
   const side = cuts.side;
-  const key = `${side}|${cornerKey(corner)}|${optics.bezel}|${optics.thickness}|${optics.ior}|${optics.surface}`;
+  const key = `${side}|${cornerKey(corner)}|${optics.bezel}|${optics.thickness}|${optics.ior}|${optics.surface}|${optics.line ?? 1}`;
   let pictures = PIECES.get(key);
   if (!pictures) {
     const maps = boxMaps(side, side, corner, optics, document);
@@ -391,6 +423,11 @@ function clearColour(colour: string): boolean {
   return parts?.length === 4 && parseFloat(parts[3]!) === 0;
 }
 
+/** The screen's density (device px a CSS px), 1 at least. */
+export function screenDensity(document: Document): number {
+  return Math.max(1, document.defaultView?.devicePixelRatio || 1);
+}
+
 /** Whether this browser draws an SVG filter as a backdrop-filter (only Chromium does). */
 export function refracts(view: Window | null): boolean {
   const brands = (view?.navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } } | undefined)?.userAgentData?.brands;
@@ -425,6 +462,48 @@ export const LIGHT_EASE = '0 0.028 0.104 0.216 0.352 0.5 0.648 0.784 0.896 0.972
  */
 export const TAPER = 1.6;
 
+/**
+ * The light under the edge, `light`: what is behind gathered round each point (`near`), its colour halfway to white, its
+ * alpha how bright it is past the page's dark colour; or, gathered over `around` px too, how much brighter it is than
+ * that (`lightAround`: a control on a light surface is not lit by the surface).
+ */
+/**
+ * A dome's bending, each pixel taken at two points round it (DOME_TAPS, in px of a screen of this density), the two
+ * averaged: into `bent`. A tap is the map moved by its share of a px at this bending (`tapMatrix`; `bending` keeps it as
+ * the bending changes).
+ */
+export function domeBend(bending: string, density: number): string {
+  const taps = DOME_TAPS.map(([x, y], k) => {
+    const dx = x / density;
+    const dy = y / density;
+    return `<feColorMatrix class="lenzi-liquid-glass-tap" data-x="${dx}" data-y="${dy}" in="map" type="matrix" values="${tapMatrix(dx, dy, Number(bending))}" result="map-${k}"/>
+  <feDisplacementMap class="lenzi-liquid-glass-bend" in="soft" in2="map-${k}" scale="${bending}" xChannelSelector="R" yChannelSelector="G" result="bent-${k}"/>`;
+  }).join('\n  ');
+  return `${taps}
+  <feComposite in="bent-0" in2="bent-1" operator="arithmetic" k2="0.5" k3="0.5" result="bent"/>`;
+}
+
+/**
+ * The map moved so its bending takes from `x`, `y` px farther (feDisplacementMap: a pixel moves `scale` × (its red or
+ * green − ½)): a share of a px is that much of the red and green over the bending.
+ */
+export function tapMatrix(x: number, y: number, scale: number): string {
+  const share = (px: number) => (scale > 0 ? +(px / scale).toFixed(5) : 0);
+  return `1 0 0 0 ${share(x)} 0 1 0 0 ${share(y)} 0 0 1 0 0 0 0 0 1 0`;
+}
+
+export function lightOf(near: string, around: number, base: number): string {
+  if (around <= 0) return `<feColorMatrix in="${near}" type="matrix" values="${lightMatrix(LIGHT_FLOOR, LIGHT_GAIN, base)}" result="light"/>`;
+  const g = (n: number) => +(n * LIGHT_GAIN).toFixed(4);
+  const brightness = `0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ${g(0.2126)} ${g(0.7152)} ${g(0.0722)} 0 0`;
+  return `<feGaussianBlur in="SourceGraphic" stdDeviation="${around}" result="far"/>
+  <feColorMatrix in="${near}" type="matrix" values="0.5 0 0 0 0.5 0 0.5 0 0 0.5 0 0 0.5 0 0.5 0 0 0 0 1" result="light-colour"/>
+  <feColorMatrix in="${near}" type="matrix" values="${brightness}" result="near-light"/>
+  <feColorMatrix in="far" type="matrix" values="${brightness}" result="far-light"/>
+  <feComposite in="near-light" in2="far-light" operator="arithmetic" k2="1" k3="-1" k4="${base}" result="brighter"/>
+  <feComposite in="light-colour" in2="brighter" operator="in" result="light"/>`;
+}
+
 /** The light's colour matrix: its colour what is behind halfway to white, its alpha how bright that is (luminance). */
 export function lightMatrix(floor = LIGHT_FLOOR, gain = LIGHT_GAIN, base = LIGHT_BASE): string {
   const g = (n: number) => +(n * gain).toFixed(4);
@@ -457,6 +536,8 @@ export class LenziLiquidSurface {
   private place = '';
   /** The filters asked for: only the last one asked is written (its pictures decoded). */
   private writes = 0;
+  /** The screen's density the filter was drawn for (its line's width and a dome's taps follow it). */
+  private density = 1;
 
   /**
    * `layered`: the glass may hold others, so its bending goes on a layer behind what it holds (`glassPlace`); a thumb
@@ -499,16 +580,19 @@ export class LenziLiquidSurface {
     this.tinted = !!tint;
     if (this.tinted) this.element.style.setProperty('background-color', 'transparent');
     const reach = Math.max(0, s.lightReach);
-    const key = `${this.place}|${width}x${height}|${cornerKey(corner)}|${s.bezel}|${s.thickness}|${s.ior}|${s.surface}|${s.refraction}|${s.blur}|${s.saturation}|${s.specularOpacity}|${s.specularSaturation}|${reach}|${s.lightBase}|${s.chromaticAberration}|${s.brightness}|${s.distortion}|${s.dome}|${s.glassViewBox}|${path ?? ''}|${frost}|${tint}`;
+    // the screen's density: a line with px to fade over (LINE_DENSITY), a dome's two taps in px of the screen (DOME_TAPS)
+    const density = screenDensity(this.document);
+    this.density = density;
+    const key = `${density}|${this.place}|${width}x${height}|${cornerKey(corner)}|${s.bezel}|${s.thickness}|${s.ior}|${s.surface}|${s.refraction}|${s.blur}|${s.saturation}|${s.specularOpacity}|${s.specularSaturation}|${reach}|${s.lightBase}|${s.lightAround ?? 0}|${s.chromaticAberration}|${s.brightness}|${s.distortion}|${s.dome}|${s.glassViewBox}|${path ?? ''}|${frost}|${tint}`;
     if (key === this.size) return;
     this.size = key;
     // A bezel wider than half the glass would bend the whole of it: never more than a third of its smaller side.
     // (a dome: curved to its middle, all of it bending)
     const bezel = s.dome ? Math.max(4, Math.min(width, height) / 2) : Math.min(s.bezel, Math.max(4, Math.min(width, height) / 3));
     // a dome is a circle's profile (a pill's), not the squircle's flat top: it bends evenly to its middle
-    const optics = { bezel, thickness: s.thickness, ior: s.ior, surface: s.dome ? ('circle' as const) : s.surface };
-    const inside = path && !OUTLINES.has(`${width}x${height}|${optics.bezel}|${optics.thickness}|${optics.ior}|${optics.surface}|${s.glassViewBox}|${path}`) ? this.outline(path, width, height) : null;
-    const outlineKey = path ? `${width}x${height}|${optics.bezel}|${optics.thickness}|${optics.ior}|${optics.surface}|${s.glassViewBox}|${path}` : '';
+    const optics = { bezel, thickness: s.thickness, ior: s.ior, surface: s.dome ? ('circle' as const) : s.surface, line: Math.max(1, LINE_DENSITY / density) };
+    const inside = path && !OUTLINES.has(`${width}x${height}|${optics.bezel}|${optics.thickness}|${optics.ior}|${optics.surface}|${optics.line}|${s.glassViewBox}|${path}`) ? this.outline(path, width, height) : null;
+    const outlineKey = path ? `${width}x${height}|${optics.bezel}|${optics.thickness}|${optics.ior}|${optics.surface}|${optics.line}|${s.glassViewBox}|${path}` : '';
     const known = path ? OUTLINES.get(outlineKey) : undefined;
     const tiles = known
       ? known
@@ -586,13 +670,12 @@ export class LenziLiquidSurface {
   ${imagesOf(tiles.map, 'map')}
   <feColorMatrix in="map" type="matrix" values="0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0" result="glint"/>
   ${rough}
-  <feDisplacementMap class="lenzi-liquid-glass-bend" in="soft" in2="map" scale="${bending}" xChannelSelector="R" yChannelSelector="G" result="bent"/>
-  ${s.dome ? '<feGaussianBlur in="bent" stdDeviation="0.4" result="bent"/>' : ''}
+  ${s.dome ? domeBend(bending, density) : `<feDisplacementMap class="lenzi-liquid-glass-bend" in="soft" in2="map" scale="${bending}" xChannelSelector="R" yChannelSelector="G" result="bent"/>`}
   ${fringes}
   ${body}
   ${bright}
   ${fromFrost ? '' : `<feGaussianBlur in="SourceGraphic" stdDeviation="${reach}" result="around"/>`}
-  <feColorMatrix in="${fromFrost ? 'frosted' : 'around'}" type="matrix" values="${lightMatrix(LIGHT_FLOOR, LIGHT_GAIN, Math.max(0, s.lightBase))}" result="light"/>
+  ${lightOf(fromFrost ? 'frosted' : 'around', Math.max(0, s.lightAround ?? 0), Math.max(0, s.lightBase))}
   <feComponentTransfer in="light" result="light"><feFuncA type="table" tableValues="${LIGHT_EASE}"/></feComponentTransfer>
   <feComposite in="glint" in2="light" operator="arithmetic" k2="${TAPER}" k3="${TAPER}" k4="${-TAPER}" result="taper"/>
   <feComponentTransfer in="taper" result="taper"><feFuncA type="gamma" exponent="2"/></feComponentTransfer>
@@ -647,6 +730,10 @@ export class LenziLiquidSurface {
     this.svg
       ?.querySelectorAll('.lenzi-liquid-glass-bend')
       .forEach((bend) => bend.setAttribute('scale', (shown * Number(bend.getAttribute('data-k') ?? 1)).toFixed(2)));
+    // a dome's taps, the same px round each point however far it bends
+    this.svg
+      ?.querySelectorAll('.lenzi-liquid-glass-tap')
+      .forEach((tap) => tap.setAttribute('values', tapMatrix(Number(tap.getAttribute('data-x')), Number(tap.getAttribute('data-y')), shown)));
   }
 
   /** The filter's scale now: its share of the whole bending, never past `limit`. */
@@ -667,6 +754,8 @@ export class LenziLiquidSurface {
   check(): boolean {
     if (!this.svg || ++this.framesSinceRadius < RADIUS_FRAMES) return false;
     this.framesSinceRadius = 0;
+    // the window went to a screen of another density, or the page was zoomed
+    if (screenDensity(this.document) !== this.density) return true;
     // its corners, or its tint (a variable the app changed: the filter draws it), or where it may lie (it began to
     // scroll, its border shows now)
     const style = this.document.defaultView?.getComputedStyle(this.element);

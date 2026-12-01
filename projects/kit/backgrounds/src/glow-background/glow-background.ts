@@ -586,6 +586,10 @@ export abstract class LenziGlowBackground implements OnChanges {
       this.lastDrawn = now;
       const delta = Math.min(0.1, Math.max(0, (now - this.last) / 1000)) * Math.max(0, this.speed());
       this.last = now;
+      // the light's copy, when the GPU is done with it, taken before this frame is drawn: the take does not wait for
+      // this frame's drawing (GlowEngine.takeLight)
+      this.engine?.pollLight();
+      this.engine?.takeLight();
       if (now - this.lastColours > COLOURS_EVERY) {
         this.lastColours = now;
         this.readColours();

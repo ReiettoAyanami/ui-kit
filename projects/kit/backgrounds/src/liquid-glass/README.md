@@ -26,7 +26,9 @@ rimanga nascosto fino all'ultimo"). The way: kube.io, "Liquid Glass in the Brows
 - **No border; its edge is lit by the light under it** (lenzi, 2026-11-26: "i bordi ancora non sono dinamici alle luci,
   sono tutti scattanti e la direzione della luce deve cambiare rispetto a quello che sta sotto, no il mouse o roba che
   ti inventi"; before, a rim lit by the pointer and the boids, one of eight sides at a time): kube.io's line on the very
-  edge (about 1.5 px, the same all round), as bright as what is under each point of it is (what is behind, gathered
+  edge (about 1.5 px, the same all round; on a screen of density 1 wider, `LINE_DENSITY`, so it has px to fade over
+  and to narrow by: lenzi, 2026-11-27, "sti cazzo di bordi non sono come ti ho chiesto ieri", there it was two px alike,
+  a hard border), as bright as what is under each point of it is (what is behind, gathered
   `lightReach` px round it, 24; nothing below the page's dark colour; whole a little past half; rising and dying
   smoothly along the edge, so each highlight ends soft, almost faded: lenzi, 2026-11-26, "che terminano bene soffici
   quasi sfumati"), in its colour (the saturated copy) with a highlight in the light's own colour over it
@@ -43,8 +45,7 @@ rimanga nascosto fino all'ultimo"). The way: kube.io, "Liquid Glass in the Brows
   shows, or one the glass cuts at, keeps the layer inside it.
 - **A new filter only once its pictures are decoded** (2026-11-26): until then the glass keeps the one it had, never a
   frame bent by a picture not drawn yet (the flicker of a glass drawn again). Maps of a shape (a path) are kept, so a
-  blob knob's turning steps are made once. A dome's bending is smoothed a little (0.4 px): it magnifies, and the browser
-  takes the pixels it bends one by one.
+  blob knob's turning steps are made once.
 - **One filter per glass, made for its size**, again when it changes size or a setting (the maps are as large as it
   is), or its corners (`border-radius`, from any CSS: looked at about twice a second; lenzi, 2026-11-21, "tanti input non
   si aggiornano automaticamente").
@@ -80,7 +81,7 @@ rimanga nascosto fino all'ultimo"). The way: kube.io, "Liquid Glass in the Brows
 | input | `specularOpacity` | 0 to 1: how bright the edge gets over a full light | `0.5` |
 | input | `specularSaturation` | the edge's copy of what is behind, saturated | `6` |
 | input | `lightReach` | px: how far round the edge the light under it is gathered (frosted glass: as far as it is frosted) | `24` (the kit's controls: 12) |
-| input | `lightBase` | 0 to 1: the edge's light with nothing bright under it, the same all round (the kit's controls: 0.45, so a thumb over a dark panel shows as glass) | `0` (highlights or a border, never both: lenzi, 2026-11-26) |
+| input | `lightBase` | 0 to 1: the edge's light with nothing bright under it, the same all round (a line all round: never in the kit, its controls' 0.45 taken away on 2026-11-27, lenzi: "sti cazzo di bordi non sono come ti ho chiesto ieri") | `0` (highlights or a border, never both: lenzi, 2026-11-26) |
 | input | `chromaticAberration` | 0 to 1: colour fringes where it bends, red bent more and blue less (ybouane's; lenzi, 2026-11-26: "se possiamo anche noi avere gli stessi slider"); 0 costs nothing | `0` |
 | input | `brightness` | -0.5 to 0.5: brighter or darker than what is behind (ybouane's) | `0` |
 | input | `distortion` | 0 to 1: a fine ripple all over it, rough glass (ybouane's) | `0` |
@@ -129,6 +130,21 @@ come in modo ottimale"; the Human Interface Guidelines, Materials and Color, rea
   never inherited) under the edge's light. `--lenzi-liquid-frost` (px) frosts a glass that asks; none does.
 - **The kit's glass**: a squircle bezel 24 px wide, 48 thick (at most a third of the glass's smaller side: 18 on the
   56 px bar): wide enough that the bending shows on a large panel.
+- **A control's light is what under it is brighter than round it** (`lightAround`, settings only; lenzi, 2026-11-27):
+  a control sits on a surface often lighter than the page (a segmented control's capsule on its track), and lit by
+  what is under it, as a panel is, it was lit all round, a ring again. Its light is what under it is brighter than
+  what lies round it (`lightAround` px): a bright thing under its edge lights it there (a slider's wave under a thumb),
+  the surface it sits on never. `lightReach` and `lightAround` of the kit's controls: 3 and 12 (`LENS_SETTINGS`), the
+  search field's 6 and 24.
+- **A dome takes each pixel at two points and averages them** (`DOME_TAPS`, `domeBend`; lenzi, 2026-11-27, on a
+  screen of density 1: "è normale che il vetro sotto sta pixelato?", "ma perchè è pixelato?"): Chromium's
+  feDisplacementMap takes the one pixel nearest the point it bends to, never a mix of two, and a dome magnifies (a
+  slider's lens up to 1.8 times): some pixels came out twice, some once, steps on every slanted edge. Two bendings, each
+  with its map moved a quarter of a px across and down (a GPU's 2× antialiasing, in px of the screen), averaged: a point
+  between two pixels is a mix of them. Measured with the slider lens's map over a wave, against the same bent smoothly
+  (0 to 255): the nearest pixel 13.5 off, blurred 0.8 px after it 15.9 (soft and still stepped), the two 8.9, four 7.5.
+  On an Intel UHD, 60 lenses: two cost what that blur did, four half as much again; each pass of a filter costs there,
+  whatever its size. Only domes (thumbs): a panel's bezel would pay it over all of it.
 - **The default optics, the edge in the colours under it** (lenzi, 2026-11-25: "guarda come i bordi prendono il colore
   di quello che sta sotto"; "per il vetro tieni i valori dafault di apple per ora"): kube.io's filter chain: what is
   behind blurred a little (0.2) and bent (refraction 1); on the edge, where the specular map says, a much more saturated

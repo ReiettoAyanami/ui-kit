@@ -9,7 +9,7 @@
   /* the thumb at rest: white, as the switch's when it arrives (lenzi, 2026-11-26: "il toggle non diventa piú bianco
      all'arrivo"); glass while dragged */
   --lenzi-glass-rest: 1;
-  /* how long the fill's end and the rest's start fade, px */
+  /* how long a wave's end and the rest's start fade, px */
   --lenzi-slider-fade: 12px;
 }
 
@@ -49,13 +49,14 @@
 .fill {
   display: block;
   /* the line's fill reaches almost to the knob's far end (lenzi, 2026-11-27: "mettere una barra che termina quasi alla
-     fine del pomello"), its last px fading under it */
+     fine del pomello"), its end under it */
   width: calc(var(--lenzi-slider-at) * 100% + var(--lenzi-slider-knob, 0px) * 0.42);
   height: 100%;
   background-color: var(--mat-sys-primary);
-  /* its end fades, never a cut (lenzi, 2026-11-26: "sfuma la fine della barra, nell'ultimo punto perché vederla così è
-     brutto da vedere": under the knob's lens, magnified) */
-  mask: linear-gradient(to right, #000 calc(100% - var(--lenzi-slider-fade)), transparent);
+  /* its end round, as the rail's (lenzi, 2026-11-27: "riesci a farlo finire arrotondato? non sfumato", "SOLO PER QUELLE
+     DRITTE"); never a cut (2026-11-26: "sfuma la fine della barra ... vederla così è brutto da vedere", a square end
+     magnified under the knob's lens); a wave's end still fades */
+  border-radius: calc(var(--lenzi-slider-rail) / 2);
 }
 
 /* The wave (track="wave"): the fill shows through a wave of one length, repeated and flowing along; the rest of the
@@ -71,6 +72,7 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: calc(var(--lenzi-slider-at) * 100%);
+  border-radius: 0;
   mask:
     var(--lenzi-wave) 0 50% / var(--lenzi-wave-length) var(--lenzi-wave-height) repeat-x,
     linear-gradient(to right, #000 calc(100% - var(--lenzi-slider-fade)), transparent);

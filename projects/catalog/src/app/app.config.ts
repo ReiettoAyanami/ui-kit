@@ -15,7 +15,9 @@ import { routes } from './app.routes';
  */
 const LANDING_BY_PORT: Record<string, Partial<LenziGlassLanding>> = {
   '4310': { material: 'liquid' },
-  '4320': { material: 'solid', tone: 'dark' },
+  // 2026-11-27, lenzi: "tieni la versione attuale sulla 4310 e la 4320 quella corretta": the efficient glass on 4320,
+  // landing as 4310, so the two differ only in how much work they ask (for the comparison: drop before merging)
+  '4320': { material: 'liquid' },
 };
 const landing = typeof location === 'undefined' ? undefined : LANDING_BY_PORT[location.port];
 

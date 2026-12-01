@@ -31,10 +31,10 @@ export class LenziGlassSearch implements OnDestroy {
 
   constructor() {
     // kube.io's search box (a convex bezel, blur 1, specular 0.2 and 4), thicker and bending more (thickness 44 and
-    // refraction 1.2, kube.io's 30 and 0.7; its edge's line all round, specular 0.5: lenzi, 2026-11-26: "configura gli elementi più piccoli per fare in modo che l'effetto liquidglass si veda meglio, come lo slider, toggle ecc."); all of its bending, always.
+    // refraction 1.2, kube.io's 30 and 0.7; specular 0.5: lenzi, 2026-11-26: "configura gli elementi più piccoli per fare in modo che l'effetto liquidglass si veda meglio, come lo slider, toggle ecc."); its edge lit only where what is under it is bright, no line all round (lenzi, 2026-11-27: "sti cazzo di bordi non sono come ti ho chiesto ieri"); all of its bending, always.
     glassLens(
       () => this.field().nativeElement,
-      { ...LIQUID_GLASS_SETTINGS, surface: 'squircle', bezel: 14, thickness: 44, refraction: 1.2, blur: 1, specularOpacity: 0.5, specularSaturation: 4, lightBase: 0.45 },
+      { ...LIQUID_GLASS_SETTINGS, surface: 'squircle', bezel: 14, thickness: 44, refraction: 1.2, blur: 1, specularOpacity: 0.5, specularSaturation: 4, lightBase: 0, lightReach: 6, lightAround: 24 },
       1,
     );
   }

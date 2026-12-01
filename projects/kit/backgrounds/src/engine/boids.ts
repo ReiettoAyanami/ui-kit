@@ -222,12 +222,24 @@ export interface BoidsObstacle {
  */
 export type BoidsField = (x: number, y: number) => number;
 
-/** Round obstacles as a field. */
+/**
+ * Round obstacles as a field. Exactly the nearest edge, without measuring every obstacle (2026-11-27, a profile of the
+ * overview on an Intel UHD: every boid measured every blob-boid's two circles, 119 ms a second): an obstacle is far at
+ * least as its farther axis less its radius, so one whose bound is no nearer than the nearest found cannot be nearer,
+ * and is not measured. The ones measured are measured as before: the same number, to the last bit.
+ */
 export function roundField(obstacles: readonly BoidsObstacle[]): BoidsField | null {
   if (obstacles.length === 0) return null;
   return (x, y) => {
     let least = Infinity;
-    for (const obstacle of obstacles) least = Math.min(least, Math.hypot(x - obstacle.x, y - obstacle.y) - obstacle.radius);
+    for (const obstacle of obstacles) {
+      const dx = x - obstacle.x;
+      const dy = y - obstacle.y;
+      const r = obstacle.radius;
+      // never past the nearest found: hypot(dx, dy) ≥ max(|dx|, |dy|)
+      if ((dx < 0 ? -dx : dx) - r >= least || (dy < 0 ? -dy : dy) - r >= least) continue;
+      least = Math.min(least, Math.hypot(dx, dy) - r);
+    }
     return least;
   };
 }

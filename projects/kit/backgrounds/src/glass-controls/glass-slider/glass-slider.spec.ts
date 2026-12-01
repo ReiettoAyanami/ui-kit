@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { LenziGlassSlider } from './glass-slider';
+import { LenziGlassSlider, waveCoverage } from './glass-slider';
 
 describe('LenziGlassSlider', () => {
   function make(value = 40) {
@@ -93,5 +93,36 @@ describe('LenziGlassSlider', () => {
     await new Promise((resolve) => setTimeout(resolve, 320));
     fixture.detectChanges();
     expect(track.querySelector('lenzi-glass-knob')!.classList.contains('held')).toBe(false);
+  });
+});
+
+describe("the wave's line, a picture of the screen's px (lenzi, 2026-11-27: \"ma ste scalette sull'onda?\")", () => {
+  const at = (wave: ReturnType<typeof waveCoverage>, x: number, y: number) => wave.alpha[y * wave.width + x]!;
+
+  it('its edges a mix as fine as the line covers each px, never steps of a quarter (the GPU\'s four samples)', () => {
+    const wave = waveCoverage(28, 3, 1);
+    expect([wave.width, wave.height]).toEqual([28, 10]);
+    const mixes = [...new Set([...wave.alpha].filter((a) => a > 0 && a < 255))];
+    expect(mixes.length).toBeGreaterThan(10);
+    // most of them between the quarters, as much as the line covers
+    expect(mixes.filter((a) => [64, 128, 191].every((quarter) => Math.abs(a - quarter) > 6)).length).toBeGreaterThan(mixes.length / 2);
+  });
+
+  it('all line on its middle, nothing far from it; its second half the first upside down', () => {
+    const wave = waveCoverage(28, 3, 1);
+    // its crest a quarter along, 3 px above the middle (5): the px there all line, the bottom row nothing
+    expect(at(wave, 7, 2)).toBe(255);
+    expect(at(wave, 7, 9)).toBe(0);
+    for (let y = 0; y < wave.height; y++) {
+      for (let x = 0; x < 14; x++) expect(Math.abs(at(wave, x, y) - at(wave, x + 14, wave.height - 1 - y))).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("in px of the screen: twice as many each way at density 2, as much line", () => {
+    const one = waveCoverage(28, 3, 1);
+    const two = waveCoverage(28, 3, 2);
+    expect([two.width, two.height]).toEqual([56, 20]);
+    const sum = (wave: ReturnType<typeof waveCoverage>) => wave.alpha.reduce((total, a) => total + a, 0);
+    expect(sum(two) / sum(one)).toBeCloseTo(4, 1);
   });
 });

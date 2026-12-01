@@ -1,5 +1,5 @@
 import { liquidGlassMaps } from './liquid-glass-maps';
-import { LIGHT_BASE, LIGHT_FLOOR, SLICE_AREA, SQUIRCLE_CONCENTRIC, bendLimit, concentric, cornerOf, glassCuts, glassPlace, lightMatrix } from './liquid-surface';
+import { DOME_TAPS, LIGHT_BASE, LIGHT_FLOOR, SLICE_AREA, SQUIRCLE_CONCENTRIC, bendLimit, concentric, cornerOf, domeBend, glassCuts, glassPlace, lightMatrix, lightOf, tapMatrix } from './liquid-surface';
 
 const OPTICS = { bezel: 14, thickness: 28, ior: 1.5, surface: 'squircle' as const };
 
@@ -61,10 +61,49 @@ describe('the light under the glass (lenzi, 2026-11-26: "la direzione della luce
     expect(lit(0.4, 0.4, 0.4).a).toBeGreaterThan(lit(0.3, 0.3, 0.3).a);
   });
 
+  it("a panel's light is what is under it; a control's, what under it is brighter than round it (2026-11-27)", () => {
+    // a panel's: one matrix, as before
+    expect(lightOf('around', 0, 0)).toBe(`<feColorMatrix in="around" type="matrix" values="${lightMatrix()}" result="light"/>`);
+    // a control's: the surroundings gathered wider, taken away
+    const control = lightOf('around', 12, 0);
+    expect(control).toContain('stdDeviation="12" result="far"');
+    expect(control).toContain('in="near-light" in2="far-light" operator="arithmetic" k2="1" k3="-1"');
+    expect(control).toContain('result="light"');
+  });
+
   it('its colour is what is under it, paler', () => {
     const violet = lit(0.8, 0.2, 1);
     expect(violet.b).toBeGreaterThan(violet.g);
     expect(violet.g).toBeGreaterThanOrEqual(0.5);
+  });
+});
+
+describe('a dome takes each pixel at two points (lenzi, 2026-11-27: "è normale che il vetro sotto sta pixelato?")', () => {
+  it('two bendings, each from the map moved by its tap, averaged into the bent picture', () => {
+    const markup = domeBend('4.75', 1);
+    expect(markup.match(/<feDisplacementMap /g)?.length).toBe(2);
+    expect(markup.match(/class="lenzi-liquid-glass-bend"/g)?.length).toBe(2);
+    expect(markup).toContain('<feComposite in="bent-0" in2="bent-1" operator="arithmetic" k2="0.5" k3="0.5" result="bent"/>');
+    expect(markup).not.toContain('feGaussianBlur');
+    // a tap moves the map its px over the bending (feDisplacementMap: scale × (the channel − ½))
+    const values = tapMatrix(0.25, -0.25, 4.75).split(' ').map(Number);
+    expect(values[4] * 4.75).toBeCloseTo(0.25, 3);
+    expect(values[9] * 4.75).toBeCloseTo(-0.25, 3);
+  });
+
+  it('round the point itself, within half a px, apart across and down', () => {
+    const mean = DOME_TAPS.reduce((sum, [x, y]) => [sum[0] + x / DOME_TAPS.length, sum[1] + y / DOME_TAPS.length], [0, 0]);
+    expect(mean[0]).toBeCloseTo(0, 6);
+    expect(mean[1]).toBeCloseTo(0, 6);
+    for (const [x, y] of DOME_TAPS) expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(0.5);
+    expect(new Set(DOME_TAPS.map(([x]) => x)).size).toBe(DOME_TAPS.length);
+    expect(new Set(DOME_TAPS.map(([, y]) => y)).size).toBe(DOME_TAPS.length);
+  });
+
+  it('in px of the screen: half as far apart at density 2; no bending, the map as it is', () => {
+    const at = (markup: string) => [...markup.matchAll(/data-x="([^"]+)"/g)].map((m) => Number(m[1]));
+    expect(at(domeBend('4', 2))).toEqual(at(domeBend('4', 1)).map((x) => x / 2));
+    expect(tapMatrix(0.25, 0.25, 0)).toBe('1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0');
   });
 });
 

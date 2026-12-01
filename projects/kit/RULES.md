@@ -97,7 +97,10 @@ the rule says what, the variable says how much.
     posizioni degli highlight andava bene"). **Each highlight ends soft, almost faded** (lenzi, 2026-11-26: "voglio che
     vengano disegnati che terminano ... bene soffici quasi sfumati"): the light gathered 24 px round the edge, rising and
     dying smoothly along it, its colour the light's (never a sharp copy of what is behind: over words and boids it broke
-    the line into dashes). **No dark border round it** (lenzi, 2026-11-26: "ci sono come dei bordi neri a tutto"): every
+    the line into dashes), **and narrows as its light fades** ("al termine del nostro highlight diminuire gradualmente
+    la larghezza"), **on every screen** (lenzi, 2026-11-27, on a screen of density 1: "non c'è nemmeno l'ombra di quella
+    implementazione": the line had two px alike there, so it could neither fade across nor narrow; it is drawn wider
+    below density 1.6, `LINE_DENSITY`). **No dark border round it** (lenzi, 2026-11-26: "ci sono come dei bordi neri a tutto"): every
     glass's border is clear, the panels' (`.lenzi-surface`) too.
   - **The default optics** (lenzi, 2026-11-25: "per il vetro tieni i valori dafault di apple per ora"; kube.io's: refraction
     1, blur 0.2, specular opacity 0.5, specular saturation 6): **its edge takes the colour of what is under it** (a
@@ -105,9 +108,13 @@ the rule says what, the variable says how much.
     tint to read on (`--lenzi-liquid-tint` 30%; larger glass more opaque, `--lenzi-liquid-tint-large` 50%).
   - **Controls of glass, Apple's** (`@lenzi/ui-kit/backgrounds`): `LenziGlassSwitch`, `LenziGlassSegmented`,
     `LenziGlassSlider`, `LenziGlassSearch`: a thumb of milky glass at rest that becomes clear glass while held, larger,
-    and settles milky again; thicker glass than kube.io's, bending more, convex (a lip drew a box inside the thumb),
-    its edge's line lit all round (`lightBase` 0.45), so it shows on something this small
+    and settles milky again; thicker glass than kube.io's, bending more, convex (a lip drew a box inside the thumb)
     (lenzi, 2026-11-26: "configura gli elementi più piccoli per fare in modo che l'effetto liquidglass si veda meglio, come lo slider, toggle ecc.").
+    **No line all round a control either** (lenzi, 2026-11-27, of a slider's lens: "sti cazzo di bordi non sono come ti
+    ho chiesto ieri ... sono stato molto chiaro a riguardo su come voglio sti highlight"; it had `lightBase` 0.45 from
+    2026-11-26): only highlights, and a control's light is **what under it is brighter than round it** (`lightAround`),
+    so the surface it sits on never lights it all round (a capsule on its light track was a ring again) and a bright
+    thing under its edge does. A field shows by its milky glass, never by a border (the search field, 8% light).
     `LenziGlassList`: the chosen entry of a list under a lens of glass, milky white and violet (lenzi, 2026-11-26).
   - **Where a moving lens lands is the app's choice, or the control's** (lenzi, 2026-11-27: "vorrei che avessero una
     proprietà upon_landing: <material>, che determina se il pomello deve diventare lente o diventare solido/vetro solido"):
@@ -129,8 +136,11 @@ the rule says what, the variable says how much.
     back, a little past, then home. The switch's and the slider's thumbs alike, and any thumb the kit adds.
   - **Every thumb is a dome** (lenzi, 2026-11-26: "le pillole così voglio che siano più rotonde sopra come una pillola
     vera, senza che si tagli a metà"): a thumb's glass is curved to its middle (`dome`, a circle's profile), no flat
-    middle where what is behind shows cut in two; **a gentle one, smoothed** (lenzi, 2026-11-26: "la risoluzione delle
-    distorsioni si è abbassata notevolmente": a strong dome magnified the pixels it took into steps). **But a capsule that slides over words keeps a flat middle**
+    middle where what is behind shows cut in two; **a gentle one** (lenzi, 2026-11-26: "la risoluzione delle distorsioni
+    si è abbassata notevolmente": a strong dome magnified the pixels it took into steps), **each pixel of it taken at
+    two points and averaged, never blurred** (lenzi, 2026-11-27, on a screen of density 1: "è normale che il vetro
+    sotto sta pixelato?", "ma perchè è pixelato?": the browser takes the one pixel nearest where the glass bends to, so
+    a dome showed steps; blurred after it, it was soft and still stepped; `DOME_TAPS`). **But a capsule that slides over words keeps a flat middle**
     (`CAPSULE_SETTINGS`: the segmented control's, the tab bar's; lenzi, 2026-11-26: "non so cosa succede con il testo":
     a dome magnifies all that is under it, the words came out large and doubled), and **a thumb never goes over the
     words beside its control** (the slider has room at its ends for its glass).

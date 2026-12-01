@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
-import { KNOB_GROW, KNOB_SIZES, LenziGlassKnob, knobOutline } from './glass-knob';
+import { CAPSULE_SETTINGS, LENS_SETTINGS } from '../lens';
+import { KNOB_GLASS, KNOB_GROW, KNOB_SIZES, LenziGlassKnob, knobOutline } from './glass-knob';
 
 describe('LenziGlassKnob', () => {
   function make(inputs: Record<string, unknown> = {}) {
@@ -9,6 +10,14 @@ describe('LenziGlassKnob', () => {
     fixture.detectChanges();
     return { fixture, element: fixture.nativeElement as HTMLElement, knob: fixture.componentInstance };
   }
+
+  it('its glass has highlights and no line all round (lenzi, 2026-11-27: "sti cazzo di bordi non sono come ti ho chiesto ieri")', () => {
+    // lit by what under it is brighter than round it: the rail it sits on lights nothing, a bright thing under its edge does
+    for (const glass of [LENS_SETTINGS, CAPSULE_SETTINGS, KNOB_GLASS]) {
+      expect(glass.lightBase).toBe(0);
+      expect(glass.lightAround).toBeGreaterThan(glass.lightReach);
+    }
+  });
 
   it('is thin by default, a little taller than a rail (lenzi, 2026-11-26: "i pomelli più fini"), its lens 1.35 times it', () => {
     const { knob, element } = make();

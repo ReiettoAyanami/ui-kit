@@ -9,13 +9,16 @@
   at the end; let go, it springs back, a little past, then home. The glass a dome, as every pill.
 - **Its knob never goes over what is beside it**: room inside its ends for half its lens (lenzi, 2026-11-26: the glass
   over the "Volume" before it, "non so cosa succede con il testo").
-- **A thin capsule rail**, the accent up to the value, **its end fading** over 12 px, never a cut, and the rest of the rail rising as softly (lenzi, 2026-11-26: "sfuma la fine della barra, nell'ultimo punto": magnified under the knob's lens it was ugly, `--lenzi-slider-fade`); **its knob a `LenziGlassKnob`** (lenzi, 2026-11-26: "rendi il
+- **A thin capsule rail**, the accent up to the value, **its end round** as the rail's, never a cut (lenzi, 2026-11-27: "riesci a farlo finire arrotondato? non sfumato", "SOLO PER QUELLE DRITTE"; 2026-11-26: "sfuma la fine della barra, nell'ultimo punto": a square end, magnified under the knob's lens, was ugly); **a wave's end fading** over 12 px and the rest of the rail rising as softly (`--lenzi-slider-fade`); **its knob a `LenziGlassKnob`** (lenzi, 2026-11-26: "rendi il
   pomello la sua entità propria"): the page's, as its content, or its own of the shapes `thumb` and `lens` ask for
   (the kit's thin capsule by default, 32 × 14, held a lens 1.35 times it: "i pomelli più fini ... la lente leggermente
   più grande del pomello"). See the knob's page.
 - **Shapes of the page's** (lenzi, 2026-11-25: "la forma dei knob dovrebbe essere configurabile, sia quello di vetro
   nell'animazione che quello che poi è solido"): `thumb` and `lens`; and **a wavy fill** ("una barra ondulata come su
-  android per la musica"): `track="wave"`, flowing unless `[waveMoving]="false"` (still with reduced motion).
+  android per la musica"): `track="wave"`, flowing unless `[waveMoving]="false"` (still with reduced motion). **The
+  wave's line a picture of the screen's px** (`waveCoverage`, lenzi, 2026-11-27: "ma ste scalette sull'onda?"): each px
+  as much of the line as covers it; drawn by the browser from an SVG it was the GPU's antialiasing, four samples a px,
+  steps of a quarter on its gentle slopes.
 - **At rest the thumb is white** (as the switch's when it arrives: lenzi, 2026-11-26, "il toggle non diventa piú bianco
   all'arrivo"), **dragged it is clear Liquid Glass**, larger, magnifying the rail under it, and settles white again,
   thicker glass than kube.io's (lenzi, 2026-11-26: "configura gli elementi più piccoli per fare in modo che l'effetto liquidglass si veda meglio, come lo slider, toggle ecc."). First made as Apple's (lenzi, 2026-11-25:

@@ -25,6 +25,12 @@ export interface LenziLiquidGlassShape {
   /** The glass's refractive index (air is 1). */
   ior: number;
   surface: LenziGlassSurface;
+  /**
+   * How wide the line on its edge is, times kube.io's (1: about 1.5 px, brightest 1 px in). Wider on a screen of
+   * density 1 (lenzi, 2026-11-27, on an Intel UHD at 1920 × 1080: "sti cazzo di bordi non sono come ti ho chiesto ieri"):
+   * kube.io's line there is two px alike, with no px to fade over nor to narrow by, so it showed as a hard border.
+   */
+  line?: number;
 }
 
 export interface LenziLiquidGlassMaps {
@@ -92,7 +98,7 @@ interface DistanceField {
   step: number;
 }
 
-type Optics = Pick<LenziLiquidGlassShape, 'thickness' | 'ior' | 'surface'>;
+type Optics = Pick<LenziLiquidGlassShape, 'thickness' | 'ior' | 'surface' | 'line'>;
 
 /** The maps for a glass of this shape: where each pixel is seen from, and the rim's light. */
 export function liquidGlassMaps(shape: LenziLiquidGlassShape): LenziLiquidGlassMaps {
@@ -247,6 +253,8 @@ function mapsOf(field: DistanceField, bezel: number, optics: Optics): LenziLiqui
   };
   const displacement = new Uint8ClampedArray(width * height * 4);
   const specular = new Uint8ClampedArray(width * height * 4);
+  // the line's width, times kube.io's: its brightest point and its fade move in with it
+  const wide = Math.max(1, optics.line ?? 1);
   /** One point of the glass: its shift (a vector, -1 to 1 of the largest) and its line (0 to 1); null outside. */
   const sample = (px: number, py: number) => {
     const d = -distance(px, py);
@@ -260,7 +268,8 @@ function mapsOf(field: DistanceField, bezel: number, optics: Optics): LenziLiqui
     // a convex bezel shows what is farther in: the point here takes from inwards (against the outward normal)
     const shift = shiftAt(d) / largest;
     // kube.io's line, measured (its maps, 2026-11-25): about 1.5 px wide on the very edge, brightest 1 px in; all round
-    const line = Math.max(0, 1 - ((d - 1) / 1.4) ** 2);
+    // (`wide` times that: brightest `wide` px in, fading over 1.4 × `wide` each side)
+    const line = Math.max(0, 1 - ((d - wide) / (1.4 * wide)) ** 2);
     return { sx: -nx * shift, sy: -ny * shift, glint: line * line };
   };
   // A pixel the outline crosses is four points averaged (lenzi, 2026-11-25: "attiva antialiasing"): its line and its

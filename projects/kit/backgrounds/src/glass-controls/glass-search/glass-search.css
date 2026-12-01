@@ -13,8 +13,9 @@
   box-sizing: border-box;
   border-radius: calc(var(--lenzi-glass-search-height) / 2);
   /* a light tint: clear glass (2026-11-26, "la barra di ricerca ... non é glass": at 30% over a glass panel it read as a
-     dark field) */
-  background-color: color-mix(in srgb, var(--mat-sys-surface) 12%, transparent);
+     dark field), milky (2026-11-27: with no line all round, a dark 12% over a dark panel left nothing of the field to see:
+     a glass shows by itself, never by a border, lenzi's "o gli highlight o un bordo") */
+  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
   cursor: text;
 }
 
