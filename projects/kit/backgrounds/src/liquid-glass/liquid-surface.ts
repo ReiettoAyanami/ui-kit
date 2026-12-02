@@ -1,7 +1,7 @@
 // The Liquid Glass of one element, as a plain object: its filter drawn for its size and corners, its edge lit by the
 // light under it. `lenziLiquidGlass` makes one for its element; `provideLenziLiquidGlass()` one for every surface of the
 // app (2026-11-25). A plain module (no schematic makes one).
-import { LenziGlassSurface, LenziLiquidGlassMaps, LenziLiquidGlassShape, liquidGlassMaps, liquidGlassOutlineMaps } from './liquid-glass-maps';
+import { LenziGlassSurface, LenziLiquidGlassMaps, LenziLiquidGlassShape, largestShift, liquidGlassMaps, liquidGlassOutlineMaps } from './liquid-glass-maps';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** How many frames apart the glass looks at its corners again (about half a second). */
@@ -79,8 +79,9 @@ export interface LenziLiquidGlassSettings {
    */
   lightAround?: number;
   /**
-   * Colour fringes where it bends, 0 to 1 (ybouane's "chromatic aberration", lenzi 2026-11-26): the red of what is behind
-   * bent that much more, the blue that much less. 0: none (and no cost).
+   * How much it disperses light, 0 to 1 (ybouane's "chromatic aberration", lenzi 2026-11-26): blue bent a little more
+   * than the rest, red a little less, each by its own refractive index (`colourShares`; 1: Abbe number 10, ABBE_AT_FULL),
+   * so where the light under its edge ends it ends in a fringe of colour. 0: none (and no cost).
    */
   chromaticAberration: number;
   /** Brighter or darker than what is behind, -0.5 to 0.5 (ybouane's "brightness"). 0: as it is. */
@@ -577,19 +578,65 @@ export function domeBend(bending: string, density: number, taps: readonly (reado
     return `<feColorMatrix class="lenzi-liquid-glass-tap" data-x="${dx}" data-y="${dy}" in="map" type="matrix" values="${tapMatrix(dx, dy, Number(bending))}" result="map-${k}"/>
   <feDisplacementMap class="lenzi-liquid-glass-bend" in="soft" in2="map-${k}" scale="${bending}" xChannelSelector="R" yChannelSelector="G" result="${taps.length === 1 ? 'bent' : `bent-${k}`}"/>`;
   });
-  // two by two, to one
-  let names = taps.map((_, k) => `bent-${k}`);
+  return [...bends, ...meanOf(taps.map((_, k) => `bent-${k}`), 'bent', 'mean')].join('\n  ');
+}
+
+/** Results averaged two by two into `result` (as many as a power of two: each the same share), each step `prefix`-level-i. */
+function meanOf(names: readonly string[], result: string, prefix: string): string[] {
+  let level = [...names];
   const means: string[] = [];
-  for (let level = 0; names.length > 1; level++) {
+  for (let depth = 0; level.length > 1; depth++) {
     const next: string[] = [];
-    for (let i = 0; i + 1 < names.length; i += 2) {
-      const result = names.length === 2 ? 'bent' : `mean-${level}-${i / 2}`;
-      means.push(`<feComposite in="${names[i]}" in2="${names[i + 1]}" operator="arithmetic" k2="0.5" k3="0.5" result="${result}"/>`);
-      next.push(result);
+    for (let i = 0; i + 1 < level.length; i += 2) {
+      const into = level.length === 2 ? result : `${prefix}-${depth}-${i / 2}`;
+      means.push(`<feComposite in="${level[i]}" in2="${level[i + 1]}" operator="arithmetic" k2="0.5" k3="0.5" result="${into}"/>`);
+      next.push(into);
     }
-    names = next;
+    level = next;
   }
-  return [...bends, ...means].join('\n  ');
+  return means;
+}
+
+/**
+ * The glass's Abbe number at `chromaticAberration` 1: 10, about rutile's, the most dispersive clear crystal (optical
+ * glass is 20 to 65: 0.5 is 20, a dense flint's). Its colours' refractive indices lie (index − 1) / Abbe number apart,
+ * blue's the higher.
+ */
+export const ABBE_AT_FULL = 10;
+
+/**
+ * Each colour's bending as a share of the glass's own, the green's, where it disperses (`chromaticAberration`, 0 to 1);
+ * null where it does not. Red's refractive index lower by half the spread, blue's higher: by Snell's law blue bends
+ * more, red less (in 1.5 glass of Abbe number 20, about 1.5% each). The share of its largest shift, the same all across
+ * the bezel (computed 2026-12-01, the side bar's glass, from one point to the next: within 0.08 px of each colour's own
+ * map, whose 8-bit steps are 0.5 px there): so a colour is the one map at its own scale, rounded as the green is.
+ */
+export function colourShares(optics: Pick<LenziLiquidGlassShape, 'bezel' | 'thickness' | 'ior' | 'surface'>, aberration: number): { red: number; blue: number } | null {
+  const spread = (Math.min(1, Math.max(0, aberration)) * Math.max(0, optics.ior - 1)) / ABBE_AT_FULL;
+  const green = largestShift(optics);
+  if (!(spread > 0) || !(green > 0)) return null;
+  return {
+    red: largestShift({ ...optics, ior: optics.ior - spread / 2 }) / green,
+    blue: largestShift({ ...optics, ior: optics.ior + spread / 2 }) / green,
+  };
+}
+
+/**
+ * A colour's bending where the glass disperses: `share` of the bending (`colourShares`), at the glass's own taps
+ * (`domeBend`'s), each the map moved by its tap at this colour's bending, so it takes from the same px past the point as
+ * the green (the map moved for the green's bending, at another, takes from another: red a row up), averaged as the
+ * glass's own: into `bent-<colour>`. Its taps and bendings keep their share (data-k), so a thumb's bending moves them too.
+ */
+export function colourBend(bending: string, density: number, taps: readonly (readonly [number, number])[], colour: string, share: number): string {
+  const scale = Number(bending) * share;
+  const names = taps.map((_, k) => (taps.length === 1 ? `bent-${colour}` : `bent-${colour}-${k}`));
+  const bends = taps.map(([x, y], k) => {
+    const dx = x / density;
+    const dy = y / density;
+    return `<feColorMatrix class="lenzi-liquid-glass-tap" data-x="${dx}" data-y="${dy}" data-k="${share.toFixed(5)}" in="map" type="matrix" values="${tapMatrix(dx, dy, scale)}" result="map-${colour}-${k}"/>
+  <feDisplacementMap class="lenzi-liquid-glass-bend" data-k="${share.toFixed(5)}" in="soft" in2="map-${colour}-${k}" scale="${scale.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="${names[k]}"/>`;
+  });
+  return [...bends, ...meanOf(names, `bent-${colour}`, `mean-${colour}`)].join('\n  ');
 }
 
 /**
@@ -728,6 +775,8 @@ export class LenziLiquidSurface {
           return made;
         })()
       : slicedTiles(width, height, corner, optics, this.document) ?? sharedWholeTiles(width, height, corner, optics, this.document);
+    // how much more blue bends than the glass's own, and red less, where it disperses (`colourShares`)
+    const shares = colourShares(optics, s.chromaticAberration);
     const svg = this.svg ?? (this.document.createElementNS(SVG, 'svg') as SVGSVGElement);
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('width', '0');
@@ -763,19 +812,22 @@ export class LenziLiquidSurface {
       ? `<feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="1" seed="3" result="noise"/>
   <feDisplacementMap in="soft" in2="noise" scale="${(distortion * 8).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="soft"/>`
       : '';
-    // Colour fringes (ybouane's chromatic aberration): red bent more, blue less, green as it is, put back together. Only
-    // where it bends: the bezel. Each bend keeps its share of the bending (data-k), so a thumb's bending moves them all.
-    const aberration = Math.min(1, Math.max(0, s.chromaticAberration));
+    // Chromatic aberration as glass disperses light (lenzi, 2026-12-01, of colour fringes made of one bending red took
+    // 1.5 times and blue half: "mi sa che ti fumi qualcosa, perchè l'aberrazione non funziona così. è da rifare
+    // l'aberrazione"): blue bent a little more than the glass's own, red a little less, each by its refractive index
+    // (`colourShares`), at the same points as the green (`colourBend`); then put back together, red, green and blue. A
+    // fringe a px or two wide where the light under its edge ends, never a copy of the light beside it.
     const channel = (r: number, g: number, b: number) => `${r} 0 0 0 0 0 ${g} 0 0 0 0 0 ${b} 0 0 0 0 0 1 0`;
-    const fringes = aberration
-      ? `<feDisplacementMap class="lenzi-liquid-glass-bend" data-k="${(1 + aberration).toFixed(3)}" in="soft" in2="map-0" scale="${(Number(bending) * (1 + aberration)).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="bent-red"/>
-  <feDisplacementMap class="lenzi-liquid-glass-bend" data-k="${(1 - aberration).toFixed(3)}" in="soft" in2="map-0" scale="${(Number(bending) * (1 - aberration)).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="bent-blue"/>
+    const fringesOf = (taps: readonly (readonly [number, number])[]) =>
+      shares
+        ? `${colourBend(bending, density, taps, 'red', shares.red)}
+  ${colourBend(bending, density, taps, 'blue', shares.blue)}
   <feColorMatrix in="bent-red" type="matrix" values="${channel(1, 0, 0)}" result="red"/>
   <feColorMatrix in="bent" type="matrix" values="${channel(0, 1, 0)}" result="green"/>
   <feColorMatrix in="bent-blue" type="matrix" values="${channel(0, 0, 1)}" result="blue"/>
   <feComposite in="red" in2="green" operator="arithmetic" k2="1" k3="1" result="red-green"/>
   <feComposite in="red-green" in2="blue" operator="arithmetic" k2="1" k3="1" result="bent"/>`
-      : '';
+        : '';
     // Brighter or darker (ybouane's brightness): the body, before its edge's light.
     const brightness = Math.min(0.5, Math.max(-0.5, s.brightness));
     const slope = (1 + brightness).toFixed(3);
@@ -822,13 +874,13 @@ export class LenziLiquidSurface {
   }
   <feBlend in="reflection" in2="refracted" mode="normal" result="refracted"/>`
       : '';
-    const filterOf = (id: string, bend: string) => `<filter id="${id}" x="0" y="0" width="${width}" height="${height}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse">
+    const filterOf = (id: string, taps: readonly (readonly [number, number])[]) => `<filter id="${id}" x="0" y="0" width="${width}" height="${height}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse">
   <feGaussianBlur in="SourceGraphic" stdDeviation="${Math.max(0, s.blur)}" result="soft"/>
   ${imagesOf(tiles.map, 'map')}
   <feColorMatrix in="map" type="matrix" values="0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0" result="glint"/>
   ${rough}
-  ${bend}
-  ${fringes}
+  ${domeBend(bending, density, taps)}
+  ${fringesOf(taps)}
   ${body}
   ${bright}
   ${fromFrost ? '' : `<feGaussianBlur in="SourceGraphic" stdDeviation="${reach}" result="around"/>`}
@@ -844,11 +896,10 @@ export class LenziLiquidSurface {
   <feComponentTransfer in="lit-line" result="highlight"><feFuncA type="linear" slope="${(shine * 2 * line.strength).toFixed(3)}"/></feComponentTransfer>
   <feBlend in="highlight" in2="coloured" mode="screen"/>
 </filter>`;
-    // one point a pixel, half a px past where it bends to (FLAT_TAPS: the pixel nearest it)
-    const flat = domeBend(bending, density, FLAT_TAPS);
-    // at rest one point a pixel (a dome two); fine, sixteen: always, or while it is seen whole (its twin, `fine()`)
-    const rest = s.dome ? domeBend(bending, density) : flat;
-    const fine = domeBend(bending, density, FINE_TAPS);
+    // at rest one point a pixel, half a px past where it bends to (FLAT_TAPS: the pixel nearest it), a dome two; fine,
+    // sixteen: always, or while it is seen whole (its twin, `fine()`)
+    const rest = s.dome ? DOME_TAPS : FLAT_TAPS;
+    const fine = FINE_TAPS;
     const markup =
       s.fine === true
         ? filterOf(this.id, fine)
@@ -912,10 +963,12 @@ export class LenziLiquidSurface {
     this.svg
       ?.querySelectorAll('.lenzi-liquid-glass-bend')
       .forEach((bend) => bend.setAttribute('scale', (shown * Number(bend.getAttribute('data-k') ?? 1)).toFixed(2)));
-    // a dome's taps, the same px round each point however far it bends
+    // the taps, the same px round each point however far it bends (a colour's at its own share of the bending)
     this.svg
       ?.querySelectorAll('.lenzi-liquid-glass-tap')
-      .forEach((tap) => tap.setAttribute('values', tapMatrix(Number(tap.getAttribute('data-x')), Number(tap.getAttribute('data-y')), shown)));
+      .forEach((tap) =>
+        tap.setAttribute('values', tapMatrix(Number(tap.getAttribute('data-x')), Number(tap.getAttribute('data-y')), shown * Number(tap.getAttribute('data-k') ?? 1))),
+      );
   }
 
   /** The filter's scale now: its share of the whole bending, never past `limit`. */

@@ -1,5 +1,6 @@
-import { liquidGlassMaps } from './liquid-glass-maps';
+import { bezelShift, largestShift, liquidGlassMaps } from './liquid-glass-maps';
 import {
+  ABBE_AT_FULL,
   DOME_TAPS,
   FINE_TAPS,
   FLAT_TAPS,
@@ -12,6 +13,8 @@ import {
   SQUIRCLE_CONCENTRIC,
   TAPER,
   bendLimit,
+  colourBend,
+  colourShares,
   concentric,
   cornerOf,
   domeBend,
@@ -210,6 +213,79 @@ describe('a dome seen whole takes each pixel at sixteen points (lenzi, 2026-12-0
     expect(one.match(/<feDisplacementMap /g)?.length).toBe(1);
     expect(one).toContain('result="bent"');
     expect(one).not.toContain('feComposite');
+  });
+});
+
+describe('chromatic aberration as glass disperses light (lenzi, 2026-12-01: "l\'aberrazione non funziona così. è da rifare l\'aberrazione")', () => {
+  // the side bar's glass (BAR_GLASS): its bezel moves what is under it 65 px at most
+  const BAR = { bezel: 24, thickness: 72, ior: 1.5, surface: 'squircle' as const };
+
+  it('none where it does not disperse, nor in glass that does not bend', () => {
+    expect(colourShares(BAR, 0)).toBeNull();
+    expect(colourShares({ ...BAR, ior: 1 }, 1)).toBeNull();
+    expect(colourShares({ ...BAR, thickness: 0 }, 1)).toBeNull();
+  });
+
+  it('blue bends more than the glass\'s own and red less, a little: never red more (the fringes of 2026-11-26: red 1.5 times, blue half)', () => {
+    const half = colourShares(BAR, 0.5)!;
+    expect(half.blue).toBeGreaterThan(1);
+    expect(half.red).toBeLessThan(1);
+    // Abbe number 20 in 1.5 glass: the indices 0.025 apart, about 1.5% each way (≈ 1 / (2 n V))
+    expect(half.blue - 1).toBeCloseTo(1 / (2 * 1.5 * 20), 2);
+    expect(1 - half.red).toBeCloseTo(1 / (2 * 1.5 * 20), 2);
+    // twice as dispersive, twice as far apart
+    const full = colourShares(BAR, 1)!;
+    expect(full.blue - full.red).toBeGreaterThan(1.9 * (half.blue - half.red));
+    expect(ABBE_AT_FULL).toBe(10);
+  });
+
+  it('the one map at each colour\'s scale is its own refraction, all across the bezel, within less than a step of the map', () => {
+    const full = colourShares(BAR, 1)!;
+    const spread = (BAR.ior - 1) / ABBE_AT_FULL;
+    const step = largestShift(BAR) / 127;
+    for (let d = 0.25; d < BAR.bezel; d += 0.25) {
+      const green = bezelShift(BAR, d);
+      expect(Math.abs(bezelShift({ ...BAR, ior: BAR.ior - spread / 2 }, d) - full.red * green)).toBeLessThan(step / 4);
+      expect(Math.abs(bezelShift({ ...BAR, ior: BAR.ior + spread / 2 }, d) - full.blue * green)).toBeLessThan(step / 4);
+    }
+  });
+
+  it('the largest shift is the maps\' scale', () => {
+    const maps = liquidGlassMaps({ width: 120, height: 120, radius: 30, ...BAR });
+    expect(Math.abs(largestShift(BAR) - maps.scale) / maps.scale).toBeLessThan(0.02);
+  });
+
+  it('a colour is bent at the glass\'s own taps, by its share of the bending, averaged as the glass is', () => {
+    const one = colourBend('40', 1, FLAT_TAPS, 'blue', 1.03);
+    expect(one.match(/<feDisplacementMap /g)?.length).toBe(1);
+    expect(one).toContain('in2="map-blue-0"');
+    expect(one).toContain('scale="41.20"');
+    expect(one).toContain('data-k="1.03000"');
+    expect(one).toContain('class="lenzi-liquid-glass-bend"');
+    expect(one).toContain('result="bent-blue"');
+    expect(one).not.toContain('feComposite');
+    const sixteen = colourBend('40', 1, FINE_TAPS, 'red', 0.97);
+    expect(sixteen.match(/<feDisplacementMap /g)?.length).toBe(16);
+    for (let k = 0; k < 16; k++) expect(sixteen).toContain(`in2="map-red-${k}"`);
+    expect(sixteen.match(/<feComposite /g)?.length).toBe(15);
+    expect(sixteen.match(/result="bent-red"/g)?.length).toBe(1);
+    // its steps never named as the glass's own
+    expect(sixteen).not.toMatch(/result="bent"|result="mean-\d|result="map-\d/);
+  });
+
+  it('each colour takes from the same px past the point as the green, at its own bending (2026-12-01: the green\'s moved map at red\'s bending took red from a row up)', () => {
+    const own = domeBend('40', 1, FLAT_TAPS);
+    const red = colourBend('40', 1, FLAT_TAPS, 'red', 0.8);
+    const shift = (markup: string) => {
+      const values = markup.match(/class="lenzi-liquid-glass-tap"[^>]*values="([^"]+)"/)![1]!.split(' ').map(Number);
+      const scale = Number(markup.match(/<feDisplacementMap [^>]*scale="([^"]+)"/)![1]);
+      return [values[4]! * scale, values[9]! * scale];
+    };
+    const [ox, oy] = shift(own);
+    const [rx, ry] = shift(red);
+    expect(rx).toBeCloseTo(ox, 2);
+    expect(ry).toBeCloseTo(oy, 2);
+    expect(ox).toBeCloseTo(0.5, 2);
   });
 });
 

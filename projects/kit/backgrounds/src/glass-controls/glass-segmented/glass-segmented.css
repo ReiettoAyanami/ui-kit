@@ -109,9 +109,16 @@
   background-color: var(--mat-sys-surface-container-highest);
 }
 
-/* at rest the words are over the fill; on its way the glass is over them */
+/* at rest the words are over the fill; on its way the glass is over them, and glass at once: its fill goes in no time,
+   so the words under it show bent from its first frame, never under a solid capsule fading out (lenzi, 2026-12-02: "quando diventa da solido a lente adesso la lente interagisce anche con il testo");
+   it fills again as it settles, under them */
 .track.moving .pill {
   z-index: 2;
+  transition:
+    left 380ms cubic-bezier(0.3, 1.3, 0.6, 1),
+    transform 220ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    background-color 0s,
+    box-shadow 160ms ease;
   background-color: color-mix(in srgb, var(--lenzi-glass-pill) 10%, transparent);
   box-shadow:
     0 4px 16px rgb(0 0 0 / 0.16),

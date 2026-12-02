@@ -39,7 +39,7 @@ export class LenziLiquidGlass {
   readonly lightReach = input(24, { transform: numberAttribute });
   /** How much of the edge's light it has with nothing bright under it, 0 to 1. */
   readonly lightBase = input(0, { transform: numberAttribute });
-  /** Colour fringes where it bends, 0 to 1 (red bent more, blue less). */
+  /** How much it disperses light, 0 to 1: blue bent a little more than the rest, red a little less (1: Abbe number 10). */
   readonly chromaticAberration = input(0, { transform: numberAttribute });
   /** Brighter or darker than what is behind, -0.5 to 0.5. */
   readonly brightness = input(0, { transform: numberAttribute });

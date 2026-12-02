@@ -125,7 +125,7 @@
   }
 }
 
-/* The current page's lens: glass under a fill where it lands (milky by default, `landing`); on its way to another tab the
+/* The current page's lens: glass under a fill where it lands (solid and dark by default, `landing`); on its way to another tab the
    fill goes to 10% and it grows over the tabs (it bends them), then settles behind its tab. Drawn round its middle
    (translate), so its scale grows it from there. */
 .pill {
@@ -185,6 +185,25 @@
 
 .pill.shown {
   opacity: 1;
+}
+
+/* on its way, glass at once over the tabs: its fill goes in no time, so their icons and names show bent from its first
+   frame, never under a solid capsule fading out (lenzi, 2026-12-02: "quando diventa da solido a lente adesso la lente interagisce anche con il testo"); it fills again as it settles */
+.bar.moving .pill.placed {
+  transition:
+    translate 420ms cubic-bezier(0.3, 1.25, 0.6, 1),
+    transform 420ms cubic-bezier(0.3, 1.25, 0.6, 1),
+    scale 220ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    background-color 0s,
+    opacity 160ms ease;
+}
+
+.bar.moving .pill.placed.flipping {
+  transition:
+    translate 420ms cubic-bezier(0.3, 1.25, 0.6, 1),
+    scale 220ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    background-color 0s,
+    opacity 160ms ease;
 }
 
 .bar.moving .pill {

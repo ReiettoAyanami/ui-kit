@@ -21,12 +21,12 @@
   --lenzi-shadow: 60%;
 
   /* Highlights */
-  --lenzi-liquid-line: 1px;
-  --lenzi-liquid-line-low: 1.6px;
-  --lenzi-liquid-line-core: 1.6;
-  --lenzi-liquid-line-softness: 2;
+  --lenzi-liquid-line: 0.3px;
+  --lenzi-liquid-line-low: 0.6px;
+  --lenzi-liquid-line-core: 0.85;
+  --lenzi-liquid-line-softness: 2.8;
   --lenzi-liquid-line-strength: 100%;
-  --lenzi-liquid-light-gain: 2.4;
+  --lenzi-liquid-light-gain: 2;
 
   /* Borders */
   --lenzi-border: 1px;

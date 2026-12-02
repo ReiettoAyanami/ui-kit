@@ -42,6 +42,9 @@ export class App {
     { label: 'Rules', icon: 'rule', link: '/rules' },
     { label: 'AI rules', icon: 'smart_toy', link: '/ai-rules' },
     { label: 'Variables', icon: 'tune', link: '/variables' },
+    // the highlights of Liquid Glass, tuned over glass (lenzi, 2026-12-01: "fammi una pagina che facciamo il fine tuning di
+    // questi highlight"; 2026-12-02, reached only from a link in Variables: "ridammi la pagina per gli highlights")
+    { label: 'Highlights', icon: 'flare', link: '/highlights' },
     { label: 'Libraries', icon: 'inventory_2', link: '/libraries' },
     { label: 'History', icon: 'history', link: '/history' },
   ];

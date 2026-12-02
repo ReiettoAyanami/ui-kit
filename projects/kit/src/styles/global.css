@@ -667,11 +667,25 @@ html {
   --lenzi-liquid-fill: color-mix(in srgb, var(--mat-sys-surface) var(--lenzi-liquid-tint-large), transparent);
 }
 
-/* A panel inside a glass panel (2026-11-26, every panel glass and glass bending every level: "solo quelli che volevi te")
-   lies on the tint of the glass that holds it, which the words already read on: it takes the light tint, or two dark tints
-   one over the other made it a dark panel again. */
-.lenzi-liquid-everywhere .lenzi-liquid-everywhere:is(.lenzi-liquid-lit, .mat-mdc-card, .lenzi-surface, .mat-expansion-panel) {
-  --lenzi-liquid-fill: color-mix(in srgb, var(--mat-sys-surface) var(--lenzi-liquid-tint), transparent);
+/* Never glass on glass (Apple, Adopting Liquid Glass: "avoid overcrowding or layering Liquid Glass elements on top of each
+   other"; lenzi, 2026-12-01, of a card and its preview, two glasses whose edges 8 px apart drew two bands of bent light
+   and two lines along every side: "Solo mai vetro su vetro"). A surface inside a glass one (LenziLiquidEverywhere marks it
+   `lenzi-liquid-inside`) is a veil on it: the light tint (its words already read on the tint of the glass that holds it;
+   two dark tints made it a dark panel), no fill, border or shadow of its own (the border's width kept: nothing moves); it
+   bends nothing and has no light of its own. Each class three times: above Material's and the components' own fills. */
+.lenzi-liquid-inside.lenzi-liquid-inside.lenzi-liquid-inside {
+  background: color-mix(in srgb, var(--mat-sys-surface) var(--lenzi-liquid-tint), transparent);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* A glass control always seen (glassLens's `always`: the search field, the bar's capsules) is no glass inside a glass
+   surface either: its own fill only. Not a thumb's glass, nor a capsule's or a lens's, seen as glass while it is used
+   (Apple, Materials: "controls in the content layer with a transient interactive element like sliders and toggles; in
+   these cases, the element takes on a Liquid Glass appearance to emphasize its interactivity when a person activates
+   it"). Its glass sets its filter inline, hence !important. */
+.lenzi-liquid-everywhere .lenzi-glass-always.lenzi-glass-always {
+  backdrop-filter: none !important;
 }
 
 /* What floats over the page's words is lightly frosted (lenzi, 2026-11-26, a select's panel over the page's controls: "in

@@ -1931,7 +1931,7 @@ ${v['behind'] === 'none' ? '<!-- nothing behind: no pane, cards solid -->' : v['
       { key: 'lightReach', label: 'How far round the edge the light under it is gathered (px)', type: 'number', default: 24, min: 0, max: 60, step: 1 },
       { key: 'lightBase', label: 'Edge light with nothing bright under it (0 to 1): the fresnel', type: 'number', default: 0, min: 0, max: 1, step: 0.05 },
       // after ybouane's playground (lenzi, 2026-11-26: "se possiamo anche noi avere gli stessi slider")
-      { key: 'chromaticAberration', label: 'Colour fringes where it bends (0 to 1)', type: 'number', default: 0, min: 0, max: 1, step: 0.01 },
+      { key: 'chromaticAberration', label: 'Dispersion: blue bent more than red, as glass does (0 to 1; 1: Abbe number 10)', type: 'number', default: 0, min: 0, max: 1, step: 0.01 },
       { key: 'brightness', label: 'Brightness (-0.5 darker to 0.5 brighter)', type: 'number', default: 0, min: -0.5, max: 0.5, step: 0.01 },
       { key: 'distortion', label: 'Rough glass: a fine ripple (0 to 1)', type: 'number', default: 0, min: 0, max: 1, step: 0.01 },
       { key: 'tint', label: 'Tint: how much of the page’s colour it keeps (%)', type: 'number', default: 0, min: 0, max: 100, step: 1, code: { match: /--lenzi-liquid-fill:[^;]*?(\d+)%/, otherwise: 0 } },

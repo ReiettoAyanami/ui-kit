@@ -105,7 +105,7 @@ rimanga nascosto fino all'ultimo"). The way: kube.io, "Liquid Glass in the Brows
 | input | `specularSaturation` | the edge's copy of what is behind, saturated | `6` |
 | input | `lightReach` | px: how far round the edge the light under it is gathered (frosted glass: as far as it is frosted) | `24` (the kit's controls: 12) |
 | input | `lightBase` | 0 to 1: the edge's light with nothing bright under it, the same all round (a line all round: never in the kit, its controls' 0.45 taken away on 2026-11-27, lenzi: "sti cazzo di bordi non sono come ti ho chiesto ieri") | `0` (highlights or a border, never both: lenzi, 2026-11-26) |
-| input | `chromaticAberration` | 0 to 1: colour fringes where it bends, red bent more and blue less (ybouane's; lenzi, 2026-11-26: "se possiamo anche noi avere gli stessi slider"); 0 costs nothing | `0` |
+| input | `chromaticAberration` | 0 to 1: how much it disperses light, as glass does (lenzi, 2026-12-01: "l'aberrazione non funziona così. è da rifare l'aberrazione"): each colour bent by its own refractive index, blue's higher, so blue a little more than the rest and red a little less (`colourShares`); 1 is Abbe number 10 (`ABBE_AT_FULL`, about rutile's, the most dispersive clear crystal), 0.5 is 20 (a dense flint), optical glass 20 to 65. A fringe a px wide where the light under the bezel ends, never a copy of it. Was ybouane's (2026-11-26): one bending, red 1 + it, blue 1 − it | `0` |
 | input | `brightness` | -0.5 to 0.5: brighter or darker than what is behind (ybouane's) | `0` |
 | input | `distortion` | 0 to 1: a fine ripple all over it, rough glass (ybouane's) | `0` |
 | input | `dome` | curved to its middle, as a real pill: the bezel half its smaller side, no flat middle (ybouane's dome; the kit's thumbs and capsules; lenzi, 2026-11-26: "più rotonde sopra come una pillola vera, senza che si tagli a metà") | `false` |
@@ -145,10 +145,15 @@ come in modo ottimale"; the Human Interface Guidelines, Materials and Color, rea
   "ancora i pannelli non sono glass, cioé alcuni, ma solo quelli che volevi te"), and every lit surface: `lenziLit` gives itself to the app's
   glass (`adopt`) instead of taking the background's light. `{ pages: false }`: only what floats.
 - **Not glass**: a lamp (`lenziGlow`: a light), a surface kept lit glass (`lenziLit litOnly`: a demo of that material).
-- **Glass on glass** (lenzi, 2026-11-26, above; before, Apple's "avoid ... layering Liquid Glass elements on top of each
-  other" kept a menu over a window frosted): a panel in a panel is glass and bends what is under both; a menu over a
-  window is glass. A panel inside a glass panel takes the light tint (`--lenzi-liquid-tint`): its words already read on
-  the tint of the glass that holds it, and two dark tints made it a dark panel again.
+- **Never glass on glass** (Apple, Adopting Liquid Glass: "avoid overcrowding or layering Liquid Glass elements on top of
+  each other"; lenzi, 2026-12-01, of a card and its preview, two glasses whose edges 8 px apart drew two bands of bent
+  light and two lines along every side: "Facciamo che seguiamo gli esperti in apple", "Solo mai vetro su vetro"; from
+  2026-11-26 a panel in a panel had been glass too): only the outermost glass bends, every level under it. A surface
+  inside a glass one is a veil on it (`lenzi-liquid-inside`): the light tint (`--lenzi-liquid-tint`: its words already
+  read on the tint of the glass that holds it), no fill, border or shadow of its own, no bending, no light of its own, no
+  filter drawn. A menu, a select or an autocomplete over a window is the kit's frosted glass. A glass control seen all the
+  time (`glassLens(…, always)`: the search field, the bar's capsules) is none inside a glass surface; a thumb's, a
+  capsule's or a lens's, seen as glass while it is used, stays (Apple's controls in the content layer).
 - **Clear, never frosted** (lenzi, 2026-11-26: "i pannelli di vetro devono tutti essere convertiti in liquid glass,
   adesso sono solo glass blurrati"): what is behind shows sharp through every glass and bends at its edge. Words are
   read on a darker tint: the pane, cards and panels, windows, menus and the drawer take `--lenzi-liquid-tint-large`; the

@@ -74,12 +74,16 @@ export const FINE_LINGER = 640;
 
 /**
  * Makes `element()` a Liquid Glass thumb once it is in the page (Chromium bends; elsewhere the control's CSS blurs).
- * Call it where `inject()` works (a field, a constructor). Redraws when its own size changes.
+ * Call it where `inject()` works (a field, a constructor). Redraws when its own size changes. `always`: glass seen all the
+ * time, not only while it is used (the search field, the bar's capsules): inside a glass surface it is none, its own fill
+ * only (`lenzi-glass-always`; never glass on glass: lenzi, 2026-12-01, "Solo mai vetro su vetro"). A thumb's glass, seen
+ * while it is used, stays glass there (Apple's controls in the content layer).
  */
 export function glassLens(
   element: () => HTMLElement | undefined,
   settings: LenziLiquidGlassSettings | (() => LenziLiquidGlassSettings) = LENS_SETTINGS,
   rest: number = LENS_BENDING.rest,
+  always = false,
 ): LenziGlassLens {
   const read = typeof settings === 'function' ? settings : () => settings;
   const document = inject(DOCUMENT);
@@ -91,6 +95,7 @@ export function glassLens(
   let lingering: ReturnType<typeof setTimeout> | null = null;
   afterNextRender(() => {
     const target = element();
+    if (target && always) target.classList.add('lenzi-glass-always');
     if (!target || !refracts(document.defaultView)) return;
     // on itself, not on a layer: a thumb holds no glass, and its fill lies over its glass (glassPlace)
     surface = new LenziLiquidSurface(target, document, read, false);

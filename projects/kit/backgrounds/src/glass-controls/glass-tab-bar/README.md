@@ -14,13 +14,20 @@
   selettore che abbiamo creato prima").
 - **Its glass is the App Store's** (lenzi, 2026-12-01, a video of Instagram's tab bar and the App Store's: "come quella
   dell'app store non instagram"): clear, thick at its edges (`BAR_GLASS`: thickness 72, refraction 1.5), so a light
-  under an edge bends a long way in, and in colours, red bent more than blue (chromatic aberration 0.5), as the light
-  round the App Store's bar; Instagram's is milky and bends little. Over the dark page there is nothing to bend: it shows
+  under an edge bends a long way in, as the light round the App Store's bar (its orange and blue are the light's own,
+  not the bar's); Instagram's is milky and bends little. **No colour fringes** (lenzi, 2026-12-01: "no zero proprio
+  aberrazione"; it had them, red bent half again as far and blue half as far: "l'aberrazione non funziona così"):
+  `chromaticAberration` stays the kit's option, as glass disperses light, 0 here. Inside a glass panel (a demo's) its
+  capsules are no glass, their tint only (never glass on glass: lenzi, 2026-12-01, "Solo mai vetro su vetro"); its lens
+  stays glass on its way. Over the dark page there is nothing to bend: it shows
   where a light passes under it.
 - **A tab per page**, its icon and its name: on a phone the icon over the name and the bar as wide as the screen;
   wider, the icon beside the name and the bar as wide as its tabs, in the middle.
 - **The current page on a capsule**, its icon and name in the accent; when the page changes the capsule slides there as
-  Liquid Glass (the fill to 10%, larger, bending the tabs) and settles; also on a child route.
+  Liquid Glass (the fill to 10%, larger, bending the tabs) and settles; also on a child route. **Glass at once** (lenzi,
+  2026-12-02: "quando diventa da solido a lente adesso la lente interagisce anche con il testo"): its fill goes in no time as it leaves, so the tabs show bent through it from its first
+  frame, never under a solid capsule fading out; on its way each pixel from sixteen points (`fine`), the icons and names
+  bent smooth.
 - **The rest** (Settings, Admin, Sign out) in a capsule of its own at the end, as Apple keeps search apart.
 - **Upright on the left on a computer** (lenzi, 2026-11-25: "mettimela anche su pc al posto di quella che abbiamo adesso
   ma in verticale a sinistra"; visionOS's tab bar is "always vertical, floating ... fixed relative to the window's
@@ -41,8 +48,8 @@
 | input | `orientation` | `'auto' \| 'horizontal' \| 'vertical'` | `'auto'` | auto: upright when the shell says so |
 | output | `navigated` | `LenziNavEntry` | | a link was tapped |
 | output | `pressed` | `string` | | a button entry's id |
-| input | `landing` | `'liquid' \| 'milky' \| 'solid'`: what its lens becomes where it lands (lenzi, 2026-11-27: "upon_landing: <material>") | the app's (`provideLenziGlassLanding`), milky |
-| input | `landingTone` | `'light' \| 'dark'`: a solid landing's colour | the app's, light |
+| input | `landing` | `'liquid' \| 'milky' \| 'solid'`: what its lens becomes where it lands (lenzi, 2026-11-27: "upon_landing: <material>") | the app's (`provideLenziGlassLanding`), solid |
+| input | `landingTone` | `'light' \| 'dark'`: a solid landing's colour | the app's, dark |
 
 The entries are `LenziNavList`'s (`LenziNavEntry`). Height: `--lenzi-tab-bar-height` (60 px on a phone, 52 px wider); upright, its width: `--lenzi-tab-rail-width` (56 px) and its gap `--lenzi-tab-rail-gap` (4 px).
 

@@ -77,10 +77,18 @@ the rule says what, the variable says how much.
     select and autocomplete panels, the drawer, a bar of actions (`--lenzi-liquid-frost-over`, 3 px), and a little darker
     (`--lenzi-liquid-tint-over`, 64 %; lenzi, 2026-11-26: "fammeli leggermente scuriti"). Lamps (`lenziGlow`) stay lights; a demo of lit glass says `litOnly`. `pages: false`: only what floats.
   - **Every panel, not only some** (lenzi, 2026-11-26: "ancora i pannelli non sono glass, cioé alcuni, ma solo quelli che
-    volevi te"): the expansion panels (a flat one inside a window has no panel), the preview of a `LenziPreviewCard`, the
-    card of `LenziNotFound` and of `LenziBlockingScreen` too; a panel of the kit is a `.lenzi-surface`. **Glass on glass**:
-    a panel in a panel is glass, a menu over a window is glass. A panel inside a glass panel takes the light tint
-    (`--lenzi-liquid-tint`): its words already read on the tint of the glass that holds it.
+    volevi te"): the expansion panels (a flat one inside a window has no panel), the preview of a `LenziPreviewCard` (a veil when its card is glass, below), the
+    card of `LenziNotFound` and of `LenziBlockingScreen` too; a panel of the kit is a `.lenzi-surface`. **Never glass on
+    glass** (Apple, Adopting Liquid Glass: "avoid overcrowding or layering Liquid Glass elements on top of each other";
+    lenzi, 2026-12-01, of the two bands of bent light and two lines a card and its preview drew along their edges, 8 px
+    apart: "Facciamo che seguiamo gli esperti in apple", "Solo mai vetro su vetro"): only the outermost glass bends; a
+    panel inside a glass panel (the preview in a card) is a veil on it, the light tint (`--lenzi-liquid-tint`, its words
+    already read on the tint of the glass that holds it), no bending and no light of its own (`lenzi-liquid-inside`); a
+    menu over a window is the kit's frosted glass; a control's glass seen all the time (the search field, the bar's
+    capsules) is none inside a glass panel. A thumb's or a lens's glass, seen while it is used, stays (Apple: "controls in
+    the content layer with a transient interactive element like sliders and toggles ... take on a Liquid Glass
+    appearance"). Apple keeps the content layer solid; the kit's panels stay glass (lenzi, 2026-11-26, and 2026-12-01:
+    "Solo mai vetro su vetro").
   - **Every glass bends every level under it** (lenzi, 2026-11-26: "il liquidglass non funziona bene, non funziona con
     altri layer di liquidglass ... funziona solo con quello che gli sta sotto direttamente ma non con gli altri
     livelli"): its bending is drawn on a layer behind what it holds, so a glass inside it sees through it. **Nothing that
@@ -122,7 +130,9 @@ the rule says what, the variable says how much.
   - **Where a moving lens lands is the app's choice, or the control's** (lenzi, 2026-11-27: "vorrei che avessero una
     proprietà upon_landing: <material>, che determina se il pomello deve diventare lente o diventare solido/vetro solido"):
     the segmented control's capsule, the tab bar's, the glass list's lens land `liquid` (a lens of clear glass), `milky`
-    (the kit's default) or `solid`, light (white, the words on it dark) or dark (the page's highest surface):
+    or `solid`, light (white, the words on it dark) or dark (the page's highest surface). **The kit's: solid and dark**
+    (lenzi, 2026-12-02, of the three options of 2026-11-27: "usiamo la proposta solid-on-glass di venerdì. è quella che
+    mi piace di più"; milky until then):
     `provideLenziGlassLanding({ material, tone })` for the app, `landing` and `landingTone` on a control. On their way they
     are always clear glass.
   - **The tab bar's lens goes everywhere it has tabs** (lenzi, 2026-11-27: "qui la lente non ci va, falla spostare anche

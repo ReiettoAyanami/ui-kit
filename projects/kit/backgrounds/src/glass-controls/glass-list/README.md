@@ -10,9 +10,11 @@ bianchina/violacea").
 - **Each entry a name, bold, and a caption under it** (one line of what it is); whole words.
 - **The chosen entry is under a lens of Liquid Glass, milky white and violet** (`--lenzi-glass-list-lens`: the primary
   colour, 60%, in white; 20% of it at rest). A tap on another entry, or the arrows, slide the lens there: on its way it
-  is clear glass, a little larger; it settles milky. The segmented control's way (kube.io's switch), but **always under
-  the words** (lenzi, 2026-11-26: "fa degli sfarfallii strani prima di arrivare": over them its bezel stretched their
-  lines into streaks, new ones at every frame of the slide).
+  is clear glass, a little larger; it settles as it lands (`landing`: solid and dark, the kit's since 2026-12-02;
+  milky before). The segmented control's way (kube.io's switch): at rest under the words, **on its way over them, glass
+  at once, bending them** (lenzi, 2026-12-02: "quando diventa da solido a lente adesso la lente interagisce anche con il testo"). From 2026-11-26 it stayed under them ("fa degli sfarfallii strani
+  prima di arrivare"): the streaks were new at every frame because its size moved, a new filter at every frame; only its
+  place and scale move now (below).
 - **Only its place slides, never its size**: it takes the size of the entry it goes to at once (a glass's filter is
   made for its size: a size that moves made a new one at every frame, a frame bent by maps not drawn yet, the flicker).
 - **Nothing cuts it**: a column does not scroll; a row scrolls with room round the entries for the lens grown on its
@@ -36,8 +38,8 @@ bianchina/violacea").
 | input | `extra` | `TemplateRef<{ $implicit: number }> \| null`: under the chosen entry's words | `null` |
 | method | `choose(index)` | the lens slides there | |
 | const | `GLASS_LIST_LENS` | the lens's glass (`LENS_SETTINGS`, bezel 14, thickness 32, refraction 1.2) | |
-| input | `landing` | `'liquid' \| 'milky' \| 'solid'`: what its lens becomes where it lands (lenzi, 2026-11-27: "upon_landing: <material>") | the app's (`provideLenziGlassLanding`), milky |
-| input | `landingTone` | `'light' \| 'dark'`: a solid landing's colour | the app's, light |
+| input | `landing` | `'liquid' \| 'milky' \| 'solid'`: what its lens becomes where it lands (lenzi, 2026-11-27: "upon_landing: <material>") | the app's (`provideLenziGlassLanding`), solid |
+| input | `landingTone` | `'light' \| 'dark'`: a solid landing's colour | the app's, dark |
 
 ## Example
 

@@ -8,7 +8,9 @@
   "implementa ... searchbar nel kit come quelli di apple").
 - **It searches as you type**, after a 300 ms pause (at once when cleared), as `LenziSearchBar` does; the page keeps the
   text (the URL) and gives it back.
-- A floating control: over the content, never inside a card (Apple: Liquid Glass is the layer of controls).
+- A floating control: over the content, never inside a card (Apple: Liquid Glass is the layer of controls). Inside a
+  glass panel it is no glass, its own light tint only (never glass on glass: lenzi, 2026-12-01, "Solo mai vetro su
+  vetro"; `glassLens(…, always)`).
 - **kube.io's search box's optics**: a convex bezel, refraction 0.7, specular 0.2 and 4; **no blur** (kube.io's 1:
   lenzi, 2026-12-01, a blob behind the field: "qui ancora tutto blurrato. Prediligi solo la qualità adesso"), what is
   behind it sharp.

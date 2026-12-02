@@ -83,11 +83,12 @@
   display: block;
 }
 
-/* The lens: kube.io's switch, as the segmented control's capsule: always glass, under a milky fill at rest; on its way the
-   fill thins and it grows a little, clear glass. Always under the words (lenzi, 2026-11-26: "fa degli sfarfallii strani
-   prima di arrivare"): over them, its bezel stretched their lines into streaks and scraps, new ones at every frame of the
-   slide; under them it bends what is behind the list and the words stay sharp. It is the chosen entry's box (measured),
-   so it fits a column, a row, an entry whose caption wraps. */
+/* The lens: kube.io's switch, as the segmented control's capsule: always glass, under its fill at rest, under the words;
+   on its way clear glass at once, a little larger, over the words, bending them as the segmented control's capsule does
+   (lenzi, 2026-12-02: "quando diventa da solido a lente adesso la lente interagisce anche con il testo"). From 2026-11-26 it stayed under them ("fa degli
+   sfarfallii strani prima di arrivare": the streaks and scraps were new at every frame because its size moved, a new
+   filter at every frame; only its place and scale move now, below). It is the chosen entry's box (measured), so it fits a
+   column, a row, an entry whose caption wraps. */
 .lens {
   position: absolute;
   z-index: 0;
@@ -135,7 +136,16 @@
   background-color: var(--mat-sys-surface-container-highest);
 }
 
+.items.moving .lens.placed {
+  transition:
+    translate 420ms cubic-bezier(0.3, 1.25, 0.6, 1),
+    scale 220ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    background-color 0s,
+    box-shadow 160ms ease;
+}
+
 .items.moving .lens {
+  z-index: 2;
   background-color: color-mix(in srgb, var(--lenzi-glass-list-lens) 8%, transparent);
   box-shadow:
     0 4px 16px rgb(0 0 0 / 0.16),

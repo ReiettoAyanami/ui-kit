@@ -32,6 +32,9 @@ export const LENZI_LIQUID_SURFACES: readonly string[] = [
 /** How long a frame may spend drawing glass filters, ms; the rest wait for the next frames. */
 const BUILD_BUDGET = 4;
 
+/** What may open over a window: the kit's frosted glass, not Liquid Glass, while a window is open (never glass on glass). */
+const OVER_WINDOWS = '.mat-mdc-menu-panel, .mat-mdc-select-panel, .mat-mdc-autocomplete-panel';
+
 /**
  * The surfaces of the page itself: cards, the app's panels (`.lenzi-surface`), and every lit surface (`lenziLit`, which
  * gives itself to the app's glass). Glass too, unless the app says `pages: false` (lenzi, 2026-11-26: "Non c'è ancora
@@ -92,6 +95,8 @@ export class LenziLiquidEverywhere {
   private settings: LenziLiquidGlassSettings = LIQUID_EVERYWHERE_SETTINGS;
   private resize: ResizeObserver | null = null;
   private pending = new Set<LenziLiquidSurface>();
+  /** The surfaces inside glass: a veil on it (`lenzi-liquid-inside`), never glass of their own. */
+  private veiled = new Set<HTMLElement>();
   private scanning: number | null = null;
   private started = false;
 
@@ -178,9 +183,35 @@ export class LenziLiquidEverywhere {
             // a surface kept lit glass (`lenziLit litOnly`: a demo of that material) stays so
             .filter((e) => !e.classList.contains('lenzi-lit-only')),
         );
-    // Glass on glass too (lenzi, 2026-11-26: "ancora i pannelli non sono glass, cioé alcuni, ma solo quelli che volevi
-    // te"; before, Apple's "avoid ... layering Liquid Glass elements on top of each other" kept a menu over a window
-    // frosted): every glass bends every level under it (its bending on a layer, glassPlace).
+    // Never glass on glass (Apple, Adopting Liquid Glass: "avoid overcrowding or layering Liquid Glass elements on top of
+    // each other"; lenzi, 2026-12-01, of a card and its preview, two glasses whose edges 8 px apart drew two bands of bent
+    // light and two lines along every side: "Facciamo che seguiamo gli esperti in apple", "Solo mai vetro su vetro"; from
+    // 2026-11-26 every panel in a panel had been glass too): a surface inside a glass one is a veil on it
+    // (`lenzi-liquid-inside`: the light tint, no bending and no light of its own), and a menu or a select opened over a
+    // window is the kit's frosted glass. Only the outermost glass bends, every level under it (on a layer, glassPlace).
+    const inside = new Set<HTMLElement>();
+    for (const element of found) {
+      for (let up = element.parentElement; up; up = up.parentElement) {
+        if (found.has(up)) {
+          inside.add(element);
+          break;
+        }
+      }
+    }
+    for (const element of inside) found.delete(element);
+    if ([...found].some((e) => e.matches('.mat-mdc-dialog-surface'))) {
+      for (const element of [...found]) if (element.matches(OVER_WINDOWS)) found.delete(element);
+    }
+    for (const element of [...this.veiled]) {
+      if (inside.has(element) && element.isConnected) continue;
+      this.veiled.delete(element);
+      element.classList.remove('lenzi-liquid-inside');
+    }
+    for (const element of inside) {
+      if (this.veiled.has(element)) continue;
+      this.veiled.add(element);
+      element.classList.add('lenzi-liquid-inside');
+    }
     for (const element of [...this.marked]) {
       if (found.has(element) && element.isConnected) continue;
       this.marked.delete(element);

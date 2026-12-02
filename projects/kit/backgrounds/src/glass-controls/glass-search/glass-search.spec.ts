@@ -26,4 +26,13 @@ describe('LenziGlassSearch', () => {
     expect(searched).toEqual(['T1', '']);
     expect(fixture.componentInstance.value()).toBe('');
   });
+
+  it('is glass seen all the time: none inside a glass panel (lenzi, 2026-12-01: "Solo mai vetro su vetro")', async () => {
+    vi.useRealTimers();
+    const fixture = TestBed.createComponent(LenziGlassSearch);
+    fixture.componentRef.setInput('placeholder', 'Search');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.field')!.classList.contains('lenzi-glass-always')).toBe(true);
+  });
 });

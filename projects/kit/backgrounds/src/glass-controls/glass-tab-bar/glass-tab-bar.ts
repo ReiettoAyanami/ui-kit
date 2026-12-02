@@ -25,9 +25,10 @@ const SUBTREE: IsActiveMatchOptions = { paths: 'subset', queryParams: 'ignored',
  * The bar's own glass (lenzi, 2026-11-25: "la barra di lato ... non è liquidglass, solo di nome"): Liquid Glass of its
  * own, whatever the app: the kit's glass (a squircle bezel, its edge lit by what is under it), as the App Store's tab bar
  * (lenzi, 2026-12-01, a video of Instagram's bar and the App Store's: "come quella dell'app store non instagram"): clear,
- * thick at its edges, so what is under them bends a long way in, in colours (red bent more than blue).
+ * thick at its edges, so what is under them bends a long way in. No colour fringes (lenzi, 2026-12-01: "no zero proprio
+ * aberrazione"): the App Store's orange and blue are the light's own.
  */
-export const BAR_GLASS: LenziLiquidGlassSettings = { ...LIQUID_EVERYWHERE_SETTINGS, thickness: 72, refraction: 1.5, chromaticAberration: 0.5 };
+export const BAR_GLASS: LenziLiquidGlassSettings = { ...LIQUID_EVERYWHERE_SETTINGS, thickness: 72, refraction: 1.5 };
 
 /** How long the capsule stays glass on its way to the next page, ms. */
 const SETTLE = 420;
@@ -110,11 +111,15 @@ export class LenziGlassTabBar {
 
   constructor() {
     // the capsules' glass, Liquid Glass bending all of its bending, behind them; the current page's lens over it, its own
-    glassLens(() => this.pagesGlass().nativeElement, BAR_GLASS, 1);
-    glassLens(() => this.restGlass()?.nativeElement, BAR_GLASS, 1);
+    // (seen all the time: inside a glass panel, as a demo's, none: never glass on glass)
+    glassLens(() => this.pagesGlass().nativeElement, BAR_GLASS, 1, true);
+    glassLens(() => this.restGlass()?.nativeElement, BAR_GLASS, 1, true);
     // over the icons and names on its way: a flat middle, never a dome
     const glass = glassLens(() => this.lens().nativeElement, CAPSULE_SETTINGS);
     effect(() => glass.bending(this.moving() ? LENS_BENDING.held : LENS_BENDING.rest));
+    // on its way it bends the tabs: each pixel from sixteen points, their icons and names bent smooth, not in steps
+    // (lenzi, 2026-12-02: "quando diventa da solido a lente adesso la lente interagisce anche con il testo")
+    effect(() => glass.fine(this.moving()));
     // the lens under the current tab and the glass under each capsule, measured after the tabs are drawn (their widths
     // are their words')
     afterRenderEffect(() => {

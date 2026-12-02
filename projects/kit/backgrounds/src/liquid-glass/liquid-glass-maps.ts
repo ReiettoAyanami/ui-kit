@@ -82,6 +82,14 @@ export function bezelShift(shape: Pick<LenziLiquidGlassShape, 'bezel' | 'thickne
   return Math.sign(slope) * glassHeight(shape.surface, x) * shape.thickness * Math.tan(incidence - refracted);
 }
 
+/** The most a ray moves sideways anywhere in the bezel, px: the maps' scale (read at 256 points across it). */
+export function largestShift(shape: Pick<LenziLiquidGlassShape, 'bezel' | 'thickness' | 'ior' | 'surface'>): number {
+  const bezel = Math.max(1, shape.bezel);
+  let most = 0;
+  for (let k = 1; k < 256; k++) most = Math.max(most, Math.abs(bezelShift(shape, (k / 256) * bezel)));
+  return most;
+}
+
 /** Signed distance from a rounded rectangle's edge (negative inside), centred on 0, half sizes hw, hh. */
 function roundedBox(px: number, py: number, hw: number, hh: number, r: number): number {
   const qx = Math.abs(px) - (hw - r);

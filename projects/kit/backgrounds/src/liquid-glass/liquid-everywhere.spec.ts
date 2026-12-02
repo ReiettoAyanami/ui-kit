@@ -66,7 +66,35 @@ describe('LenziLiquidEverywhere', () => {
     expect(given.classList.contains('lenzi-liquid-everywhere')).toBe(false);
   });
 
-  it('puts glass on glass too: a menu over a window is glass (lenzi, 2026-11-26: "solo quelli che volevi te")', async () => {
+  it('never puts glass on glass (lenzi, 2026-12-01: "Solo mai vetro su vetro"): a panel in a glass panel is a veil on it', async () => {
+    const glass = TestBed.inject(LenziLiquidEverywhere);
+    const card = add('mat-mdc-card');
+    const preview = document.createElement('div');
+    preview.className = 'lenzi-surface test-surface';
+    card.append(preview);
+    const deeper = document.createElement('div');
+    deeper.className = 'mat-expansion-panel';
+    preview.append(deeper);
+    glass.start();
+    await frame();
+    // only the outermost glass bends
+    expect(card.classList.contains('lenzi-liquid-everywhere')).toBe(true);
+    for (const inner of [preview, deeper]) {
+      expect(inner.classList.contains('lenzi-liquid-everywhere')).toBe(false);
+      expect(inner.classList.contains('lenzi-liquid-glass')).toBe(false);
+      expect(inner.classList.contains('lenzi-liquid-inside')).toBe(true);
+    }
+    expect(glass.count).toBe(1);
+    // out of the glass, it is glass again
+    document.body.append(preview);
+    await frame();
+    await frame();
+    expect(preview.classList.contains('lenzi-liquid-everywhere')).toBe(true);
+    expect(preview.classList.contains('lenzi-liquid-inside')).toBe(false);
+    expect(deeper.classList.contains('lenzi-liquid-inside')).toBe(true);
+  });
+
+  it('a menu over a window is the kit\'s frosted glass, Liquid Glass again once the window closes (Apple: "avoid ... layering Liquid Glass elements on top of each other")', async () => {
     const glass = TestBed.inject(LenziLiquidEverywhere);
     const menu = add('mat-mdc-menu-panel');
     glass.start();
@@ -76,6 +104,11 @@ describe('LenziLiquidEverywhere', () => {
     await frame();
     await frame();
     expect(dialog.classList.contains('lenzi-liquid-everywhere')).toBe(true);
+    expect(menu.classList.contains('lenzi-liquid-everywhere')).toBe(false);
+    expect(menu.classList.contains('lenzi-liquid-inside')).toBe(false);
+    dialog.remove();
+    await frame();
+    await frame();
     expect(menu.classList.contains('lenzi-liquid-everywhere')).toBe(true);
   });
 

@@ -52,6 +52,9 @@ export class LenziGlassSegmented<T = string> {
     // over the words on its way: a flat middle, never a dome (it doubled them)
     const lens = glassLens(() => this.pill().nativeElement, CAPSULE_SETTINGS);
     effect(() => lens.bending(this.moving() ? LENS_BENDING.held : LENS_BENDING.rest));
+    // on its way it bends the words: each pixel from sixteen points, so their letters bend smooth, not in steps
+    // (lenzi, 2026-12-02: "quando diventa da solido a lente adesso la lente interagisce anche con il testo")
+    effect(() => lens.fine(this.moving()));
   }
 
   /** A tap: another choice, or the next one after the chosen. */

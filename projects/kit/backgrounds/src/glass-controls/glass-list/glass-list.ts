@@ -46,7 +46,7 @@ export const GLASS_LIST_LENS: LenziLiquidGlassSettings = {
  * A list of what a panel beside it shows, one chosen (lenzi, 2026-11-26, the showcase's list: "Questa mettila nelle
  * componenti e fai in modo che l'highlight della selezione sia una lente di liquid glass bianchina/violacea"): the chosen
  * entry under a lens of Liquid Glass, milky white and violet; a tap on another, or the arrow keys, slide the lens there,
- * clear glass on its way and milky again when it settles, as the kit's segmented control, but always under the words
+ * clear glass on its way and, settled, as it lands (`landing`: solid and dark, the kit's), as the kit's segmented control, but always under the words
  * (over them, its bezel made them flicker as it slid). Its size is taken at once, only its place slides (a size that
  * moves makes a new filter at every frame: it flickered too). A column, or a row where its place says so (`--lenzi-glass-list-direction`). Tabs for a screen
  * reader. Under the chosen entry's words, what the app gives (`extra`: the showcase's clock).

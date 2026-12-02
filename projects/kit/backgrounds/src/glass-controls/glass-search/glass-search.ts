@@ -38,6 +38,8 @@ export class LenziGlassSearch implements OnDestroy {
       () => this.field().nativeElement,
       { ...LIQUID_GLASS_SETTINGS, surface: 'squircle', bezel: 14, thickness: 44, refraction: 1.2, blur: 0, fine: true, specularOpacity: 0.5, specularSaturation: 4, lightBase: 0, lightReach: 6, lightAround: 24 },
       1,
+      // seen all the time: inside a glass panel, none (never glass on glass)
+      true,
     );
   }
 
