@@ -1,0 +1,18 @@
+<div class="row">
+  <span class="name">glass</span>
+  <lenzi-glass-segmented label="Who draws the glass" [options]="modes" [value]="engine.mode()" (valueChange)="setMode($event)" />
+</div>
+<div class="row">
+  <span class="name">power</span>
+  <lenzi-glass-segmented
+    label="Simulated processor"
+    [options]="powers"
+    [value]="engine.power()"
+    [disabled]="engine.mode() !== 'cpu'"
+    (valueChange)="setPower($event)"
+  />
+</div>
+<span class="hint">{{ profiles[engine.power()].model }} · F3 debug</span>
+@if (engine.failure(); as failure) {
+  <span class="failure">{{ failure }}</span>
+}

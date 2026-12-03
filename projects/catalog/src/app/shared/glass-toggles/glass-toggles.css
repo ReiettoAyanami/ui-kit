@@ -1,0 +1,45 @@
+/* MOCKUP: a corner of the page, over everything, out of the glass's photos (data-cpu-glass-ignore). */
+:host {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 1000;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--mat-sys-surface-container-highest) 92%, transparent);
+  color: var(--mat-sys-on-surface);
+  box-shadow: var(--mat-sys-level2);
+  font: var(--mat-sys-label-medium);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.name {
+  width: 44px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+  font-family: 'Roboto Mono', monospace;
+  font-size: 11px;
+}
+
+.failure {
+  max-width: 260px;
+  color: var(--mat-sys-error);
+}
+
+/* a phone: over the tab bar */
+@media (max-width: 600px) {
+  :host {
+    bottom: 96px;
+    left: 8px;
+  }
+}

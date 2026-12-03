@@ -672,6 +672,53 @@ export function lightMatrix(floor = LIGHT_FLOOR, gain = LIGHT_GAIN, base = LIGHT
 }
 
 /**
+ * MOCKUP (branch cpu-glass-mockup, throwaway; lenzi, 2026-12-03: "come quello di ora solo con toggle cpu/gpu"): what a
+ * glass drawn by the processor needs to know. All px of the page.
+ */
+export interface LenziCpuGlass {
+  element: HTMLElement;
+  /** Where it bends (its layer or itself), its size and corners there. */
+  place: LenziGlassPlace;
+  /** The optics its maps are made from (a dome's profile and bezel already chosen). */
+  optics: Omit<LenziLiquidGlassShape, 'width' | 'height' | 'radius'>;
+  settings: LenziLiquidGlassSettings;
+  /** Its frost (px) and its tint (a CSS colour, '' for none). */
+  frost: number;
+  tint: string;
+  /** Its own fill lies over its glass (a thumb): read at every frame. */
+  fillOver: boolean;
+  /** Its bending: the maps' scale times `refraction`, times the share shown, never past `limit` (px). */
+  limit: number;
+  share: number;
+  path: string | null;
+  viewBox: string;
+}
+
+/** MOCKUP: who draws the glass on the processor (the catalog's engine), or null: the SVG filter, as always. */
+export interface LenziCpuGlassRenderer {
+  show(surface: LenziLiquidSurface, glass: LenziCpuGlass): void;
+  bend(surface: LenziLiquidSurface, share: number): void;
+  hide(surface: LenziLiquidSurface): void;
+}
+
+let cpuRenderer: LenziCpuGlassRenderer | null = null;
+/** Every glass in the page, so a change of renderer draws them all again. */
+const LIVE = new Set<LenziLiquidSurface>();
+
+/** MOCKUP: the glass drawn by the processor (a renderer) or by the GPU (null), every glass of the page at once. */
+export function lenziCpuGlassRenderer(renderer: LenziCpuGlassRenderer | null): void {
+  if (renderer === cpuRenderer) return;
+  const before = cpuRenderer;
+  cpuRenderer = renderer;
+  for (const surface of LIVE) surface.rebuild(before);
+}
+
+/** MOCKUP: every glass of the page now (the debug view outlines them). */
+export function lenziLiveGlass(): readonly LenziLiquidSurface[] {
+  return [...LIVE];
+}
+
+/**
  * One element's Liquid Glass. `build()` draws its filter for its size now (nothing when nothing it is made of
  * changed); `check()`, called at every frame, looks at its corners now and then; `destroy()` takes it away. It never
  * runs a frame or watches a size by itself: who made it does. Its edge needs nothing from script to live: the filter
@@ -716,7 +763,20 @@ export class LenziLiquidSurface {
     private readonly document: Document,
     private readonly settings: () => LenziLiquidGlassSettings,
     private readonly layered = true,
-  ) {}
+  ) {
+    LIVE.add(this);
+  }
+
+  /** Drawn by the processor now (MOCKUP). */
+  private cpu = false;
+
+  /** MOCKUP: drawn again from nothing, by whoever draws glass now (`before`: who drew it until now). */
+  rebuild(before: LenziCpuGlassRenderer | null): void {
+    if (this.cpu) before?.hide(this);
+    this.cpu = false;
+    this.size = '';
+    this.build();
+  }
 
   /** The filter for the glass's size now: its maps drawn, its SVG in the page, then the glass pointed at it. */
   build(): void {
@@ -755,7 +815,7 @@ export class LenziLiquidSurface {
     // the line on its edge, as the kit's variables say it here (tokens.json, "Highlights")
     const line = lineOf(style);
     this.line = lineKey(line);
-    const key = `${density}|${this.place}|${width}x${height}|${cornerKey(corner)}|${s.bezel}|${s.thickness}|${s.ior}|${s.surface}|${s.refraction}|${s.blur}|${s.saturation}|${s.specularOpacity}|${s.specularSaturation}|${reach}|${s.lightBase}|${s.lightAround ?? 0}|${s.chromaticAberration}|${s.brightness}|${s.distortion}|${s.dome}|${s.fine ?? false}|${s.reflection ?? 0}|${s.reachMiddle ?? false}|${s.glassViewBox}|${path ?? ''}|${frost}|${tint}|${this.line}`;
+    const key = `${cpuRenderer ? 'cpu' : 'gpu'}|${density}|${this.place}|${width}x${height}|${cornerKey(corner)}|${s.bezel}|${s.thickness}|${s.ior}|${s.surface}|${s.refraction}|${s.blur}|${s.saturation}|${s.specularOpacity}|${s.specularSaturation}|${reach}|${s.lightBase}|${s.lightAround ?? 0}|${s.chromaticAberration}|${s.brightness}|${s.distortion}|${s.dome}|${s.fine ?? false}|${s.reflection ?? 0}|${s.reachMiddle ?? false}|${s.glassViewBox}|${path ?? ''}|${frost}|${tint}|${this.line}`;
     if (key === this.size) return;
     this.size = key;
     // A bezel wider than half the glass would bend the whole of it: never more than a third of its smaller side.
@@ -763,6 +823,34 @@ export class LenziLiquidSurface {
     const bezel = s.dome ? Math.max(4, Math.min(width, height) / 2) : Math.min(s.bezel, Math.max(4, Math.min(width, height) / 3));
     // a dome is a circle's profile (a pill's), not the squircle's flat top: it bends evenly to its middle
     const optics = { bezel, thickness: s.thickness, ior: s.ior, surface: s.dome ? ('circle' as const) : s.surface, line: lineWidth(line, density) };
+    // MOCKUP: drawn by the processor, a canvas behind what it holds; no SVG filter
+    if (cpuRenderer) {
+      this.writes++;
+      this.svg?.remove();
+      this.svg = null;
+      this.pointed = null;
+      this.unlayer();
+      this.element.style.removeProperty('backdrop-filter');
+      this.cpu = true;
+      this.limit = bendLimit(width, height, bezel) * (s.reachMiddle ? 2 : 1);
+      cpuRenderer.show(this, {
+        element: this.element,
+        place,
+        optics,
+        settings: s,
+        frost,
+        tint,
+        fillOver: !this.layered,
+        limit: this.limit,
+        share: this.bend,
+        path,
+        viewBox: s.glassViewBox,
+      });
+      return;
+    }
+    if (this.cpu) {
+      this.cpu = false;
+    }
     const inside = path && !OUTLINES.has(`${width}x${height}|${optics.bezel}|${optics.thickness}|${optics.ior}|${optics.surface}|${optics.line}|${s.glassViewBox}|${path}`) ? this.outline(path, width, height) : null;
     const outlineKey = path ? `${width}x${height}|${optics.bezel}|${optics.thickness}|${optics.ior}|${optics.surface}|${optics.line}|${s.glassViewBox}|${path}` : '';
     const known = path ? OUTLINES.get(outlineKey) : undefined;
@@ -960,6 +1048,7 @@ export class LenziLiquidSurface {
    */
   bending(share: number): void {
     this.bend = Math.max(0, share);
+    if (this.cpu) cpuRenderer?.bend(this, this.bend);
     const shown = Number(this.shownBend());
     this.svg
       ?.querySelectorAll('.lenzi-liquid-glass-bend')
@@ -988,7 +1077,7 @@ export class LenziLiquidSurface {
    * drawn again for them).
    */
   check(): boolean {
-    if (!this.svg || ++this.framesSinceRadius < RADIUS_FRAMES) return false;
+    if ((!this.svg && !this.cpu) || ++this.framesSinceRadius < RADIUS_FRAMES) return false;
     this.framesSinceRadius = 0;
     // the window went to a screen of another density, or the page was zoomed
     if (screenDensity(this.document) !== this.density) return true;
@@ -1005,6 +1094,9 @@ export class LenziLiquidSurface {
   }
 
   destroy(): void {
+    LIVE.delete(this);
+    if (this.cpu) cpuRenderer?.hide(this);
+    this.cpu = false;
     // a filter still waiting for its pictures is never written
     this.writes++;
     this.svg?.remove();

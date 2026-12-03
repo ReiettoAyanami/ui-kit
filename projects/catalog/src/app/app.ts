@@ -6,6 +6,8 @@ import { LenziAppShell, LenziNavEntry, LenziNavList, LenziVersionLabel } from '@
 import kitPackage from '../../../kit/package.json';
 import { LiveTokens } from './shared/live-tokens';
 import { PageBackground } from './shared/page-background/page-background';
+import { GlassDebug } from './shared/glass-debug/glass-debug';
+import { GlassToggles } from './shared/glass-toggles/glass-toggles';
 import { PublicPages } from './shared/public-pages';
 import { LenziGlassTabBar } from '@lenzi/ui-kit/backgrounds';
 
@@ -17,7 +19,7 @@ import { LenziGlassTabBar } from '@lenzi/ui-kit/backgrounds';
  */
 @Component({
   selector: 'app-root',
-  imports: [LenziAppShell, LenziGlassTabBar, LenziNavList, LenziVersionLabel, PageBackground, RouterOutlet],
+  imports: [GlassDebug, GlassToggles, LenziAppShell, LenziGlassTabBar, LenziNavList, LenziVersionLabel, PageBackground, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

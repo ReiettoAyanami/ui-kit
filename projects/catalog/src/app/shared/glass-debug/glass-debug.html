@@ -1,0 +1,83 @@
+@if (open()) {
+  @for (outline of outlines(); track $index) {
+    <div class="outline" [style.left.px]="outline.left" [style.top.px]="outline.top" [style.width.px]="outline.width" [style.height.px]="outline.height">
+      <span>{{ outline.name }}</span>
+    </div>
+  }
+  <aside class="panel" aria-label="Glass debug">
+    <header>
+      <strong>glass debug</strong>
+      <span class="dim">F3 to close</span>
+    </header>
+    <dl>
+      <dt>page</dt>
+      <dd>{{ fps() }} fps · slowest frame {{ worst() | number: '1.0-0' }} ms</dd>
+      <dt>glass</dt>
+      <dd>{{ engine.mode() }} · {{ outlines().length }} on screen</dd>
+      @if (engine.mode() === 'cpu') {
+        <dt>power</dt>
+        <dd>{{ engine.power() }} · {{ profile().model }}</dd>
+        @if (engine.stats(); as stats) {
+          <dt>slower</dt>
+          <dd>
+            ×{{ stats.factor | number: '1.2-2' }}
+            @if (stats.score) {
+              · this PC ≈ {{ stats.score | number: '1.0-0' }} (ref. {{ reference.model }} {{ reference.singleThread }}) · calibration
+              {{ stats.calibration | number: '1.2-2' }} ms
+            }
+          </dd>
+          <dt>engine</dt>
+          <dd>{{ stats.fps }} fps · main {{ stats.main | number: '1.1-1' }} ms/frame</dd>
+          <dt>workers</dt>
+          <dd>
+            @for (load of stats.workers; track $index) {
+              <span class="load" [class.full]="load > 0.85">{{ load * 100 | number: '1.0-0' }}%</span>
+            }
+          </dd>
+          <dt>photo</dt>
+          <dd>
+            @if (stats.photo; as photo) {
+              {{ photo.copy | number: '1.0-0' }} ms copy + {{ photo.draw | number: '1.0-0' }} ms draw · {{ photo.layers }} layers ·
+              {{ photo.elements }} el. · {{ photo.kB | number: '1.0-0' }} kB · #{{ photo.taken }} {{ photo.age | number: '1.0-0' }} s ago
+            } @else {
+              …
+            }
+          </dd>
+        }
+      }
+    </dl>
+    @if (engine.mode() === 'cpu' && engine.stats(); as stats) {
+      <table>
+        <thead>
+          <tr>
+            <th>glass</th>
+            <th>lvl</th>
+            <th>px</th>
+            <th>fps</th>
+            <th>gather</th>
+            <th>filter</th>
+            <th>draw</th>
+            <th>wait</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (glass of stats.glasses; track $index) {
+            <tr>
+              <td>{{ glass.name }}</td>
+              <td>{{ glass.level }}{{ glass.floating ? 'f' : '' }}</td>
+              <td>{{ glass.px }}</td>
+              <td>{{ glass.fps }}</td>
+              <td>{{ glass.gather | number: '1.1-1' }}</td>
+              <td>{{ glass.filter | number: '1.1-1' }}</td>
+              <td>{{ glass.draw | number: '1.1-1' }}</td>
+              <td>{{ glass.wait | number: '1.1-1' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="dim">ms per frame of each glass, in its worker · lvl: glasses round it, f: fixed or sticky</p>
+    } @else {
+      <p class="dim">On the GPU the glass is an SVG filter: its cost is in the page's frames (the browser's).</p>
+    }
+  </aside>
+}

@@ -1,0 +1,94 @@
+/* MOCKUP: over everything, never under the glass (data-cpu-glass-ignore), never in the way of the pointer. */
+.outline {
+  position: fixed;
+  z-index: 2000;
+  border: 1px dashed #ff3d7f;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.outline span {
+  position: absolute;
+  top: -16px;
+  left: 0;
+  padding: 0 4px;
+  background: #ff3d7f;
+  color: #fff;
+  font: 10px/16px 'Roboto Mono', monospace;
+  white-space: nowrap;
+}
+
+.panel {
+  position: fixed;
+  top: 72px;
+  right: 16px;
+  z-index: 2001;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgb(10 10 14 / 88%);
+  color: #e8e8ee;
+  font: 12px/1.4 'Roboto Mono', monospace;
+  pointer-events: none;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0 0 8px;
+}
+
+dt {
+  color: #9a9aae;
+}
+
+dd {
+  margin: 0;
+}
+
+.load {
+  margin-right: 6px;
+}
+
+.full {
+  color: #ff8a65;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 1px 4px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+th:first-child,
+td:first-child {
+  max-width: 180px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+th {
+  color: #9a9aae;
+  font-weight: 400;
+}
+
+.dim {
+  margin: 4px 0 0;
+  color: #9a9aae;
+}
