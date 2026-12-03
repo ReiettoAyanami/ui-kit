@@ -635,6 +635,14 @@ html {
   inherits: false;
 }
 
+/* LiquidFrosted, the kit's base glass (lenzi, 2026-12-03: "sul kit di default (nelle mie regole) metti che il vetro di
+   base deve sfocare leggermente quello che ha dietro (LiquidFrosted)"): every Liquid Glass blurs what is behind it a
+   little, --lenzi-liquid-frost-base; it still bends at its edge. What floats over the page's words takes more (below). */
+.lenzi-liquid-glass,
+.lenzi-liquid-everywhere {
+  --lenzi-liquid-frost: var(--lenzi-liquid-frost-base);
+}
+
 .lenzi-liquid-everywhere {
   /* the glass's tint, as a variable: the filter reads it and draws it under the edge's light (a variable does not move
      with the surface's own transition of its fill, which it would read halfway; 2026-11-26) */
@@ -658,9 +666,9 @@ html {
   overflow: clip;
 }
 
-/* Liquid Glass with words on it is clear glass too, never frosted (lenzi, 2026-11-26: "i pannelli di vetro devono tutti
-   essere convertiti in liquid glass, adesso sono solo glass blurrati"): what is behind shows sharp and bends at the
-   edge; the words are read on a darker tint (--lenzi-liquid-tint-large, as larger glass is in Apple's Color: "more
+/* Liquid Glass with words on it is the same glass, lightly frosted (LiquidFrosted, above; before, from 2026-11-26, clear:
+   "i pannelli di vetro devono tutti essere convertiti in liquid glass, adesso sono solo glass blurrati"): what is behind
+   shows and bends at the edge; the words are read on a darker tint (--lenzi-liquid-tint-large, as larger glass is in Apple's Color: "more
    opaque in larger elements like sidebars to preserve legibility"): the page's pane, its cards and panels (lit surfaces
    are the app's glass then), windows, menus and the drawer. The bar, the "+" and the controls keep the light tint. */
 .lenzi-liquid-everywhere:is(.lenzi-glass-page-pane, .lenzi-liquid-lit, .mat-mdc-card, .lenzi-surface, .mat-expansion-panel, .mat-mdc-dialog-surface, .mat-mdc-menu-panel, .mat-mdc-select-panel, .mat-mdc-autocomplete-panel, .lenzi-shell-drawer) {
@@ -692,7 +700,7 @@ html {
    questi casi sarebbe da opacizzare lievemente (lieve frosting) dietro se sono tipo tooltip ecc... o comunque cose che
    hanno dietro del testo"): windows, menus, the panels of selects and autocompletes, the drawer and a bar of actions blur
    what is behind them by --lenzi-liquid-frost-over, so two layers of words never read at once; their edge still bends.
-   The page's own panels and cards (nothing of the page is behind them) stay clear. */
+   The page's own panels and cards (nothing of the page is behind them) keep the base glass's light frost. */
 .lenzi-liquid-everywhere:is(.mat-mdc-dialog-surface, .mat-mdc-menu-panel, .mat-mdc-select-panel, .mat-mdc-autocomplete-panel, .lenzi-shell-drawer, .lenzi-floating) {
   --lenzi-liquid-frost: var(--lenzi-liquid-frost-over);
 }

@@ -69,10 +69,12 @@ the rule says what, the variable says how much.
     glass, come i pannelli o altro, stiamo rifacendo l'interfaccia del kit praticamente"; before, Apple's "Don't use
     Liquid Glass in the content layer" kept them solid): what floats (the top bar, the drawer, windows, menus and select
     panels, the "+", a bar of actions `.lenzi-floating`), the pane behind a page, cards, the app's panels
-    (`.lenzi-surface`) and every lit surface (`lenziLit` gives itself to the app's glass). **Clear, never frosted**
-    (lenzi, 2026-11-26: "i pannelli di vetro devono tutti essere convertiti in liquid glass, adesso sono solo glass
-    blurrati"): what is behind shows sharp and bends at the edge; those with words on them have a darker tint to read
-    on. **What floats over the page's words is lightly frosted** (lenzi,
+    (`.lenzi-surface`) and every lit surface (`lenziLit` gives itself to the app's glass). **LiquidFrosted: the base glass
+    blurs what is behind it a little** (lenzi, 2026-12-03: "sul kit di default (nelle mie regole) metti che il vetro di
+    base deve sfocare leggermente quello che ha dietro (LiquidFrosted)"; `--lenzi-liquid-frost-base`, 1.5 px; before,
+    from 2026-11-26, clear: "i pannelli di vetro devono tutti essere convertiti in liquid glass, adesso sono solo glass
+    blurrati"): what is behind still shows and bends at the edge, never the old frosted glass; those with words on them
+    have a darker tint to read on. **What floats over the page's words is lightly frosted** (lenzi,
     2026-11-26: "opacizzare lievemente (lieve frosting) dietro ... cose che hanno dietro del testo"): windows, menus,
     select and autocomplete panels, the drawer, a bar of actions (`--lenzi-liquid-frost-over`, 3 px), and a little darker
     (`--lenzi-liquid-tint-over`, 64 %; lenzi, 2026-11-26: "fammeli leggermente scuriti"). Lamps (`lenziGlow`) stay lights; a demo of lit glass says `litOnly`. `pages: false`: only what floats.

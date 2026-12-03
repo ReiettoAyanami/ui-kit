@@ -154,11 +154,14 @@ come in modo ottimale"; the Human Interface Guidelines, Materials and Color, rea
   filter drawn. A menu, a select or an autocomplete over a window is the kit's frosted glass. A glass control seen all the
   time (`glassLens(…, always)`: the search field, the bar's capsules) is none inside a glass surface; a thumb's, a
   capsule's or a lens's, seen as glass while it is used, stays (Apple's controls in the content layer).
-- **Clear, never frosted** (lenzi, 2026-11-26: "i pannelli di vetro devono tutti essere convertiti in liquid glass,
-  adesso sono solo glass blurrati"): what is behind shows sharp through every glass and bends at its edge. Words are
+- **LiquidFrosted, a light frost** (lenzi, 2026-12-03: "sul kit di default (nelle mie regole) metti che il vetro di base
+  deve sfocare leggermente quello che ha dietro (LiquidFrosted)"; before, from 2026-11-26, clear: "i pannelli di vetro
+  devono tutti essere convertiti in liquid glass, adesso sono solo glass blurrati"): every glass blurs what is behind it
+  by `--lenzi-liquid-frost-base` (1.5 px), and it still bends at its edge; what floats over the page's words by
+  `--lenzi-liquid-frost-over` (3 px). Words are
   read on a darker tint: the pane, cards and panels, windows, menus and the drawer take `--lenzi-liquid-tint-large`; the
   bar, the "+" and the controls `--lenzi-liquid-tint`. The tint is drawn by the filter (`--lenzi-liquid-fill`, its own,
-  never inherited) under the edge's light. `--lenzi-liquid-frost` (px) frosts a glass that asks; none does.
+  never inherited) under the edge's light. `--lenzi-liquid-frost` (px) is each glass's own frost: the base glass's, or more where the kit says.
 - **The kit's glass**: a squircle bezel 24 px wide, 48 thick (at most a third of the glass's smaller side: 18 on the
   56 px bar): wide enough that the bending shows on a large panel.
 - **A control's light is what under it is brighter than round it** (`lightAround`, settings only; lenzi, 2026-11-27):

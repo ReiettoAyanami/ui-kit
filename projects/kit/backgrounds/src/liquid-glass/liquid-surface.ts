@@ -738,7 +738,8 @@ export class LenziLiquidSurface {
     // edge, so the edge's light is never behind the tint (the CSS fill would lie over the filter's output): the fill is
     // read from the variable (a fill read while it moves, in a transition, would stay) and hidden by an inline
     // transparent one. The body is clear (lenzi, 2026-11-26: "i pannelli di vetro devono tutti essere convertiti in
-    // liquid glass, adesso sono solo glass blurrati"); `--lenzi-liquid-frost` (px) frosts it, for a glass that asks.
+    // liquid glass, adesso sono solo glass blurrati"), lightly frosted since 2026-12-03 (LiquidFrosted): `--lenzi-liquid-frost`
+    // (px), the kit's base frost or more over the page's words.
     const style = this.document.defaultView?.getComputedStyle(this.element);
     const frost = Math.max(0, parseFloat(style?.getPropertyValue('--lenzi-liquid-frost') ?? '') || 0);
     if (this.tinted) this.element.style.removeProperty('background-color');
