@@ -358,6 +358,10 @@ the rule says what, the variable says how much.
 - **Three kinds** (lenzi, 2026-11-13: "normal (color, photo, ecc) and the glowing ones (for now blob and
   flock)"): `LenziBackground` (a colour, a gradient, a photo; only CSS), `LenziBlobBackground` and
   `LenziFlockBackground` (WebGL2, no library). **One background per page**, behind it or behind one box.
+- **Grainy gradients are one more** (lenzi, 2026-12-03: "implementa il grainy-blur nel kit come opzione (tieni il 9 come
+  implementazione definitiva e come valori di default il miei valori) OKLCH come blending ma rendila un'opzione"):
+  `LenziGrainyBackground`, radial gradients with a soft grain that never repeats and dots of the colours in lumps and
+  dust; the grain stays still while the colours drift; the colours mix in OKLCH unless `mix` says otherwise.
 - **The glowing objects take the accent**, each moved a little from it (lenzi: "some displacement variable
   ... the displacement shouldn't be too much by default"): the hue by ±12° by default (`spread` 0.2).
 - **On a solid colour, dark or light** (lenzi: "a solid color (dark or light depending on the theme)"): on a

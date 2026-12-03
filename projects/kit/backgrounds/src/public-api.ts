@@ -4,6 +4,7 @@
  * glowing ones shed on the page's lit surfaces.
  */
 export * from './background/background';
+export * from './grainy-background/grainy-background';
 export * from './glow-background/glow-background';
 export * from './blob-background/blob-background';
 export * from './flock-background/flock-background';
@@ -39,6 +40,15 @@ export * from './showcase/showcase-slide';
 
 // The numbers behind them: shapes, colours, the flock (for an app that draws its own).
 export * from './engine/color';
+export {
+  GRAINY,
+  GRAINY_BLENDS,
+  GRAINY_MIXES,
+  GRAINY_MAX_COLOURS,
+  grainySpots,
+  type LenziGrainyBlend,
+  type LenziGrainyMix,
+} from './engine/grainy';
 export * from './engine/shapes';
 export * from './engine/boids';
 export * from './engine/blob-field';

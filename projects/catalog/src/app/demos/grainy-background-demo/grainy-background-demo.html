@@ -1,0 +1,31 @@
+<lenzi-grainy-background
+  [base]="palette().base"
+  [colors]="palette().colors"
+  [at]="spots()"
+  [radius]="num('radius', 0.39)"
+  [inner]="num('inner', 0.19)"
+  [full]="num('full', 2.4)"
+  [mix]="mix()"
+  [dot]="num('dot', 0.5)"
+  [lumpMax]="num('lumpMax', 3)"
+  [lumpMin]="num('lumpMin', 0.5)"
+  [lumpy]="num('lumpy', 0.8)"
+  [lumpEdge]="num('lumpEdge', 0.36)"
+  [blend]="blend()"
+  [blendOpacity]="num('blendOpacity', 0.5)"
+  [grain]="num('grain', 0.7)"
+  [grainContrast]="num('grainContrast', 3)"
+  [grainFrequency]="num('grainFrequency', 0.65)"
+  [grainOctaves]="num('grainOctaves', 3)"
+  [grainBlur]="num('grainBlur', 0.5)"
+  [travel]="num('travel', 1)"
+  [speed]="num('speed', 1)"
+  [animate]="flag('animate', true)"
+/>
+
+<mat-card appearance="outlined" lenziLit class="card">
+  <mat-card-content>
+    <p class="name">Grainy gradients</p>
+    <p class="words">Colours that drift under a still grain, their dots in lumps and dust. This card is glass over them.</p>
+  </mat-card-content>
+</mat-card>
