@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { LenziLightField } from './light-field';
 import { LenziSolid } from './solid';
+import { LENZI_DYNAMIC_LIGHT } from '../ambient-light/dynamic-light';
 
 @Component({
   imports: [LenziSolid],
@@ -11,6 +12,9 @@ import { LenziSolid } from './solid';
 class Host {}
 
 describe('LenziSolid', () => {
+  // the kit's moving light, which these pieces are about (off by default since 2026-12-04)
+  beforeEach(() => TestBed.configureTestingModule({ providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }] }));
+
   it('is a solid surface that casts a shadow, and puts nothing inside it', async () => {
     const field = TestBed.inject(LenziLightField);
     const caster = vi.spyOn(field, 'addCaster');

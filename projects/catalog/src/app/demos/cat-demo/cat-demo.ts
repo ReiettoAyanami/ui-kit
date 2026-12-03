@@ -3,7 +3,7 @@ import { Component, computed, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
-import { LenziBackground, LenziBlobBackground, LenziFlockBackground, LenziGlow, LenziLit } from '@lenzi/ui-kit/backgrounds';
+import { LENZI_DYNAMIC_LIGHT, LenziBackground, LenziBlobBackground, LenziFlockBackground, LenziGlow, LenziLit } from '@lenzi/ui-kit/backgrounds';
 import { LenziCat, LenziCatBack, LenziCatExpression, LenziCatMaterial } from '@lenzi/ui-kit/svgs';
 
 import { Values } from '../../registry';
@@ -16,6 +16,8 @@ import { Values } from '../../registry';
  */
 @Component({
   selector: 'app-cat-demo',
+  // the kit's moving light, for this demo (off in the kit: lenzi, 2026-12-04, "togli anche highlight dinamici, e il glow dinamico")
+  providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }],
   imports: [CdkDrag, LenziBackground, LenziBlobBackground, LenziCat, LenziFlockBackground, LenziGlow, LenziLit, MatButtonModule, MatIconModule],
   templateUrl: './cat-demo.html',
   styleUrl: './cat-demo.css',

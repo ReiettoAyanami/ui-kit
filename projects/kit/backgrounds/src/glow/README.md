@@ -39,6 +39,8 @@ elements that stop the light ("a faint hard shadow ... for if a solid component 
 
 ## Rules
 
+- **Its light on others only with the kit's moving light** (lenzi, 2026-12-04: "togli ... il glow dinamico"):
+  without `provideLenziDynamicLight()` a lamp glows in its own colour and lights nothing; `lenziSolid` casts no shadow.
 - **Lamps are few**: a lamp says "this is alive" (playing, recording, the thing you are on). A page full of
   lamps has none.
 - **Only lit or solid elements take the light**; the rest is as it is.

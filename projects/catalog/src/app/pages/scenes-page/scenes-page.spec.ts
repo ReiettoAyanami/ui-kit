@@ -4,7 +4,7 @@ import { Router, provideRouter } from '@angular/router';
 import { Observable, firstValueFrom, of, throwError } from 'rxjs';
 
 import { LenziConfirmData, LenziDialogs } from '@lenzi/ui-kit';
-import { LenziBackgroundPresence, LenziScene } from '@lenzi/ui-kit/backgrounds';
+import { LENZI_DYNAMIC_LIGHT, LenziBackgroundPresence, LenziScene } from '@lenzi/ui-kit/backgrounds';
 
 import { KitServer } from '../../shared/kit-server';
 import { SavedScene, SavedScenes } from '../../shared/saved-scenes';
@@ -81,6 +81,9 @@ async function shown({ admin = true, scenes = [kept('dusk0001', DUSK), kept('non
 }
 
 describe('ScenesPage', () => {
+  // the kit's moving light, which these pieces are about (off by default since 2026-12-04)
+  beforeEach(() => TestBed.configureTestingModule({ providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }] }));
+
   it("over a background the cards and their ⋮ are lit; without one, as they were (2026-11-17)", async () => {
     const { cards, settle, background } = await shown();
     const lit = () => cards('built').map((card) => [card.classList.contains('lenzi-lit'), card.querySelector('lenzi-card-menu')!.classList.contains('lenzi-lit')]);

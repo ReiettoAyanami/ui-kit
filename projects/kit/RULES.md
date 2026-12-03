@@ -63,11 +63,17 @@ the rule says what, the variable says how much.
   slider's thumbs). Glass a control shows all the time (the tab bar's capsules, the search field) is frosted too.
   `provideLenziLiquidGlass()` stays an app's option; the catalog no longer uses it. Corners are Material's rounded ones
   (`--lenzi-corner-shape` round).
+- **No moving light, solid panels** (lenzi, 2026-12-04: "togli anche highlight dinamici, e il glow dinamico, Inoltre i
+  pannelli lasciali pure solidi"): by default the kit's light does not move (`LENZI_DYNAMIC_LIGHT` false): Liquid Glass
+  only bends, with no light on its edge and no reflection; a lit surface (`lenziLit`) is the solid one it is and takes no
+  light; a lamp (`lenziGlow`) glows in its own colour but lights nothing round it; a solid element (`lenziSolid`) casts
+  no shadow. `provideLenziDynamicLight()` (and `provideLenziLiquidGlass()`) turn it all on for an app; the catalog's demos
+  of these pieces turn it on for themselves. What the rules below say of light, highlights and lit glass holds only
+  with it on.
 - **Windows, menus and bars are see-through** (lenzi, 2026-10-01: "un po' di trasparenza nelle
   finestre", like Android 17's app menu and notification shade): they keep `--lenzi-glass` (72%) of their
   colour, the top bar `--lenzi-glass-bar` (66%), and blur what is under them as a Pixel does (40 px, saturation 120%;
-  2026-12-03, before 56%, 24 px, 160%). **The panels of a page of tiles over a background** (`lenziGlassPage
-  [pane]="false"`) are the same glass, `--lenzi-panel-glass` (64%) of their colour, only the outermost blurred.
+  2026-12-03, before 56%, 24 px, 160%). Panels and cards stay solid (2026-12-04).
 - **Glass**: dialogs, page windows, the drawer, menus, selects, autocomplete, date and time pickers,
   snackbars, tooltips, the top bar. **Solid**: cards, tables and panels of a page (nothing is under
   them), and the info bars (they must stand out).

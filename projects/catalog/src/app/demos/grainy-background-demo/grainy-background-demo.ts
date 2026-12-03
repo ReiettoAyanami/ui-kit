@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 
-import { GRAINY, GRAINY_BLENDS, GRAINY_MIXES, LenziGrainyBackground, LenziGrainyBlend, LenziGrainyMix, LenziLit } from '@lenzi/ui-kit/backgrounds';
+import { GRAINY, GRAINY_BLENDS, GRAINY_MIXES, LENZI_DYNAMIC_LIGHT, LenziGrainyBackground, LenziGrainyBlend, LenziGrainyMix, LenziLit } from '@lenzi/ui-kit/backgrounds';
 
 import { Values } from '../../registry';
 
@@ -25,6 +25,8 @@ export const GRAINY_LAYOUTS: Record<string, readonly (readonly [number, number])
 /** Grainy gradients behind this frame, with a lit card over them. */
 @Component({
   selector: 'app-grainy-background-demo',
+  // the kit's moving light, for this demo (off in the kit: lenzi, 2026-12-04, "togli anche highlight dinamici, e il glow dinamico")
+  providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }],
   imports: [LenziGrainyBackground, LenziLit, MatCardModule],
   templateUrl: './grainy-background-demo.html',
   styleUrl: './grainy-background-demo.css',

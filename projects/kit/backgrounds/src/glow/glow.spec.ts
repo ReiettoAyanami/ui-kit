@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { LenziGlow } from './glow';
+import { LENZI_DYNAMIC_LIGHT } from '../ambient-light/dynamic-light';
 
 @Component({
   imports: [LenziGlow],
@@ -12,6 +13,9 @@ class Host {
 }
 
 describe('LenziGlow', () => {
+  // the kit's moving light, which these pieces are about (off by default since 2026-12-04)
+  beforeEach(() => TestBed.configureTestingModule({ providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }] }));
+
   it('is a lit surface and a lamp in its colour, its numbers kept in range; switches off', async () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();

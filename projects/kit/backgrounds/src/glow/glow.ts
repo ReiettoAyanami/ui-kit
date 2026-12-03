@@ -1,5 +1,6 @@
 import { DestroyRef, Directive, ElementRef, afterNextRender, booleanAttribute, computed, effect, inject, input, numberAttribute } from '@angular/core';
 
+import { LENZI_DYNAMIC_LIGHT } from '../ambient-light/dynamic-light';
 import { LenziLit } from '../ambient-light/lit';
 import { LenziLightField, cssColor } from './light-field';
 
@@ -43,7 +44,10 @@ export class LenziGlow {
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const field = inject(LenziLightField);
     const destroyRef = inject(DestroyRef);
+    // its light on what is round it only while the kit's light moves; its own glow always (CSS)
+    const dynamic = inject(LENZI_DYNAMIC_LIGHT);
     afterNextRender(() => {
+      if (!dynamic) return;
       const remove = field.addLamp(element, () => ({ on: this.on(), color: this.glowColor(), strength: this.strength(), reach: this.reach() }));
       destroyRef.onDestroy(remove);
     });

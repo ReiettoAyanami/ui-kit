@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { LenziLiquidEverywhere } from '../liquid-glass/liquid-everywhere';
 import { LenziAmbientLight } from './ambient-light';
 import { LenziLit } from './lit';
+import { LENZI_DYNAMIC_LIGHT } from './dynamic-light';
 
 const frame = () => new Promise<void>((resolve) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => resolve()) : setTimeout(resolve, 20)));
 
@@ -41,6 +42,9 @@ class SwitchedHost {
 }
 
 describe('LenziLit', () => {
+  // the kit's moving light, which these pieces are about (off by default since 2026-12-04)
+  beforeEach(() => TestBed.configureTestingModule({ providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }] }));
+
   it('[lenziLit]="…" lights it only while the app says so; off it is solid and takes no light (2026-11-17)', async () => {
     const fixture = TestBed.createComponent(SwitchedHost);
     fixture.detectChanges();
@@ -130,5 +134,16 @@ describe('LenziLit', () => {
     expect(light.wanted).toBe(true);
     kept.destroy();
     fixture.destroy();
+  });
+});
+
+describe('LenziLit without the kit’s moving light', () => {
+  it('stays the solid surface it is (lenzi, 2026-12-04: "i pannelli lasciali pure solidi")', async () => {
+    @Component({ imports: [LenziLit], template: '<div lenziLit></div>' })
+    class Host {}
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('div')!.classList.contains('lenzi-lit')).toBe(false);
   });
 });

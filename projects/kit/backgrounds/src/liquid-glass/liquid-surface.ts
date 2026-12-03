@@ -45,6 +45,19 @@ export const FINE_TAPS: readonly (readonly [number, number])[] = [0.125, 0.375, 
 );
 let made = 0;
 
+/**
+ * The dynamic highlights of Liquid Glass (the light under its edge, at every frame, and its rim's reflection): off in the
+ * kit (lenzi, 2026-12-04: "togli anche highlight dinamici"; the glass is a gimmick, 2026-12-03: "alleggerire
+ * l'interfaccia per poter permettere a tutti"); on in an app of Liquid Glass (`provideLenziLiquidGlass()`) or with
+ * `provideLenziDynamicLight()`. Read when a glass draws its filter.
+ */
+let glassHighlights = false;
+
+/** Turns the dynamic highlights of Liquid Glass on or off, for the glass drawn from now on. */
+export function lenziGlassHighlights(on: boolean): void {
+  glassHighlights = on;
+}
+
 /** How the glass bends and shines (the directive's inputs). */
 export interface LenziLiquidGlassSettings {
   bezel: number;
@@ -116,6 +129,8 @@ export interface LenziLiquidGlassSettings {
   reachMiddle?: boolean;
   glassPath: string | null;
   glassViewBox: string;
+  /** Its dynamic highlights (the light on its edge, its rim's reflection); unset: the app's (`lenziGlassHighlights`). */
+  highlights?: boolean;
 }
 
 export const LIQUID_GLASS_SETTINGS: LenziLiquidGlassSettings = {
@@ -755,7 +770,7 @@ export class LenziLiquidSurface {
     // the line on its edge, as the kit's variables say it here (tokens.json, "Highlights")
     const line = lineOf(style);
     this.line = lineKey(line);
-    const key = `${density}|${this.place}|${width}x${height}|${cornerKey(corner)}|${s.bezel}|${s.thickness}|${s.ior}|${s.surface}|${s.refraction}|${s.blur}|${s.saturation}|${s.specularOpacity}|${s.specularSaturation}|${reach}|${s.lightBase}|${s.lightAround ?? 0}|${s.chromaticAberration}|${s.brightness}|${s.distortion}|${s.dome}|${s.fine ?? false}|${s.reflection ?? 0}|${s.reachMiddle ?? false}|${s.glassViewBox}|${path ?? ''}|${frost}|${tint}|${this.line}`;
+    const key = `${density}|${this.place}|${width}x${height}|${cornerKey(corner)}|${s.bezel}|${s.thickness}|${s.ior}|${s.surface}|${s.refraction}|${s.blur}|${s.saturation}|${s.specularOpacity}|${s.specularSaturation}|${reach}|${s.lightBase}|${s.lightAround ?? 0}|${s.chromaticAberration}|${s.brightness}|${s.distortion}|${s.dome}|${s.fine ?? false}|${s.reflection ?? 0}|${s.reachMiddle ?? false}|${s.glassViewBox}|${path ?? ''}|${frost}|${tint}|${this.line}|${s.highlights ?? glassHighlights}`;
     if (key === this.size) return;
     this.size = key;
     // A bezel wider than half the glass would bend the whole of it: never more than a third of its smaller side.
@@ -875,15 +890,10 @@ export class LenziLiquidSurface {
   }
   <feBlend in="reflection" in2="refracted" mode="normal" result="refracted"/>`
       : '';
-    const filterOf = (id: string, taps: readonly (readonly [number, number])[]) => `<filter id="${id}" x="0" y="0" width="${width}" height="${height}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse">
-  <feGaussianBlur in="SourceGraphic" stdDeviation="${Math.max(0, s.blur)}" result="soft"/>
-  ${imagesOf(tiles.map, 'map')}
-  <feColorMatrix in="map" type="matrix" values="0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0" result="glint"/>
-  ${rough}
-  ${domeBend(bending, density, taps)}
-  ${fringesOf(taps)}
-  ${body}
-  ${bright}
+    // The light on its edge, its colour and its reflection: only with the dynamic highlights (lenziGlassHighlights; off in the
+    // kit by default, lenzi, 2026-12-04: "togli anche highlight dinamici"). Without them the filter ends at the body.
+    const highlights = s.highlights ?? glassHighlights;
+    const lightChain = `
   ${fromFrost ? '' : `<feGaussianBlur in="SourceGraphic" stdDeviation="${reach}" result="around"/>`}
   ${lightOf(fromFrost ? 'frosted' : 'around', around, Math.max(0, s.lightBase), line.gain)}
   ${reflect}
@@ -895,7 +905,16 @@ export class LenziLiquidSurface {
   <feComposite in="vivid" in2="lit-line" operator="in" result="edge"/>
   <feBlend in="edge" in2="refracted" mode="normal" result="coloured"/>
   <feComponentTransfer in="lit-line" result="highlight"><feFuncA type="linear" slope="${(shine * 2 * line.strength).toFixed(3)}"/></feComponentTransfer>
-  <feBlend in="highlight" in2="coloured" mode="screen"/>
+  <feBlend in="highlight" in2="coloured" mode="screen"/>`;
+    const filterOf = (id: string, taps: readonly (readonly [number, number])[]) => `<filter id="${id}" x="0" y="0" width="${width}" height="${height}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse">
+  <feGaussianBlur in="SourceGraphic" stdDeviation="${Math.max(0, s.blur)}" result="soft"/>
+  ${imagesOf(tiles.map, 'map')}
+  ${highlights ? '<feColorMatrix in="map" type="matrix" values="0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0" result="glint"/>' : ''}
+  ${rough}
+  ${domeBend(bending, density, taps)}
+  ${fringesOf(taps)}
+  ${body}
+  ${bright}${highlights ? lightChain : ''}
 </filter>`;
     // at rest one point a pixel, half a px past where it bends to (FLAT_TAPS: the pixel nearest it), a dome two; fine,
     // sixteen: always, or while it is seen whole (its twin, `fine()`)

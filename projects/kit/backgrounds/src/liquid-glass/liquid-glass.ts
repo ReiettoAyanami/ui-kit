@@ -54,6 +54,8 @@ export class LenziLiquidGlass {
   readonly glassPath = input<string | null>(null);
   /** The path's view box, as SVG writes it ("min-x min-y width height"). */
   readonly glassViewBox = input('0 0 100 100');
+  /** Its dynamic highlights; unset: the app's (off in the kit, lenzi, 2026-12-04: "togli anche highlight dinamici"). */
+  readonly highlights = input<boolean | undefined, unknown>(undefined, { transform: (value: unknown) => (value === undefined || value === null ? undefined : value === '' || booleanAttribute(value)) });
 
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);
@@ -75,6 +77,7 @@ export class LenziLiquidGlass {
     dome: this.dome(),
     glassPath: this.glassPath(),
     glassViewBox: this.glassViewBox(),
+    highlights: this.highlights(),
   }));
   /** Draws the filter again at the next frame, once it is in the page. */
   private rebuild: (() => void) | null = null;
@@ -83,7 +86,7 @@ export class LenziLiquidGlass {
     const destroyRef = inject(DestroyRef);
     // a setting changed: the filter again (its key says whether anything it is made of changed)
     effect(() => {
-      void [this.bezel(), this.thickness(), this.ior(), this.refraction(), this.surface(), this.blur(), this.saturation(), this.specularOpacity(), this.specularSaturation(), this.lightReach(), this.lightBase(), this.chromaticAberration(), this.brightness(), this.distortion(), this.dome(), this.glassPath(), this.glassViewBox()];
+      void [this.bezel(), this.thickness(), this.ior(), this.refraction(), this.surface(), this.blur(), this.saturation(), this.specularOpacity(), this.specularSaturation(), this.lightReach(), this.lightBase(), this.chromaticAberration(), this.brightness(), this.distortion(), this.dome(), this.glassPath(), this.glassViewBox(), this.highlights()];
       untracked(() => this.rebuild?.());
     });
     afterNextRender(() => {

@@ -1,5 +1,6 @@
 import { DestroyRef, Directive, ElementRef, afterNextRender, inject, input } from '@angular/core';
 
+import { LENZI_DYNAMIC_LIGHT } from '../ambient-light/dynamic-light';
 import { LenziLightField, LenziOutline, fitLight } from './light-field';
 
 /**
@@ -32,7 +33,10 @@ export class LenziSolid {
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const field = inject(LenziLightField);
     const destroyRef = inject(DestroyRef);
+    // its shadows and its light only while the kit's light moves (it stays solid either way)
+    const dynamic = inject(LENZI_DYNAMIC_LIGHT);
     afterNextRender(() => {
+      if (!dynamic) return;
       const style = getComputedStyle(element);
       const unfit = fitLight(element);
       // solid is opaque (2026-11-14: a "solid" toggle group showed the list under it): an element that is

@@ -3,6 +3,7 @@ import { DestroyRef, Directive, ElementRef, afterNextRender, booleanAttribute, c
 import { LenziLightField, fitLight } from '../glow/light-field';
 import { LenziLiquidEverywhere } from '../liquid-glass/liquid-everywhere';
 import { LenziAmbientLight } from './ambient-light';
+import { LENZI_DYNAMIC_LIGHT } from './dynamic-light';
 
 /**
  * A surface over a background, lit by it (lenzi, 2026-11-13: YouTube's buttons "like they're glass ...
@@ -24,7 +25,7 @@ import { LenziAmbientLight } from './ambient-light';
 @Directive({
   selector: '[lenziLit]',
   // `.lenzi-lit` stays on a Liquid Glass one: an app gives its surfaces their own fill only `:not(.lenzi-lit)` (AI.md)
-  host: { '[class.lenzi-lit]': 'lenziLit()', '[class.lenzi-liquid-lit]': 'liquid()', '[class.lenzi-lit-only]': 'lenziLit() && (litOnly() || kept())' },
+  host: { '[class.lenzi-lit]': 'shown()', '[class.lenzi-liquid-lit]': 'liquid()', '[class.lenzi-lit-only]': 'lenziLit() && (litOnly() || kept())' },
 })
 export class LenziLit {
   /** Lit (the attribute alone: yes); off, the surface is what it is without it. */
@@ -33,6 +34,14 @@ export class LenziLit {
   readonly litOnly = input(false, { transform: booleanAttribute });
 
   private readonly everywhere = inject(LenziLiquidEverywhere);
+  /**
+   * The kit's light moves (`provideLenziDynamicLight()`, an app of Liquid Glass, a demo): off, the surface stays the
+   * solid one it is (lenzi, 2026-12-04: "togli anche highlight dinamici, e il glow dinamico, Inoltre i pannelli lasciali
+   * pure solidi").
+   */
+  private readonly dynamic = inject(LENZI_DYNAMIC_LIGHT);
+  /** Lit glass now. */
+  protected readonly shown = computed(() => this.lenziLit() && this.dynamic);
   /** Kept lit glass by the directive it serves (`lenziGlow`: a lamp is a light, not glass). */
   protected readonly kept = signal(false);
   /** Liquid Glass: the app is (its page surfaces too), and this surface is not kept lit. */
@@ -71,7 +80,7 @@ export class LenziLit {
     effect(() => {
       if (!rendered()) return;
       const liquid = this.liquid();
-      const lit = this.lenziLit() && !liquid;
+      const lit = this.shown() && !liquid;
       untracked(() => {
         if (lit) takeLight();
         else release?.();

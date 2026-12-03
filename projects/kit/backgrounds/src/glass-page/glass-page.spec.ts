@@ -5,6 +5,7 @@ import { LenziAppShell } from '@lenzi/ui-kit';
 
 import { LenziBackgroundPresence } from '../background-presence/background-presence';
 import { LenziGlassPage } from './glass-page';
+import { LENZI_DYNAMIC_LIGHT } from '../ambient-light/dynamic-light';
 
 @Component({
   imports: [LenziGlassPage],
@@ -19,6 +20,9 @@ class APage {}
 class UntitledPage {}
 
 describe('LenziGlassPage', () => {
+  // the kit's moving light, which these pieces are about (off by default since 2026-12-04)
+  beforeEach(() => TestBed.configureTestingModule({ providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }] }));
+
   it('a page over a background has the glass pane behind its elements; without one, nothing changes', async () => {
     const fixture = TestBed.createComponent(APage);
     const stable = async () => {

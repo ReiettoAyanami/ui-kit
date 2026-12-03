@@ -33,6 +33,9 @@ and color").
 
 ## Rules
 
+- **Off by default** (lenzi, 2026-12-04: "togli anche highlight dinamici, e il glow dinamico, Inoltre i pannelli lasciali
+  pure solidi"): only with `provideLenziDynamicLight()` (or an app of Liquid Glass) is a lit surface glass that takes
+  light; otherwise `lenziLit` leaves it the solid surface it is.
 - **Only where the app asks**: cards and panels are solid ("Cards solid" in the rules); `lenziLit` is for
   surfaces over a background, chosen one by one.
 - **Lit while there is a background** (lenzi, 2026-11-17: "wherever page we have a background cards or any elements

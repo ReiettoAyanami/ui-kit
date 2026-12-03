@@ -1,13 +1,15 @@
 import { Component, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 
-import { LenziBackground, LenziLit } from '@lenzi/ui-kit/backgrounds';
+import { LENZI_DYNAMIC_LIGHT, LenziBackground, LenziLit } from '@lenzi/ui-kit/backgrounds';
 
 import { Values } from '../../registry';
 
 /** A plain background behind this frame: a colour, a gradient over it, a picture under the gradient. */
 @Component({
   selector: 'app-background-demo',
+  // the kit's moving light, for this demo (off in the kit: lenzi, 2026-12-04, "togli anche highlight dinamici, e il glow dinamico")
+  providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }],
   imports: [LenziBackground, LenziLit, MatCardModule],
   templateUrl: './background-demo.html',
   styleUrl: './background-demo.css',

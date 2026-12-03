@@ -24,7 +24,7 @@ import { LenziLiquidEverywhere } from '../liquid-glass/liquid-everywhere';
   imports: [LenziLit],
   templateUrl: './glass-page.html',
   styleUrl: './glass-page.css',
-  host: { '[class.lenzi-glass-page]': 'shown()', '[class.lenzi-glass-page-bare]': 'shown() && !pane()', '[class.lenzi-glass-page-titled]': '!!title()' },
+  host: { '[class.lenzi-glass-page]': 'shown()', '[class.lenzi-glass-page-titled]': '!!title()' },
 })
 export class LenziGlassPage {
   /** A background is behind the page. */

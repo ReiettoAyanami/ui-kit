@@ -1,11 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { LenziSights } from '@lenzi/ui-kit/backgrounds';
+import { LENZI_DYNAMIC_LIGHT, LenziSights } from '@lenzi/ui-kit/backgrounds';
 
 import { LenziCat, closingEye } from './cat';
 import { CAT_BACKS, CAT_EXPRESSIONS, CAT_EYE_EDGES } from './cat-art';
 
 describe('LenziCat', () => {
+  // the kit's moving light, which these pieces are about (off by default since 2026-12-04)
+  beforeEach(() => TestBed.configureTestingModule({ providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }] }));
+
   let fixture: ComponentFixture<LenziCat>;
   const host = () => fixture.nativeElement as HTMLElement;
   const set = async (inputs: Record<string, unknown>) => {

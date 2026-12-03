@@ -10,7 +10,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { LenziColorChoice, LenziColorPicker } from '@lenzi/ui-kit';
-import { LenziBackground, LenziBlobBackground, LenziFlockBackground, LenziGlow, LenziLit, LenziSolid } from '@lenzi/ui-kit/backgrounds';
+import { LENZI_DYNAMIC_LIGHT, LenziBackground, LenziBlobBackground, LenziFlockBackground, LenziGlow, LenziLit, LenziSolid } from '@lenzi/ui-kit/backgrounds';
 
 import { Values } from '../../registry';
 
@@ -50,6 +50,8 @@ const START: readonly Item[] = [
  */
 @Component({
   selector: 'app-glow-demo',
+  // the kit's moving light, for this demo (off in the kit: lenzi, 2026-12-04, "togli anche highlight dinamici, e il glow dinamico")
+  providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }],
   imports: [
     CdkDrag,
     LenziBackground,

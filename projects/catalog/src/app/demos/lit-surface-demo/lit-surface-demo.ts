@@ -4,13 +4,15 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 
-import { LenziBackground, LenziBlobBackground, LenziFlockBackground, LenziLit } from '@lenzi/ui-kit/backgrounds';
+import { LENZI_DYNAMIC_LIGHT, LenziBackground, LenziBlobBackground, LenziFlockBackground, LenziLit } from '@lenzi/ui-kit/backgrounds';
 
 import { Values } from '../../registry';
 
 /** Surfaces over a background, lit by it or solid as they are without `lenziLit`: a card, a bar, buttons. */
 @Component({
   selector: 'app-lit-surface-demo',
+  // the kit's moving light, for this demo (off in the kit: lenzi, 2026-12-04, "togli anche highlight dinamici, e il glow dinamico")
+  providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }],
   imports: [LenziBackground, LenziBlobBackground, LenziFlockBackground, LenziLit, MatButtonModule, MatCardModule, MatIconModule, NgTemplateOutlet],
   templateUrl: './lit-surface-demo.html',
   styleUrl: './lit-surface-demo.css',

@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 
-import { BLOB_MATERIALS, BLOB_SHAPE_NAMES, BlobMaterial, DEFAULT_BLOB_SHAPES, LenziBlobBackground, LenziLit } from '@lenzi/ui-kit/backgrounds';
+import { BLOB_MATERIALS, BLOB_SHAPE_NAMES, BlobMaterial, DEFAULT_BLOB_SHAPES, LENZI_DYNAMIC_LIGHT, LenziBlobBackground, LenziLit } from '@lenzi/ui-kit/backgrounds';
 
 import { Value, Values } from '../../registry';
 
@@ -19,6 +19,8 @@ export function materialsOf(value: Value | undefined): BlobMaterial[] {
 /** The blobs behind this frame, with a lit card over them: every parameter is the GUI's. */
 @Component({
   selector: 'app-blob-background-demo',
+  // the kit's moving light, for this demo (off in the kit: lenzi, 2026-12-04, "togli anche highlight dinamici, e il glow dinamico")
+  providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }],
   imports: [LenziBlobBackground, LenziLit, MatButtonModule, MatCardModule, MatIconModule],
   templateUrl: './blob-background-demo.html',
   styleUrl: './blob-background-demo.css',

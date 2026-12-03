@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { MatCardModule } from '@angular/material/card';
 
-import { BoidShape, BoidsFollow, DEFAULT_BOIDS, DEFAULT_BLOBS, LenziBlobFlock, LenziBlobFlockBackground, LenziLit, MATERIAL_LAYERS } from '@lenzi/ui-kit/backgrounds';
+import { BoidsFollow, BoidShape, DEFAULT_BLOBS, DEFAULT_BOIDS, LENZI_DYNAMIC_LIGHT, LenziBlobFlock, LenziBlobFlockBackground, LenziLit, MATERIAL_LAYERS } from '@lenzi/ui-kit/backgrounds';
 import { LenziCat } from '@lenzi/ui-kit/svgs';
 
 import { Values } from '../../registry';
@@ -17,6 +17,8 @@ const LEVEL = { lamp: 0, glass: 0, solid: 0 } as const;
  */
 @Component({
   selector: 'app-blob-flock-background-demo',
+  // the kit's moving light, for this demo (off in the kit: lenzi, 2026-12-04, "togli anche highlight dinamici, e il glow dinamico")
+  providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }],
   imports: [LenziBlobFlockBackground, LenziCat, LenziLit, MatCardModule],
   templateUrl: './blob-flock-background-demo.html',
   styleUrl: './blob-flock-background-demo.css',

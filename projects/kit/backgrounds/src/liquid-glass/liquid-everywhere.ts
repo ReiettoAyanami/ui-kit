@@ -8,7 +8,8 @@ import {
   signal,
 } from '@angular/core';
 
-import { LIQUID_GLASS_SETTINGS, LenziLiquidGlassSettings, LenziLiquidSurface, refracts } from './liquid-surface';
+import { LENZI_DYNAMIC_LIGHT } from '../ambient-light/dynamic-light';
+import { LIQUID_GLASS_SETTINGS, LenziLiquidGlassSettings, LenziLiquidSurface, lenziGlassHighlights, refracts } from './liquid-surface';
 
 /**
  * What floats over the content (Apple's Human Interface Guidelines, Materials: "a distinct functional layer for controls
@@ -242,5 +243,12 @@ export class LenziLiquidEverywhere {
  * a scene, a picture).
  */
 export function provideLenziLiquidGlass(options: LenziLiquidGlassOptions = {}): EnvironmentProviders {
-  return makeEnvironmentProviders([provideEnvironmentInitializer(() => inject(LenziLiquidEverywhere).start(options))]);
+  // an app of Liquid Glass keeps its light moving, its highlights too (the kit's are off: LENZI_DYNAMIC_LIGHT)
+  return makeEnvironmentProviders([
+    { provide: LENZI_DYNAMIC_LIGHT, useValue: true },
+    provideEnvironmentInitializer(() => {
+      lenziGlassHighlights(true);
+      inject(LenziLiquidEverywhere).start(options);
+    }),
+  ]);
 }
