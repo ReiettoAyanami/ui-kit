@@ -3,7 +3,6 @@ import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 
 import { provideLenziKit } from '@lenzi/ui-kit';
-import { provideLenziLiquidGlass } from '@lenzi/ui-kit/backgrounds';
 import { lenziErrorInterceptor } from '@lenzi/ui-kit/http';
 
 import { routes } from './app.routes';
@@ -15,10 +14,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' })),
     provideHttpClient(withFetch(), withInterceptors([lenziErrorInterceptor])),
     provideLenziKit({ appId: 'kit-catalog' }),
-    // The catalog's floating layer is Liquid Glass (lenzi, 2026-11-25: "nel kit l'interfaccia va convertita con i nuovi
-    // componenti liquidglass"): the top bar, menus, selects, windows, the "+" (Apple: the layer of controls, not the
-    // content).
-    provideLenziLiquidGlass(),
+    // No app-wide Liquid Glass any more (lenzi, 2026-12-03: "per ora possiamo tenere il glass solo come gimmick, lasciando
+    // il lavoro alla GPU"; "preferendo una sfumatura classica"): the surfaces are the kit's frosted glass, Liquid Glass
+    // only on the controls' moving lenses and thumbs. provideLenziLiquidGlass() stays in the kit, an app's option.
     // The moving lenses land as the kit's default, solid and dark (lenzi, 2026-12-02: "usiamo la proposta solid-on-glass
     // di venerdì"); no more a landing by port.
   ],

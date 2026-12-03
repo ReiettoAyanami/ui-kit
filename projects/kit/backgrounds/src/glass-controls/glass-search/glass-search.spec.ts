@@ -35,4 +35,15 @@ describe('LenziGlassSearch', () => {
     await fixture.whenStable();
     expect((fixture.nativeElement as HTMLElement).querySelector('.field')!.classList.contains('lenzi-glass-always')).toBe(true);
   });
+
+  it('is the kit frosted glass outside an app of Liquid Glass (lenzi, 2026-12-03: "preferendo una sfumatura classica")', async () => {
+    vi.useRealTimers();
+    const fixture = TestBed.createComponent(LenziGlassSearch);
+    fixture.componentRef.setInput('placeholder', 'Search');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const field = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.field')!;
+    expect(field.classList.contains('lenzi-glass-frosted')).toBe(true);
+    expect(field.style.backdropFilter).toBe('');
+  });
 });

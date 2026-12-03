@@ -4,6 +4,8 @@
 
 ## Rules
 
+- **Frosted outside an app of Liquid Glass** (lenzi, 2026-12-03: "preferendo una sfumatura classica"): the kit's frosted
+  glass (`lenzi-glass-frosted`); Liquid Glass, as below, only with `provideLenziLiquidGlass()`.
 - **A capsule of Liquid Glass**, a magnifier and what it looks for inside it, an ✕ that clears it (lenzi, 2026-11-25:
   "implementa ... searchbar nel kit come quelli di apple").
 - **It searches as you type**, after a 300 ms pause (at once when cleared), as `LenziSearchBar` does; the page keeps the

@@ -45,6 +45,11 @@
   pointer-events: none;
 }
 
+/* The kit's frosted glass (outside an app of Liquid Glass, glassLens): a bar's colour, as the top bar's. */
+.glass.lenzi-glass-frosted {
+  background-color: color-mix(in srgb, var(--mat-sys-surface) var(--lenzi-glass-bar), transparent);
+}
+
 .pages {
   flex: 1;
   min-width: 0;

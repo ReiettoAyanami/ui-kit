@@ -85,6 +85,7 @@ html {
 :root.reduce-transparency {
   --lenzi-glass: 100%;
   --lenzi-glass-bar: 100%;
+  --lenzi-panel-glass: 100%;
   --lenzi-lit-glass: 100%;
   --lenzi-glass-filter: none;
   --lenzi-scrim-filter: none;
@@ -94,6 +95,7 @@ html {
   :root {
     --lenzi-glass: 100%;
     --lenzi-glass-bar: 100%;
+    --lenzi-panel-glass: 100%;
     --lenzi-lit-glass: 100%;
     --lenzi-glass-filter: none;
     --lenzi-scrim-filter: none;
@@ -124,6 +126,21 @@ html {
 .mat-timepicker-panel,
 .mat-datepicker-content,
 .mat-mdc-snack-bar-container {
+  backdrop-filter: var(--lenzi-glass-filter);
+}
+
+/* The panels of a page over a background with no pane behind them (lenziGlassPage [pane]="false", a page of tiles): the
+   kit's frosted glass, the Pixel's (lenzi, 2026-12-03: "preferendo una sfumatura classica"; "riprodurre le sfocature che il
+   pixel usa nell'interfaccia"): the background through them, blurred, under --lenzi-panel-glass of their colour. Only the
+   outermost: a panel inside one is never blurred twice. */
+.lenzi-glass-page-bare :is(.lenzi-surface, .mat-mdc-card):not(.lenzi-bento-tile-flat, :is(.lenzi-surface, .mat-mdc-card) *) {
+  background-color: color-mix(in srgb, var(--mat-sys-surface-container-low) var(--lenzi-panel-glass), transparent);
+  backdrop-filter: var(--lenzi-glass-filter);
+}
+
+/* A control's glass seen all the time (the tab bar's capsules, the search field) outside an app of Liquid Glass: the
+   kit's frosted glass (lenzi, 2026-12-03: "preferendo una sfumatura classica"; glassLens). */
+.lenzi-glass-frosted {
   backdrop-filter: var(--lenzi-glass-filter);
 }
 

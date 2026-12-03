@@ -4,6 +4,10 @@
 
 ## Rules
 
+- **Frosted capsules, a lens of Liquid Glass** (lenzi, 2026-12-03: "per ora possiamo tenere il glass solo come gimmick";
+  "preferendo una sfumatura classica, ma mantenendo il funzionamento degli attuali componenti che usano il glass in
+  questa maniera"): outside an app of Liquid Glass (`provideLenziLiquidGlass()`) the capsules are the kit's frosted glass,
+  the top bar's colour; the lens that slides to the current page stays Liquid Glass, as below.
 - **The lens goes to the rest too** (lenzi, 2026-11-27: "qui la lente non ci va, falla spostare anche qua"): Admin, Settings, any
   link apart from the pages; it slides from one capsule to the other. The capsules' glass is apart from them, behind
   (one per capsule, as large as it): the lens lies over both and under the tabs. Its size is taken at once and drawn as

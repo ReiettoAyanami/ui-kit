@@ -4,6 +4,7 @@
 // (a scale animation keeps it). A plain module (no schematic makes one).
 import { DOCUMENT, DestroyRef, afterNextRender, inject } from '@angular/core';
 
+import { LenziLiquidEverywhere } from '../liquid-glass/liquid-everywhere';
 import { LIQUID_GLASS_SETTINGS, LenziLiquidGlassSettings, LenziLiquidSurface, refracts } from '../liquid-glass/liquid-surface';
 
 /**
@@ -78,6 +79,11 @@ export const FINE_LINGER = 640;
  * time, not only while it is used (the search field, the bar's capsules): inside a glass surface it is none, its own fill
  * only (`lenzi-glass-always`; never glass on glass: lenzi, 2026-12-01, "Solo mai vetro su vetro"). A thumb's glass, seen
  * while it is used, stays glass there (Apple's controls in the content layer).
+ *
+ * Glass seen all the time is Liquid Glass only in an app made of it (`provideLenziLiquidGlass()`); elsewhere it is the
+ * kit's frosted glass (`lenzi-glass-frosted`; lenzi, 2026-12-03: "per ora possiamo tenere il glass solo come gimmick,
+ * lasciando il lavoro alla GPU", "preferendo una sfumatura classica, ma mantenendo il funzionamento degli attuali
+ * componenti che usano il glass in questa maniera"): only what moves bends.
  */
 export function glassLens(
   element: () => HTMLElement | undefined,
@@ -88,6 +94,7 @@ export function glassLens(
   const read = typeof settings === 'function' ? settings : () => settings;
   const document = inject(DOCUMENT);
   const destroyRef = inject(DestroyRef);
+  const everywhere = inject(LenziLiquidEverywhere);
   let surface: LenziLiquidSurface | null = null;
   let resize: ResizeObserver | null = null;
   let share = rest;
@@ -96,6 +103,10 @@ export function glassLens(
   afterNextRender(() => {
     const target = element();
     if (target && always) target.classList.add('lenzi-glass-always');
+    if (target && always && !everywhere.on()) {
+      target.classList.add('lenzi-glass-frosted');
+      return;
+    }
     if (!target || !refracts(document.defaultView)) return;
     // on itself, not on a layer: a thumb holds no glass, and its fill lies over its glass (glassPlace)
     surface = new LenziLiquidSurface(target, document, read, false);

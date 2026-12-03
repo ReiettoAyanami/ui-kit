@@ -2,16 +2,17 @@
    catalog, never this file: it is written again from them. */
 :root {
   /* Glass */
-  --lenzi-glass: 56%;
+  --lenzi-glass: 72%;
   --lenzi-glass-bar: 66%;
-  --lenzi-glass-blur: 24px;
-  --lenzi-glass-saturate: 160%;
+  --lenzi-panel-glass: 64%;
+  --lenzi-glass-blur: 40px;
+  --lenzi-glass-saturate: 120%;
   --lenzi-liquid-tint: 30%;
   --lenzi-liquid-tint-large: 50%;
   --lenzi-liquid-tint-over: 64%;
   --lenzi-liquid-frost-base: 1.5px;
   --lenzi-liquid-frost-over: 3px;
-  --lenzi-scrim-blur: 6px;
+  --lenzi-scrim-blur: 16px;
   --lenzi-scrim-opacity: 32%;
   --lenzi-lit-glass: 46%;
   --lenzi-lit-veil: 34%;

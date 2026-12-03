@@ -53,13 +53,25 @@ the rule says what, the variable says how much.
 
 ## Glass
 
+- **The glass is a classic blur, the Pixel's; Liquid Glass is a gimmick** (lenzi, 2026-12-03: "per ora possiamo tenere
+  il glass solo come gimmick, lasciando il lavoro alla GPU (anche se non dedicata)"; "Cerchiamo di alleggerire
+  l'interfaccia per poter permettere a tutti di fare questa cosa ... preferendo una sfumatura classica, ma mantenendo il
+  funzionamento degli attuali componenti che usano il glass in questa maniera (la barra laterale, il selettore, il
+  toggle, gli slider)"; "Guarda se riesci a riprodurre le sfocature che il pixel usa nell'interfaccia. Resta il piú
+  fedele alla foto"). Surfaces are frosted glass; **only what moves is Liquid Glass**: the lenses and thumbs of the
+  glass controls (the tab bar's and the glass list's lens, the segmented control's capsule, the switch's and the
+  slider's thumbs). Glass a control shows all the time (the tab bar's capsules, the search field) is frosted too.
+  `provideLenziLiquidGlass()` stays an app's option; the catalog no longer uses it. Corners are Material's rounded ones
+  (`--lenzi-corner-shape` round).
 - **Windows, menus and bars are see-through** (lenzi, 2026-10-01: "un po' di trasparenza nelle
-  finestre", like Android 17's app menu and notification shade): they keep `--lenzi-glass` (56%) of their
-  colour, the top bar `--lenzi-glass-bar` (66%), and blur what is under them (24 px, saturation 160%).
+  finestre", like Android 17's app menu and notification shade): they keep `--lenzi-glass` (72%) of their
+  colour, the top bar `--lenzi-glass-bar` (66%), and blur what is under them as a Pixel does (40 px, saturation 120%;
+  2026-12-03, before 56%, 24 px, 160%). **The panels of a page of tiles over a background** (`lenziGlassPage
+  [pane]="false"`) are the same glass, `--lenzi-panel-glass` (64%) of their colour, only the outermost blurred.
 - **Glass**: dialogs, page windows, the drawer, menus, selects, autocomplete, date and time pickers,
   snackbars, tooltips, the top bar. **Solid**: cards, tables and panels of a page (nothing is under
   them), and the info bars (they must stand out).
-- **The scrims blur the page** behind a dialog, a page window or the drawer (6 px).
+- **The scrims blur the page** behind a dialog, a page window or the drawer (16 px; 6 px until 2026-12-03).
 - **Liquid Glass is another material** (lenzi, 2026-11-19: "quasi come il liquid glass di IOS ... diverso dal classico
   vetro"; "il bordo voglio che rimanga nascosto fino all'ultimo"): `lenziLiquidGlass`, clear, it bends what is behind it
   near its curved edge, and has no border, only a rim of light on its very edge. Chromium only bends.
