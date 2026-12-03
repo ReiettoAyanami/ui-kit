@@ -1,0 +1,69 @@
+<lenzi-scene [scene]="scene" />
+
+<div class="scroller">
+  <main class="content" #content>
+    @for (section of sections; track section.title; let i = $index) {
+      <section>
+        <h2>{{ section.title }}</h2>
+        <p>{{ section.text }}</p>
+        <div class="chips">
+          <span class="chip primary">Primary</span>
+          <span class="chip secondary">Secondary</span>
+          <span class="chip tertiary">Tertiary</span>
+          <span class="chip error">Error</span>
+        </div>
+        <p class="mono">liquidGlassMaps({{ '{' }} width, height, radius, bezel, thickness, ior, surface {{ '}' }}) // {{ i + 1 }}</p>
+        <p>{{ section.text }}</p>
+      </section>
+    }
+    <p class="edits">The page was changed {{ edits() }} times.</p>
+  </main>
+</div>
+
+<header class="glass bar" #bar>
+  <canvas></canvas>
+  <div class="glass-content bar-content">
+    <strong>CPU Liquid Glass</strong>
+    <span class="bar-fps">{{ fps() }} fps</span>
+    <button type="button" class="change" (click)="edit()">Change the page</button>
+  </div>
+</header>
+
+<section class="glass window" #window>
+  <canvas></canvas>
+  <div class="glass-content">
+    <h3>Window</h3>
+    <p class="hint">Drag it, and the lens. Everything here is drawn by the processor.</p>
+    @if (failure(); as failure) {
+      <p>{{ failure }}</p>
+    } @else {
+      <table>
+        <thead>
+          <tr><th>Glass</th><th>px</th><th>fps</th><th>gather</th><th>filter</th><th>draw</th></tr>
+        </thead>
+        <tbody>
+          @for (cost of costs(); track cost.name) {
+            <tr>
+              <td>{{ cost.name }}</td>
+              <td>{{ cost.px }}</td>
+              <td>{{ cost.fps }}</td>
+              <td>{{ cost.gather.toFixed(1) }}</td>
+              <td>{{ cost.filter.toFixed(1) }}</td>
+              <td>{{ cost.draw.toFixed(1) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <dl>
+        <dt>Main thread, each frame</dt>
+        <dd>{{ main() }}</dd>
+        <dt>Photo of the page</dt>
+        <dd>{{ photo() }}</dd>
+        <dt>Screen density</dt>
+        <dd>{{ density() }}</dd>
+      </dl>
+    }
+  </div>
+</section>
+
+<div class="glass lens" #lens><canvas></canvas></div>

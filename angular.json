@@ -61,16 +61,15 @@
                 "glob": "**/*.{ts,html,css,scss,md,json}",
                 "input": "projects/kit",
                 "output": "kit-src",
-                "ignore": [
-                  "**/node_modules/**"
-                ]
+                "ignore": ["**/node_modules/**"]
               }
             ],
             "styles": [
               "projects/kit/src/styles/kit.scss",
               "projects/kit/src/styles/fonts.css",
               "projects/catalog/src/styles.css"
-            ]
+            ],
+            "webWorkerTsConfig": "projects/catalog/tsconfig.worker.json"
           },
           "configurations": {
             "production": {
@@ -101,9 +100,7 @@
                   "glob": "**/*.{ts,html,css,scss,md,json}",
                   "input": "projects/kit",
                   "output": "kit-src",
-                  "ignore": [
-                    "**/node_modules/**"
-                  ]
+                  "ignore": ["**/node_modules/**"]
                 },
                 {
                   "glob": "probe.html",

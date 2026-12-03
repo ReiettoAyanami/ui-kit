@@ -1,0 +1,204 @@
+/* MOCKUP (branch cpu-glass-mockup, throwaway): the glass is a canvas a worker draws; nothing here has a filter. */
+
+.scroller {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+}
+
+.content {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 96px 24px 50vh;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+}
+
+.content h2 {
+  margin: 48px 0 12px;
+  font: var(--mat-sys-headline-small);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.chip {
+  padding: 6px 14px;
+  border-radius: 16px;
+  font: var(--mat-sys-label-large);
+}
+
+.primary {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.secondary {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.tertiary {
+  background: var(--mat-sys-tertiary);
+  color: var(--mat-sys-on-tertiary);
+}
+
+.error {
+  background: var(--mat-sys-error);
+  color: var(--mat-sys-on-error);
+}
+
+.mono {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 14px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.edits {
+  margin-top: 48px;
+  font: var(--mat-sys-title-medium);
+}
+
+/* A glass: its canvas behind what it holds. */
+.glass {
+  position: fixed;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: none;
+  color: var(--mat-sys-on-surface);
+}
+
+.glass > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.glass-content {
+  position: relative;
+}
+
+.bar {
+  top: 12px;
+  left: 0;
+  right: 0;
+  width: min(960px, calc(100% - 32px));
+  height: 56px;
+  margin: 0 auto;
+  border-radius: 28px;
+}
+
+.bar-content {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 0 8px 0 24px;
+}
+
+.bar-fps {
+  margin-left: auto;
+  font-family: 'Roboto Mono', monospace;
+}
+
+.change {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+}
+
+.window {
+  top: 96px;
+  right: 24px;
+  width: min(400px, calc(100% - 32px));
+  border-radius: 36px;
+  cursor: grab;
+}
+
+.window .glass-content {
+  padding: 20px 24px;
+}
+
+.window h3 {
+  margin: 0 0 4px;
+  font: var(--mat-sys-title-large);
+}
+
+.hint {
+  margin: 0 0 12px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 12px;
+}
+
+th,
+td {
+  padding: 2px 4px;
+  text-align: right;
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+
+dt {
+  font-weight: 700;
+}
+
+dd {
+  margin: 0;
+  font-family: 'Roboto Mono', monospace;
+}
+
+.lens {
+  top: 186px;
+  left: max(16px, calc(50% - 250px));
+  width: 132px;
+  height: 80px;
+  border-radius: 40px;
+  cursor: grab;
+}
+
+.bar-content > * {
+  white-space: nowrap;
+}
+
+/* a phone: the window covers the top, the lens starts under it (never glass on glass) */
+@media (max-width: 600px) {
+  .bar-fps {
+    display: none;
+  }
+
+  .bar-content > strong {
+    margin-right: auto;
+  }
+
+  .lens {
+    top: 480px;
+  }
+}

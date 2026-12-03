@@ -61,5 +61,12 @@ export const routes: Routes = [
     data: { bare: true, pageKey: (segments: string[]) => componentKey(segments[1] ?? '') },
     loadComponent: () => import('./pages/frame-page/frame-page').then((m) => m.FramePage),
   }),
+  // MOCKUP (branch cpu-glass-mockup, throwaway): Liquid Glass drawn by the processor only, no shell
+  guarded({
+    path: 'cpu-glass',
+    title: 'CPU glass',
+    data: { bare: true },
+    loadComponent: () => import('./pages/cpu-glass-page/cpu-glass-page').then((m) => m.CpuGlassPage),
+  }),
   { path: '**', title: 'Not found', component: LenziNotFound, data: { linkLabel: 'Go to the overview', link: '/' } },
 ];
