@@ -1,4 +1,14 @@
-<nav #bar class="bar" [class.moving]="moving()" [attr.aria-label]="label()">
+<nav
+  #bar
+  class="bar"
+  [class.moving]="moving()"
+  [class.dragging]="dragged() !== null"
+  [attr.aria-label]="label()"
+  (pointerdown)="down($event)"
+  (pointermove)="drag($event)"
+  (pointerup)="up($event)"
+  (pointercancel)="up($event)"
+>
   <!-- The capsules' glass, behind them and apart from them: the current page's lens slides from one capsule to the other
        (lenzi, 2026-11-27: "qui la lente non ci va, falla spostare anche qua"), over both glasses and under the tabs. -->
   <span
@@ -26,7 +36,7 @@
     [class.shown]="pill() !== null"
     [class.placed]="placed()"
     [class.flipping]="flipping()"
-    [style.translate]="((pill()?.left ?? 0) + (pill()?.width ?? 0) / 2) + 'px ' + ((pill()?.top ?? 0) + (pill()?.height ?? 0) / 2) + 'px'"
+    [style.translate]="lensAt()"
     [style.width.px]="pill()?.width ?? 0"
     [style.height.px]="pill()?.height ?? 0"
     [style.margin-left.px]="-(pill()?.width ?? 0) / 2"

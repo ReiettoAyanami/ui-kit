@@ -191,14 +191,15 @@ the rule says what, the variable says how much.
     bent came out half a px up and left, a dark bar over a track and none under it). **But a capsule that slides over
     words keeps a flat middle**
     (`CAPSULE_SETTINGS`: the segmented control's; lenzi, 2026-11-26: "non so cosa succede con il testo": a dome magnifies
-    all that is under it, the words came out large and doubled). **The tab bar's lens is a sphere, with a little
-    aberration** (lenzi, 2026-12-05: "rendi piú evidente che la lente della barra di navigazione sia una lente. Nel senso
-    che: deve diventare sferica e voglio un po' di aberration"; `TAB_LENS_SETTINGS`): on its way it magnifies the icons
-    and names under it, their edges fringed red and blue (`chromaticAberration` 1); the bar's own glass stays without
-    fringes (2026-12-01). **On its way it is the App Store's** (lenzi, 2026-12-05, two videos of it: "Fallo come la barra del
-    play store, vedi come viene? Mica come la nostra..."): out of the bar on both sides (1.45 times its tab), stretched the
-    way it goes as it sets off, and what is under it in the accent (`inColour`: the glass shows what it bends in its CSS
-    `color`, each pixel's lightness kept). And **a thumb never goes over the
+    all that is under it, the words came out large and doubled). **The tab bar's lens is the App Store's** (lenzi, 2026-12-05, four videos of it,
+    then of the catalog's Tab lens mockup: "replace it with the one we use now"; `TAB_LENS_SETTINGS`): a capsule, its
+    middle flat, its 12 px rim of thick glass bending hard (it takes the tabs from farther in and curves them round its
+    edge), thin colour fringes on it (`chromaticAberration` 0.6), all it shows in the accent (`inColour`: what it bends
+    in its CSS `color`, each pixel's lightness kept); on its way 1.3 times its tab (`TAB_LENS_GROW`), out of the bar,
+    stretched the way it goes as it sets off; **held, it is dragged along the bar** and let go it lands on the nearest
+    page's tab, which opens; past the first tab or the last a rubber band, landing a spring ("fallo anche springare").
+    The same day it was a sphere first ("deve diventare sferica e voglio un po' di aberration"): the videos showed it is
+    not. The bar's own glass stays without fringes (2026-12-01). And **a thumb never goes over the
     words beside its control** (the slider has room at its ends for its glass).
   - **What a moving glass must never do** (lenzi, 2026-11-26, the glass list: "ha gli stessi primi problemi degli altri
     selettori, come vedi si taglia e soprattutto fa degli sfarfallii strani prima di arrivare"):

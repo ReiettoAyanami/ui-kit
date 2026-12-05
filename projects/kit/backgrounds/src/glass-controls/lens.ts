@@ -52,12 +52,27 @@ export const LENS_SETTINGS: LenziLiquidGlassSettings = {
 export const CAPSULE_SETTINGS: LenziLiquidGlassSettings = { ...LENS_SETTINGS, dome: false, reflection: 0 };
 
 /**
- * The glass of the tab bar's lens: a sphere, not a flat middle, and a little chromatic aberration, so it reads as a lens
- * (lenzi, 2026-12-05: "rendi piú evidente che la lente della barra di navigazione sia una lente. Nel senso che: deve
- * diventare sferica e voglio un po' di aberration"). A dome magnifies the icons and names under it on its way: that is
- * the lens now (before, CAPSULE_SETTINGS' flat middle, 2026-11-26). Its rim shows no reflection (no line all round).
+ * The glass of the tab bar's lens, the App Store's (lenzi, 2026-12-05, two videos of it held and dragged: "Look at it
+ * better please, make a mockup in a dedicated page", then of the mockup: "replace it with the one we use now"): a
+ * capsule, its middle flat, showing the tabs as they are; a rim 12 px wide, thick glass bending hard, that takes the tabs
+ * from farther in and curves them round its edge; thin colour fringes on it; and all it shows in the accent
+ * (`inColour`). Tried on the catalog's Tab lens page. Before, from the same day, a dome ("deve diventare sferica e
+ * voglio un po' di aberration": the videos showed it is not one). Its rim shows no reflection (no line all round).
  */
-export const TAB_LENS_SETTINGS: LenziLiquidGlassSettings = { ...LENS_SETTINGS, dome: true, reflection: 0, chromaticAberration: 1, inColour: true };
+export const TAB_LENS_SETTINGS: LenziLiquidGlassSettings = {
+  ...LENS_SETTINGS,
+  dome: false,
+  surface: 'squircle',
+  bezel: 12,
+  thickness: 44,
+  refraction: 1.6,
+  chromaticAberration: 0.6,
+  inColour: true,
+  reflection: 0,
+};
+
+/** How much larger than its tab the tab bar's lens is while it moves or is held (the App Store's: out of the bar). */
+export const TAB_LENS_GROW = 1.3;
 
 /**
  * How much of its bending a thumb shows at rest and while held (kube.io's: 0.4 and 0.9; 2026-11-26: 0.8 and 1.2, the

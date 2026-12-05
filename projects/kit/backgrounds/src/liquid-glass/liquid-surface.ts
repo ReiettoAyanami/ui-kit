@@ -268,9 +268,14 @@ export function cornerOf(style: CSSStyleDeclaration | undefined, width: number, 
   const [across = '0', down = across] = (style?.borderTopLeftRadius || '0').trim().split(/\s+/);
   const length = (value: string, of: number) => (value.endsWith('%') ? (parseFloat(value) / 100) * of : parseFloat(value)) || 0;
   const shapeName = `${style?.getPropertyValue('corner-top-left-shape') ?? ''} ${style?.getPropertyValue('corner-shape') ?? ''}`;
+  const rx = Math.max(0, length(across, width));
+  const ry = Math.max(0, length(down, height));
+  // radii larger than the box are scaled down together, by one factor, as CSS does (a 999px radius is a pill, never an
+  // ellipse: lenzi, 2026-12-05, the tab lens held: "diventa un ovale non una pillola")
+  const fit = Math.min(1, rx > 0 ? width / (2 * rx) : 1, ry > 0 ? height / (2 * ry) : 1);
   return {
-    rx: Math.min(width / 2, Math.max(0, length(across, width))),
-    ry: Math.min(height / 2, Math.max(0, length(down, height))),
+    rx: rx * fit,
+    ry: ry * fit,
     shape: /squircle|superellipse\(2\)/.test(shapeName) ? 'squircle' : 'round',
   };
 }

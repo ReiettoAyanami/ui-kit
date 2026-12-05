@@ -356,8 +356,11 @@ describe('the corners (lenzi, 2026-11-26: "Usa la formula giusta per ogni tipo a
     expect(cornerOf(style('12px 8px'), 200, 100)).toEqual({ rx: 12, ry: 8, shape: 'round' });
     expect(cornerOf(style('50%'), 56, 56)).toEqual({ rx: 28, ry: 28, shape: 'round' });
     expect(cornerOf(style('20px', 'squircle'), 200, 100).shape).toBe('squircle');
-    // never more than half the glass
-    expect(cornerOf(style('999px'), 120, 40)).toEqual({ rx: 60, ry: 20, shape: 'round' });
+    // radii too large scaled down together, as CSS does: a pill, never an ellipse (lenzi, 2026-12-05: "diventa un
+    // ovale non una pillola"); an ellipse said as one stays one
+    expect(cornerOf(style('999px'), 120, 40)).toEqual({ rx: 20, ry: 20, shape: 'round' });
+    expect(cornerOf(style('50%'), 120, 40)).toEqual({ rx: 60, ry: 20, shape: 'round' });
+    expect(cornerOf(style('100px 10px'), 120, 40)).toEqual({ rx: 60, ry: 6, shape: 'round' });
   });
 
   it('concentric: a round corner d px inside shrinks by d, a squircle by 1.84 d (the gap the same across the corner)', () => {

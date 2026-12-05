@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterRenderEffect, computed, effect, inject, input, output, signal, untracked, viewChild, viewChildren } from '@angular/core';
+import { Component, ElementRef, afterNextRender, afterRenderEffect, computed, effect, inject, input, output, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { IsActiveMatchOptions, NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Router, RouterLink, RouterLinkActive } from '@angular/router';
@@ -32,6 +32,20 @@ export const BAR_GLASS: LenziLiquidGlassSettings = { ...LIQUID_EVERYWHERE_SETTIN
 
 /** How long the capsule stays glass on its way to the next page, ms. */
 const SETTLE = 420;
+/** How far a press moves before it drags the lens, px. */
+const DRAG_START = 6;
+/** How far past the first tab or the last a dragged lens goes at most, a share of its size (the slider's). */
+export const LENS_OVERSHOOT = 0.4;
+
+/**
+ * A place between `low` and `high` as it is, past them a rubber band: it follows less and less, never more than `most`
+ * past (the kit's thumbs: RULES.md, "Every thumb is a spring").
+ */
+export function rubberBand(at: number, low: number, high: number, most: number): number {
+  const past = at < low ? at - low : at > high ? at - high : 0;
+  const base = Math.min(high, Math.max(low, at));
+  return base + Math.sign(past) * most * (1 - Math.exp(-Math.abs(past) / most));
+}
 
 /**
  * The navigation as a bar instead of a drawer (lenzi, 2026-11-25: "un nuovo tipo di barra laterale/degli strumenti che
@@ -90,6 +104,22 @@ export class LenziGlassTabBar {
   protected readonly placed = signal(false);
   /** On its way to another tab: the capsule is glass. */
   protected readonly moving = signal(false);
+  /**
+   * Held and dragged along the bar (lenzi, 2026-12-05, the App Store's: "replace it with the one we use now"): where the
+   * lens's middle is, px in the bar; null when it is not dragged. Let go, it goes to the nearest page's tab.
+   */
+  protected readonly dragged = signal<{ x: number; y: number } | null>(null);
+  /** Where the lens's middle is drawn: where it is dragged, or the current tab's middle. */
+  protected readonly lensAt = computed(() => {
+    const dragged = this.dragged();
+    if (dragged) return `${dragged.x}px ${dragged.y}px`;
+    const pill = this.pill();
+    return `${(pill?.left ?? 0) + (pill?.width ?? 0) / 2}px ${(pill?.top ?? 0) + (pill?.height ?? 0) / 2}px`;
+  });
+  /** A press on the bar, until it is let go: where it began, and whether it became a drag. */
+  private held: { id: number; x: number; y: number; drag: boolean } | null = null;
+  /** The click that ends a drag is the drag's, not a tab's. */
+  private swallow = false;
 
   private readonly tabs = viewChildren<ElementRef<HTMLElement>>('tab');
   /** The tabs whose page the router says is the current one (the capsule may have set off before it says so). */
@@ -110,6 +140,19 @@ export class LenziGlassTabBar {
   protected readonly upright = computed(() => this.orientation() === 'vertical' || (this.orientation() === 'auto' && !!this.shell?.tabsUpright()));
 
   constructor() {
+    // the click a drag ends with goes to nothing: the drag says where the lens goes
+    afterNextRender(() =>
+      this.bar().nativeElement.addEventListener(
+        'click',
+        (event) => {
+          if (!this.swallow) return;
+          this.swallow = false;
+          event.preventDefault();
+          event.stopPropagation();
+        },
+        true,
+      ),
+    );
     // the capsules' glass, Liquid Glass bending all of its bending, behind them; the current page's lens over it, its own
     // (seen all the time: inside a glass panel, as a demo's, none: never glass on glass)
     glassLens(() => this.pagesGlass().nativeElement, BAR_GLASS, 1, true);
@@ -229,6 +272,81 @@ export class LenziGlassTabBar {
     }
     this.shell?.closeNav();
     this.navigated.emit(entry);
+  }
+
+  /** A press on the bar: it may become a drag of the lens. */
+  protected down(event: PointerEvent): void {
+    if (event.button !== 0 || this.active() < 0) return;
+    const { x, y } = this.pointIn(event);
+    this.held = { id: event.pointerId, x, y, drag: false };
+  }
+
+  /** Past a few px it is a drag: the lens, glass and larger, follows it along the bar. */
+  protected drag(event: PointerEvent): void {
+    const press = this.held;
+    if (!press || press.id !== event.pointerId) return;
+    const { x, y } = this.pointIn(event);
+    if (!press.drag) {
+      if (Math.hypot(x - press.x, y - press.y) < DRAG_START) return;
+      press.drag = true;
+      try {
+        this.bar().nativeElement.setPointerCapture(event.pointerId);
+      } catch {
+        // a pointer the browser does not know: followed while it stays on the bar
+      }
+      if (this.settle) clearTimeout(this.settle);
+      this.moving.set(true);
+    }
+    const middles = this.middles();
+    const pill = this.pill();
+    if (!middles.length || !pill) return;
+    // along the bar, between its first tab and its last, past them a rubber band (every thumb is a spring: lenzi,
+    // 2026-12-05, "fallo anche springare"); across, where the tabs are
+    const along = this.upright() ? y : x;
+    const first = middles[0]!.along;
+    const last = middles[middles.length - 1]!.along;
+    const most = Math.max(1, (this.upright() ? pill.height : pill.width) * LENS_OVERSHOOT);
+    const at = rubberBand(along, Math.min(first, last), Math.max(first, last), most);
+    this.dragged.set(this.upright() ? { x: pill.left + pill.width / 2, y: at } : { x: at, y: pill.top + pill.height / 2 });
+  }
+
+  /** Let go: a drag ends on the nearest page's tab, which opens; a press that was no drag is a tab's tap. */
+  protected up(event: PointerEvent): void {
+    const press = this.held;
+    if (!press || press.id !== event.pointerId) return;
+    this.held = null;
+    if (!press.drag) return;
+    this.swallow = true;
+    // a click may not follow (the pointer left the bar): it swallows nothing then
+    setTimeout(() => (this.swallow = false));
+    const dragged = this.dragged();
+    this.dragged.set(null);
+    if (this.settle) clearTimeout(this.settle);
+    this.settle = setTimeout(() => this.moving.set(false), SETTLE);
+    if (!dragged) return;
+    const along = this.upright() ? dragged.y : dragged.x;
+    const nearest = this.middles().reduce<{ index: number; along: number } | null>(
+      (best, middle) => (!best || Math.abs(middle.along - along) < Math.abs(best.along - along) ? middle : best),
+      null,
+    );
+    if (nearest && nearest.index !== this.active()) this.tabs()[nearest.index]?.nativeElement.click();
+  }
+
+  /** The middles of the pages' tabs (links only: a drag never presses Sign out), along the bar, px. */
+  private middles(): { index: number; along: number }[] {
+    const outer = this.bar().nativeElement.getBoundingClientRect();
+    return this.tabs()
+      .map((tab, index) => ({ index, element: tab.nativeElement }))
+      .filter(({ element }) => element.tagName === 'A')
+      .map(({ index, element }) => {
+        const box = element.getBoundingClientRect();
+        return { index, along: this.upright() ? box.top - outer.top + box.height / 2 : box.left - outer.left + box.width / 2 };
+      });
+  }
+
+  private pointIn(event: PointerEvent): { x: number; y: number } {
+    const outer = this.bar().nativeElement.getBoundingClientRect();
+    return { x: event.clientX - outer.left, y: event.clientY - outer.top };
   }
 
   protected press(entry: LenziNavEntry): void {

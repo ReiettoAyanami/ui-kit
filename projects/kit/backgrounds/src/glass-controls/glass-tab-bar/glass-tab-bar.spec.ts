@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { LenziNavEntry } from '@lenzi/ui-kit';
 
 import { TAB_LENS_SETTINGS } from '../lens';
-import { BAR_GLASS, LenziGlassTabBar } from './glass-tab-bar';
+import { BAR_GLASS, LenziGlassTabBar, rubberBand } from './glass-tab-bar';
 
 @Component({ template: '' })
 class Page {}
@@ -47,13 +47,38 @@ describe('LenziGlassTabBar', () => {
     expect(tabs()[0]!.classList.contains('current')).toBe(false);
   });
 
-  it("its lens is a sphere with a little aberration; the bar's glass has none (lenzi, 2026-12-05: \"deve diventare sferica e voglio un po' di aberration\")", () => {
-    expect(TAB_LENS_SETTINGS.dome).toBe(true);
+  it("its lens is the App Store's: a capsule, its rim bending, in the accent, thin fringes; the bar's glass has none (2026-12-05)", () => {
+    expect(TAB_LENS_SETTINGS.dome).toBe(false);
     expect(TAB_LENS_SETTINGS.chromaticAberration).toBeGreaterThan(0);
     expect(TAB_LENS_SETTINGS.reflection).toBe(0);
-    // what is under it in the accent, as the App Store's (2026-12-05)
     expect(TAB_LENS_SETTINGS.inColour).toBe(true);
     expect(BAR_GLASS.chromaticAberration).toBe(0);
+  });
+
+  it('past its first tab or its last a dragged lens is a rubber band (lenzi, 2026-12-05: "fallo anche springare")', () => {
+    expect(rubberBand(50, 0, 100, 20)).toBe(50);
+    expect(rubberBand(110, 0, 100, 20)).toBeGreaterThan(100);
+    expect(rubberBand(110, 0, 100, 20)).toBeLessThan(110);
+    expect(rubberBand(10_000, 0, 100, 20)).toBeLessThanOrEqual(120);
+    expect(rubberBand(-10_000, 0, 100, 20)).toBeGreaterThanOrEqual(-20);
+  });
+
+  it('held and dragged, its lens is glass and follows; let go, it is not dragged any more', async () => {
+    const { fixture, element } = await make();
+    const bar = element.querySelector('.bar') as HTMLElement;
+    const at = (type: string, x: number) => bar.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: 10, pointerId: 3, button: 0, bubbles: true }));
+    at('pointerdown', 10);
+    at('pointermove', 12);
+    fixture.detectChanges();
+    // a few px are a tap, not a drag
+    expect(bar.classList.contains('dragging')).toBe(false);
+    at('pointermove', 40);
+    fixture.detectChanges();
+    expect(bar.classList.contains('dragging')).toBe(true);
+    expect(bar.classList.contains('moving')).toBe(true);
+    at('pointerup', 40);
+    fixture.detectChanges();
+    expect(bar.classList.contains('dragging')).toBe(false);
   });
 
   it('on its way to another page its capsule is glass', async () => {

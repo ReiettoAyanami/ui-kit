@@ -2,7 +2,17 @@ import { Component, ElementRef, computed, effect, signal, viewChild, viewChildre
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
-import { LenziGlassSlider, LenziGlassSwitch, LENS_BENDING, LENS_SETTINGS, LenziLiquidGlassSettings, glassLens } from '@lenzi/ui-kit/backgrounds';
+import {
+  LENS_BENDING,
+  LENS_OVERSHOOT,
+  LenziGlassSlider,
+  LenziGlassSwitch,
+  LenziLiquidGlassSettings,
+  TAB_LENS_GROW,
+  TAB_LENS_SETTINGS,
+  glassLens,
+  rubberBand,
+} from '@lenzi/ui-kit/backgrounds';
 
 /** A tab of the mockup's bar: the App Store's five, in the kit's icons. */
 interface MockTab {
@@ -25,14 +35,20 @@ export interface LensTuning {
   inColour: boolean;
 }
 
-export const LENS_TUNING: LensTuning = { bezel: 12, thickness: 44, refraction: 1.6, aberration: 0.6, grow: 1.3, inColour: true };
+/** Where the tuning starts: the tab bar's own lens (TAB_LENS_SETTINGS, since lenzi said "replace it with the one we use now"). */
+export const LENS_TUNING: LensTuning = {
+  bezel: TAB_LENS_SETTINGS.bezel,
+  thickness: TAB_LENS_SETTINGS.thickness,
+  refraction: TAB_LENS_SETTINGS.refraction,
+  aberration: TAB_LENS_SETTINGS.chromaticAberration,
+  grow: TAB_LENS_GROW,
+  inColour: TAB_LENS_SETTINGS.inColour ?? true,
+};
 
 /** The glass of the lens as the tuning says it: a capsule, its middle flat, its rim bending (the App Store's). */
 export function lensSettings(tuning: LensTuning): LenziLiquidGlassSettings {
   return {
-    ...LENS_SETTINGS,
-    dome: false,
-    surface: 'squircle',
+    ...TAB_LENS_SETTINGS,
     bezel: tuning.bezel,
     thickness: tuning.thickness,
     refraction: tuning.refraction,
@@ -228,10 +244,10 @@ export class TabLensPage {
     return event.clientX - this.bar().nativeElement.getBoundingClientRect().left;
   }
 
-  /** Between the first tab's middle and the last's. */
+  /** Between the first tab's middle and the last's; past them a rubber band (lenzi, 2026-12-05: "fallo anche springare"). */
   private clamp(x: number): number {
     const middles = this.boxes().middles;
     if (!middles.length) return x;
-    return Math.min(middles[middles.length - 1]!, Math.max(middles[0]!, x));
+    return rubberBand(x, middles[0]!, middles[middles.length - 1]!, Math.max(1, this.boxes().width * LENS_OVERSHOOT));
   }
 }

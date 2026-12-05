@@ -23,14 +23,13 @@
   aberrazione"; it had them, red bent half again as far and blue half as far: "l'aberrazione non funziona così"):
   `chromaticAberration` stays the kit's option, as glass disperses light, 0 here. Inside a glass panel (a demo's) its
   capsules are no glass, their tint only (never glass on glass: lenzi, 2026-12-01, "Solo mai vetro su vetro"); its lens
-  stays glass on its way. **Its lens is a lens** (lenzi, 2026-12-05: "rendi piú evidente che la lente della barra di
-  navigazione sia una lente. Nel senso che: deve diventare sferica e voglio un po' di aberration"; `TAB_LENS_SETTINGS`):
-  a sphere, which magnifies the icon and name under it on its way, and a little chromatic aberration (red and blue
-  fringes on their edges); before, a flat middle (2026-11-26). **On its way, the App Store's** (lenzi, 2026-12-05, two
-  videos of the App Store's tab bar: "Fallo come la barra del play store, vedi come viene? Mica come la nostra..."):
-  larger than the bar, out of it on both sides (1.45 times its tab; 1.12 before), stretched the way it goes as it sets
-  off and round again as it arrives, and what is under it in the accent (its glass's `inColour`: the tabs it passes
-  over show lilac, as the App Store's blue). It lands as before (`landing`). Over the dark page there is nothing to bend: it shows
+  stays glass on its way. **Its lens is the App Store's** (lenzi, 2026-12-05, videos of the App Store's tab bar, then
+  of the catalog's Tab lens mockup: "replace it with the one we use now"; `TAB_LENS_SETTINGS`): a capsule of clear glass,
+  its middle flat (the tabs as they are), its rim bending hard (it curves them round its edge), thin colour fringes, all
+  it shows in the accent (`inColour`). On its way 1.3 times its tab (`TAB_LENS_GROW`), out of the bar, stretched the
+  way it goes. **Held, it is dragged along the bar** (past a few px a press is a drag): let go, it lands on the nearest
+  page's tab and opens it; past the first tab or the last a rubber band (`rubberBand`, `LENS_OVERSHOOT`), landing a
+  spring ("fallo anche springare"). It lands as before (`landing`). Over the dark page there is nothing to bend: it shows
   where a light passes under it.
 - **A tab per page**, its icon and its name: on a phone the icon over the name and the bar as wide as the screen;
   wider, the icon beside the name and the bar as wide as its tabs, in the middle.
