@@ -337,6 +337,18 @@
             "substance-tracker": "5.12.5",
             "vtiger-reader": "5.12.8"
           }
+        },
+        {
+          "name": "Display font candidates (Fontsource)",
+          "package": "@fontsource/unbounded",
+          "url": "https://fontsource.org",
+          "role": "The square fonts proposed for the kit's display font, shown on the catalog's Fonts page: Michroma, Oxanium, Chakra Petch, Russo One, Audiowide, Tomorrow, Unbounded, Syncopate.",
+          "rules": [
+            "Catalog only, on the Fonts page, until lenzi chooses one (lenzi, 2026-12-06: \"Fammi una pagina dove li posso vedere tutti\"); the one chosen goes into the kit as --lenzi-font-display, the rest are taken out."
+          ],
+          "versions": {
+            "kit": "5.3.0"
+          }
         }
       ]
     }

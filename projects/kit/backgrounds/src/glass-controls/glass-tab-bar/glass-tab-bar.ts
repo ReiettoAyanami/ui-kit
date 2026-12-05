@@ -321,7 +321,11 @@ export class LenziGlassTabBar {
     if (this.settle) clearTimeout(this.settle);
     this.moving.set(false);
     this.pressing.set(true);
-    this.toFinger(x, y);
+    // to the middle of the tab pressed, not to the finger: a tap ends where it set off to, so letting go starts no
+    // second spring (lenzi, 2026-12-05, a recording: the lens went past its tab and came back twice, "La cosa continua
+    // a succedere"); a drag follows the finger itself
+    const nearest = this.nearest(this.upright() ? y : x);
+    if (nearest) this.toFinger(this.upright() ? x : nearest.along, this.upright() ? nearest.along : y);
   }
 
   /** Moved: the lens follows the finger at once, stretched by its speed. */
@@ -353,11 +357,7 @@ export class LenziGlassTabBar {
     this.following.set(false);
     this.pressing.set(false);
     this.pull(0);
-    const along = dragged ? (this.upright() ? dragged.y : dragged.x) : 0;
-    const nearest = this.middles().reduce<{ index: number; along: number } | null>(
-      (best, middle) => (!best || Math.abs(middle.along - along) < Math.abs(best.along - along) ? middle : best),
-      null,
-    );
+    const nearest = this.nearest(dragged ? (this.upright() ? dragged.y : dragged.x) : 0);
     if (!dragged || !nearest || event.type === 'pointercancel' || nearest.index === this.active()) {
       this.dragged.set(null);
       return;
@@ -369,6 +369,14 @@ export class LenziGlassTabBar {
     this.passing = true;
     this.tabs()[nearest.index]?.nativeElement.click();
     this.passing = false;
+  }
+
+  /** The page's tab whose middle is nearest this place along the bar. */
+  private nearest(along: number): { index: number; along: number } | null {
+    return this.middles().reduce<{ index: number; along: number } | null>(
+      (best, middle) => (!best || Math.abs(middle.along - along) < Math.abs(best.along - along) ? middle : best),
+      null,
+    );
   }
 
   /** The lens's middle at the finger: along the bar between its first tab and its last, past them a rubber band. */

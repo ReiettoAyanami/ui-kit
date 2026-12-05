@@ -1,0 +1,106 @@
+/* The fonts tried, bundled for this page only (Fontsource, their latin letters: all the page shows; the kit's own is in
+   styles/fonts.css). */
+@import '@fontsource/michroma/latin-400.css';
+@import '@fontsource/oxanium/latin-800.css';
+@import '@fontsource/chakra-petch/latin-700.css';
+@import '@fontsource/russo-one/latin-400.css';
+@import '@fontsource/audiowide/latin-400.css';
+@import '@fontsource/tomorrow/latin-800.css';
+@import '@fontsource/unbounded/latin-800.css';
+@import '@fontsource/syncopate/latin-700.css';
+
+.page {
+  box-sizing: border-box;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 32px;
+  }
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.try {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.try-name {
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+}
+
+.try-field {
+  box-sizing: border-box;
+  width: 220px;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+}
+
+.try-field:focus-visible {
+  outline: var(--lenzi-border-focus, 2px) solid var(--mat-sys-primary);
+}
+
+.fonts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+}
+
+.font {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px 24px 24px;
+  border-radius: 24px;
+}
+
+.font-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.font-name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.font-note {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.sample {
+  margin-top: 12px;
+  overflow: hidden;
+  font-size: clamp(56px, 7vw, 96px);
+  line-height: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--mat-sys-on-surface);
+}
+
+.catchphrase {
+  font-family: var(--lenzi-font-accent);
+  font-size: 26px;
+  font-style: italic;
+  color: var(--mat-sys-primary);
+}

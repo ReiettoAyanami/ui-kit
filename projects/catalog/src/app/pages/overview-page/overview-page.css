@@ -42,7 +42,8 @@
 }
 
 /* the accent font (--lenzi-font-accent): the headline only; its italic, in the primary colour, for the stressed words */
-/* The name, in the display font (lenzi, 2026-12-06: "more square one"), alone ("no catchphrase"). */
+/* The name, in the display font (lenzi, 2026-12-06: "more square one"); under it its catchphrase in the accent ("come
+   catchfrase metti \"lenzi's own webkit\""), in the primary colour. */
 .display {
   margin: 0;
   font-family: var(--lenzi-font-display);
@@ -51,6 +52,15 @@
   line-height: 0.9;
   letter-spacing: 0.02em;
   color: var(--mat-sys-on-surface);
+}
+
+.catchphrase {
+  margin: 0;
+  font-family: var(--lenzi-font-accent);
+  font-size: clamp(28px, 3.2vw, 52px);
+  font-style: italic;
+  line-height: 1.05;
+  color: var(--mat-sys-primary);
 }
 
 .explore {
