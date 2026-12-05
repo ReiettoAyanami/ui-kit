@@ -8,7 +8,7 @@ import { LenziAppShell, LenziNavEntry } from '@lenzi/ui-kit';
 import { LIQUID_EVERYWHERE_SETTINGS } from '../../liquid-glass/liquid-everywhere';
 import { LenziLiquidGlassSettings } from '../../liquid-glass/liquid-surface';
 import { LenziLandingMaterial, LenziLandingTone, resolveLanding } from '../landing';
-import { LENS_BENDING, TAB_LENS_SETTINGS, glassLens } from '../lens';
+import { LENS_BENDING, TAB_LENS_GROW, TAB_LENS_SETTINGS, glassLens } from '../lens';
 
 /** A box in the bar, px. */
 interface Box {
@@ -32,6 +32,8 @@ export const BAR_GLASS: LenziLiquidGlassSettings = { ...LIQUID_EVERYWHERE_SETTIN
 
 /** How long the capsule stays glass on its way to the next page, ms. */
 const SETTLE = 420;
+/** How much longer than its tab the lens is along the bar (a pill over a round tab; the Tab lens page's). */
+export const TAB_LENS_LENGTH = 1.2;
 /** How far a press moves before it drags the lens, px. */
 const DRAG_START = 6;
 /** How far past the first tab or the last a dragged lens goes at most, a share of its size (the slider's). */
@@ -117,7 +119,24 @@ export class LenziGlassTabBar {
     return `${(pill?.left ?? 0) + (pill?.width ?? 0) / 2}px ${(pill?.top ?? 0) + (pill?.height ?? 0) / 2}px`;
   });
   /** A press on the bar, until it is let go: where it began, and whether it became a drag. */
-  private held: { id: number; x: number; y: number; drag: boolean } | null = null;
+  private held: { id: number; x: number; y: number; drag: boolean; time: number } | null = null;
+  /** Held by a finger: glass, larger, under it. */
+  protected readonly pressing = signal(false);
+  /** Following the finger: its place at once, no easing. */
+  protected readonly following = signal(false);
+  /** How far it is pulled out the way it goes, from how fast it moves (0 still). */
+  protected readonly stretch = signal(0);
+  /** Its scale while it follows the finger: larger (TAB_LENS_GROW), pulled out along the bar. */
+  protected readonly lensScale = computed(() => {
+    if (!this.following()) return null;
+    const pull = this.stretch();
+    const along = (TAB_LENS_GROW * (1 + pull)).toFixed(3);
+    const across = (TAB_LENS_GROW * (1 - pull * 0.45)).toFixed(3);
+    return this.upright() ? `${across} ${along}` : `${along} ${across}`;
+  });
+  private easing = 0;
+  /** The click the bar itself sends to the tab the lens landed on. */
+  private passing = false;
   /** The click that ends a drag is the drag's, not a tab's. */
   private swallow = false;
 
@@ -145,7 +164,7 @@ export class LenziGlassTabBar {
       this.bar().nativeElement.addEventListener(
         'click',
         (event) => {
-          if (!this.swallow) return;
+          if (!this.swallow || this.passing) return;
           this.swallow = false;
           event.preventDefault();
           event.stopPropagation();
@@ -160,10 +179,10 @@ export class LenziGlassTabBar {
     // a sphere with a little aberration, so it reads as a lens (lenzi, 2026-12-05): over the icons and names on its way
     // it magnifies them
     const glass = glassLens(() => this.lens().nativeElement, TAB_LENS_SETTINGS);
-    effect(() => glass.bending(this.moving() ? LENS_BENDING.held : LENS_BENDING.rest));
+    effect(() => glass.bending(this.moving() || this.pressing() ? LENS_BENDING.held : LENS_BENDING.rest));
     // on its way it bends the tabs: each pixel from sixteen points, their icons and names bent smooth, not in steps
     // (lenzi, 2026-12-02: "quando diventa da solido a lente adesso la lente interagisce anche con il testo")
-    effect(() => glass.fine(this.moving()));
+    effect(() => glass.fine(this.moving() || this.pressing()));
     // the lens under the current tab and the glass under each capsule, measured after the tabs are drawn (their widths
     // are their words')
     afterRenderEffect(() => {
@@ -197,7 +216,15 @@ export class LenziGlassTabBar {
     if (tab) {
       const outer = bar.getBoundingClientRect();
       const inner = tab.getBoundingClientRect();
-      box = { left: inner.left - outer.left, top: inner.top - outer.top, width: tab.offsetWidth, height: tab.offsetHeight };
+      // a little longer than its tab along the bar, as the App Store's (and the Tab lens page's: TAB_LENS_LENGTH)
+      const width = this.upright() ? tab.offsetWidth : Math.round(tab.offsetWidth * TAB_LENS_LENGTH);
+      const height = this.upright() ? Math.round(tab.offsetHeight * TAB_LENS_LENGTH) : tab.offsetHeight;
+      box = {
+        left: inner.left - outer.left - (width - tab.offsetWidth) / 2,
+        top: inner.top - outer.top - (height - tab.offsetHeight) / 2,
+        width,
+        height,
+      };
     }
     const now = this.pill();
     if (box?.left === now?.left && box?.top === now?.top && box?.width === now?.width && box?.height === now?.height) return;
@@ -242,7 +269,7 @@ export class LenziGlassTabBar {
     }
     // the first page shown: the capsule is there; another one after: it goes there as glass (the page left says so
     // before the new one does, so the last tab shown is kept)
-    if (this.last >= 0 && this.last !== index) {
+    if (this.last >= 0 && this.last !== index && !this.passing) {
       if (this.settle) clearTimeout(this.settle);
       this.moving.set(true);
       this.settle = setTimeout(() => this.moving.set(false), SETTLE);
@@ -274,34 +301,75 @@ export class LenziGlassTabBar {
     this.navigated.emit(entry);
   }
 
-  /** A press on the bar: it may become a drag of the lens. */
+  /**
+   * A press on the bar, as on the catalog's Tab lens page (lenzi, 2026-12-05: "usa la stessa che usi in tab lens anche
+   * nell app"): the lens grows into glass at once and goes under the finger; moved, it follows it, pulled out the way it
+   * goes as fast as it goes. A button entry (Sign out) is pressed as a button.
+   */
   protected down(event: PointerEvent): void {
     if (event.button !== 0 || this.active() < 0) return;
+    if ((event.target as Element | null)?.closest?.('button')) return;
     const { x, y } = this.pointIn(event);
-    this.held = { id: event.pointerId, x, y, drag: false };
+    this.held = { id: event.pointerId, x, y, drag: false, time: event.timeStamp };
+    try {
+      this.bar().nativeElement.setPointerCapture(event.pointerId);
+    } catch {
+      // a pointer the browser does not know: followed while it stays on the bar
+    }
+    if (this.settle) clearTimeout(this.settle);
+    this.moving.set(false);
+    this.pressing.set(true);
+    this.toFinger(x, y);
   }
 
-  /** Past a few px it is a drag: the lens, glass and larger, follows it along the bar. */
+  /** Moved: the lens follows the finger at once, stretched by its speed. */
   protected drag(event: PointerEvent): void {
     const press = this.held;
     if (!press || press.id !== event.pointerId) return;
     const { x, y } = this.pointIn(event);
-    if (!press.drag) {
-      if (Math.hypot(x - press.x, y - press.y) < DRAG_START) return;
-      press.drag = true;
-      try {
-        this.bar().nativeElement.setPointerCapture(event.pointerId);
-      } catch {
-        // a pointer the browser does not know: followed while it stays on the bar
-      }
-      if (this.settle) clearTimeout(this.settle);
-      this.moving.set(true);
-    }
+    if (!press.drag && Math.hypot(x - press.x, y - press.y) < DRAG_START) return;
+    const along = this.upright() ? y - press.y : x - press.x;
+    const speed = Math.abs(along) / Math.max(1, event.timeStamp - press.time);
+    press.drag = true;
+    press.x = x;
+    press.y = y;
+    press.time = event.timeStamp;
+    this.following.set(true);
+    this.toFinger(x, y);
+    this.pull(Math.min(0.35, speed * 0.12));
+  }
+
+  /** Let go: the lens lands on the nearest page's tab, which opens (a tap: the tab tapped). */
+  protected up(event: PointerEvent): void {
+    const press = this.held;
+    if (!press || press.id !== event.pointerId) return;
+    this.held = null;
+    // the click the press ends with goes to nothing: where the lens lands says which page opens
+    this.swallow = true;
+    setTimeout(() => (this.swallow = false));
+    const dragged = this.dragged();
+    this.dragged.set(null);
+    this.following.set(false);
+    this.pressing.set(false);
+    this.pull(0);
+    if (!dragged || event.type === 'pointercancel') return;
+    const along = this.upright() ? dragged.y : dragged.x;
+    const nearest = this.middles().reduce<{ index: number; along: number } | null>(
+      (best, middle) => (!best || Math.abs(middle.along - along) < Math.abs(best.along - along) ? middle : best),
+      null,
+    );
+    if (!nearest || nearest.index === this.active()) return;
+    this.passing = true;
+    this.tabs()[nearest.index]?.nativeElement.click();
+    this.passing = false;
+  }
+
+  /** The lens's middle at the finger: along the bar between its first tab and its last, past them a rubber band. */
+  private toFinger(x: number, y: number): void {
     const middles = this.middles();
     const pill = this.pill();
     if (!middles.length || !pill) return;
-    // along the bar, between its first tab and its last, past them a rubber band (every thumb is a spring: lenzi,
-    // 2026-12-05, "fallo anche springare"); across, where the tabs are
+    // every thumb is a spring (lenzi, 2026-12-05: "fallo anche springare"); across, where the tabs are
     const along = this.upright() ? y : x;
     const first = middles[0]!.along;
     const last = middles[middles.length - 1]!.along;
@@ -310,26 +378,17 @@ export class LenziGlassTabBar {
     this.dragged.set(this.upright() ? { x: pill.left + pill.width / 2, y: at } : { x: at, y: pill.top + pill.height / 2 });
   }
 
-  /** Let go: a drag ends on the nearest page's tab, which opens; a press that was no drag is a tab's tap. */
-  protected up(event: PointerEvent): void {
-    const press = this.held;
-    if (!press || press.id !== event.pointerId) return;
-    this.held = null;
-    if (!press.drag) return;
-    this.swallow = true;
-    // a click may not follow (the pointer left the bar): it swallows nothing then
-    setTimeout(() => (this.swallow = false));
-    const dragged = this.dragged();
-    this.dragged.set(null);
-    if (this.settle) clearTimeout(this.settle);
-    this.settle = setTimeout(() => this.moving.set(false), SETTLE);
-    if (!dragged) return;
-    const along = this.upright() ? dragged.y : dragged.x;
-    const nearest = this.middles().reduce<{ index: number; along: number } | null>(
-      (best, middle) => (!best || Math.abs(middle.along - along) < Math.abs(best.along - along) ? middle : best),
-      null,
-    );
-    if (nearest && nearest.index !== this.active()) this.tabs()[nearest.index]?.nativeElement.click();
+  /** How far it is pulled out the way it goes, eased back to none as the finger slows. */
+  private pull(target: number): void {
+    this.stretch.set(Math.max(target, this.stretch() * 0.7));
+    cancelAnimationFrame(this.easing);
+    if (typeof requestAnimationFrame !== 'function') return;
+    const ease = () => {
+      const next = this.stretch() * 0.85;
+      this.stretch.set(next < 0.005 ? 0 : next);
+      if (next >= 0.005) this.easing = requestAnimationFrame(ease);
+    };
+    this.easing = requestAnimationFrame(ease);
   }
 
   /** The middles of the pages' tabs (links only: a drag never presses Sign out), along the bar, px. */

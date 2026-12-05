@@ -144,7 +144,8 @@
   z-index: 0;
   top: 0;
   left: 0;
-  border-radius: calc(var(--lenzi-tab-bar-height) / 2 - 4px * var(--lenzi-concentric, 1));
+  /* a pill, whatever its size (the glass reads it as CSS does: never an ellipse) */
+  border-radius: 999px;
   /* at rest milky glass, not solid (2026-11-26: the glass seen on small things) */
   background-color: color-mix(in srgb, var(--lenzi-glass-pill) 30%, transparent);
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
@@ -162,9 +163,9 @@
    still for up to 578 ms of its 420). */
 .pill.placed {
   transition:
-    translate 420ms cubic-bezier(0.3, 1.25, 0.6, 1),
+    translate 480ms cubic-bezier(0.34, 1.45, 0.5, 1),
     transform 420ms cubic-bezier(0.3, 1.25, 0.6, 1),
-    scale 220ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    scale 260ms cubic-bezier(0.3, 1.35, 0.6, 1),
     background-color 160ms ease,
     opacity 160ms ease;
 }
@@ -172,8 +173,8 @@
 /* its size changed: it is drawn as it was at once, then its scale goes to 1 (above) */
 .pill.placed.flipping {
   transition:
-    translate 420ms cubic-bezier(0.3, 1.25, 0.6, 1),
-    scale 220ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    translate 480ms cubic-bezier(0.34, 1.45, 0.5, 1),
+    scale 260ms cubic-bezier(0.3, 1.35, 0.6, 1),
     background-color 160ms ease,
     opacity 160ms ease;
 }
@@ -220,74 +221,47 @@
     opacity 160ms ease;
 }
 
-/* On its way, the App Store's (lenzi, 2026-12-05, two videos of the App Store's tab bar: "Fallo come la barra del play
-   store, vedi come viene? Mica come la nostra..."): a lens larger than the bar, out of it on both sides (1.45 times its
-   tab), stretched the way it goes as it sets off (a drop of glass pulled along), round again as it arrives; what is under
-   it in the accent (as the App Store's blue icons under its lens; its glass's `inColour`), its own lightness kept;
-   held, it is dragged along the bar (`.dragging`), its place following the finger at once. 1.3 times (TAB_LENS_GROW)
-   since the mockup (lenzi, 2026-12-05: "replace it with the one we use now"). Before, 1.12 and the tabs'
-   own colours (2026-11-26). Scale only: its filter stays the one made for its size. */
-.bar.moving .pill {
+/* On its way and held, the Tab lens page's (lenzi, 2026-12-05: "usa la stessa che usi in tab lens anche nell app"; the
+   App Store's, from videos of it: "Fallo come la barra del play store"): clear glass over the tabs, 1.3 times its size
+   (TAB_LENS_GROW), out of the bar; all it passes over in the accent (its glass's `inColour`). Pressed (`.pressing`) it
+   goes under the finger as a spring; dragged (`.dragging`) it follows it at once, pulled out the way it goes as fast as
+   it goes (its scale, set by the bar); let go it lands on the nearest tab as a spring (above), back to its size and its
+   fill. Scale only: its filter stays the one made for its size. */
+.bar.moving .pill,
+.bar.pressing .pill {
   z-index: 2;
-  background-color: color-mix(in srgb, var(--lenzi-glass-pill) 10%, transparent);
-  box-shadow:
-    0 6px 22px rgb(0 0 0 / 0.22),
-    inset 2px 5px 16px rgb(0 0 0 / 0.08),
-    inset -2px -5px 16px rgb(255 255 255 / 0.08);
+  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent);
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.25);
   scale: 1.3;
-  animation: lenzi-lens-along 420ms cubic-bezier(0.3, 0.9, 0.4, 1);
 }
 
-:host(.upright) .bar.moving .pill {
-  animation-name: lenzi-lens-down;
-}
-
-@keyframes lenzi-lens-along {
-  0% {
-    scale: 1.12;
-  }
-  35% {
-    scale: 1.7 1.18;
-  }
-  100% {
-    scale: 1.3;
-  }
-}
-
-@keyframes lenzi-lens-down {
-  0% {
-    scale: 1.12;
-  }
-  35% {
-    scale: 1.18 1.7;
-  }
-  100% {
-    scale: 1.3;
-  }
-}
-
-/* dragged: where the finger is, at once; no tab marked (all it passes over is in the accent) */
-.bar.dragging .pill.placed {
+.bar.pressing .pill.placed {
   transition:
-    translate 50ms linear,
+    translate 300ms cubic-bezier(0.3, 1.2, 0.6, 1),
     scale 220ms cubic-bezier(0.3, 1.35, 0.6, 1),
     background-color 0s,
     opacity 160ms ease;
-  animation: none;
 }
 
-.bar.dragging .tab.current {
+.bar.dragging .pill.placed {
+  transition:
+    translate 50ms linear,
+    scale 90ms linear,
+    background-color 0s,
+    opacity 160ms ease;
+}
+
+/* held, no tab marked: all it passes over is in the accent */
+.bar.pressing .tab.current {
   color: var(--mat-sys-on-surface-variant);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .pill,
-  .tab {
+  .tab,
+  .bar.pressing .pill.placed,
+  .bar.dragging .pill.placed {
     transition: none;
-  }
-
-  .bar.moving .pill {
-    animation: none;
   }
 }
 
@@ -343,6 +317,5 @@
 }
 
 :host(.upright) .pill {
-  border-radius: 50%;
   corner-shape: round;
 }

@@ -63,11 +63,13 @@ describe('LenziGlassTabBar', () => {
     expect(rubberBand(-10_000, 0, 100, 20)).toBeGreaterThanOrEqual(-20);
   });
 
-  it('held and dragged, its lens is glass and follows; let go, it is not dragged any more', async () => {
+  it('pressed, its lens is glass at once; dragged, it follows; let go, neither (as on the Tab lens page, 2026-12-05)', async () => {
     const { fixture, element } = await make();
     const bar = element.querySelector('.bar') as HTMLElement;
     const at = (type: string, x: number) => bar.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: 10, pointerId: 3, button: 0, bubbles: true }));
     at('pointerdown', 10);
+    fixture.detectChanges();
+    expect(bar.classList.contains('pressing')).toBe(true);
     at('pointermove', 12);
     fixture.detectChanges();
     // a few px are a tap, not a drag
@@ -75,10 +77,19 @@ describe('LenziGlassTabBar', () => {
     at('pointermove', 40);
     fixture.detectChanges();
     expect(bar.classList.contains('dragging')).toBe(true);
-    expect(bar.classList.contains('moving')).toBe(true);
     at('pointerup', 40);
     fixture.detectChanges();
     expect(bar.classList.contains('dragging')).toBe(false);
+    expect(bar.classList.contains('pressing')).toBe(false);
+  });
+
+  it('its links are never dragged by the browser: that cancelled the pointer and the lens stood still (2026-12-05)', async () => {
+    const { element, tabs } = await make();
+    for (const tab of tabs()) expect(tab.getAttribute('draggable')).toBe('false');
+    const start = new Event('dragstart', { bubbles: true, cancelable: true });
+    tabs()[0]!.dispatchEvent(start);
+    expect(start.defaultPrevented).toBe(true);
+    expect(element.querySelector('.bar')).not.toBeNull();
   });
 
   it('on its way to another page its capsule is glass', async () => {
