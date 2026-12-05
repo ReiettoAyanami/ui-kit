@@ -226,6 +226,8 @@ export class LenziGlassTabBar {
         height,
       };
     }
+    // the lens let go lands on a tab's middle (up): now that tab's own place says it
+    if (!this.held && !this.passing) this.dragged.set(null);
     const now = this.pill();
     if (box?.left === now?.left && box?.top === now?.top && box?.width === now?.width && box?.height === now?.height) return;
     // another size on its way: drawn as large as it was, then to its own (FLIP), its filter made once
@@ -348,17 +350,22 @@ export class LenziGlassTabBar {
     this.swallow = true;
     setTimeout(() => (this.swallow = false));
     const dragged = this.dragged();
-    this.dragged.set(null);
     this.following.set(false);
     this.pressing.set(false);
     this.pull(0);
-    if (!dragged || event.type === 'pointercancel') return;
-    const along = this.upright() ? dragged.y : dragged.x;
+    const along = dragged ? (this.upright() ? dragged.y : dragged.x) : 0;
     const nearest = this.middles().reduce<{ index: number; along: number } | null>(
       (best, middle) => (!best || Math.abs(middle.along - along) < Math.abs(best.along - along) ? middle : best),
       null,
     );
-    if (!nearest || nearest.index === this.active()) return;
+    if (!dragged || !nearest || event.type === 'pointercancel' || nearest.index === this.active()) {
+      this.dragged.set(null);
+      return;
+    }
+    // straight to the middle of the tab it lands on, at once: its own place is measured only after the page changes,
+    // and in between it set off back to the tab it left, then again (lenzi, 2026-12-05: "sometimes the animation replays
+    // at the reaching of the end"); measured, it is the same place, so nothing moves again
+    this.dragged.set(this.upright() ? { x: dragged.x, y: nearest.along } : { x: nearest.along, y: dragged.y });
     this.passing = true;
     this.tabs()[nearest.index]?.nativeElement.click();
     this.passing = false;

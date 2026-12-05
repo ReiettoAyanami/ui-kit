@@ -42,19 +42,15 @@
 }
 
 /* the accent font (--lenzi-font-accent): the headline only; its italic, in the primary colour, for the stressed words */
-.accent {
+/* The name, in the display font (lenzi, 2026-12-06: "more square one"), alone ("no catchphrase"). */
+.display {
   margin: 0;
-  font-family: var(--lenzi-font-accent);
-  font-weight: 400;
-  font-size: clamp(56px, 7.6vw, 148px);
-  line-height: 0.92;
-  letter-spacing: -0.02em;
+  font-family: var(--lenzi-font-display);
+  font-weight: 900;
+  font-size: clamp(72px, 11vw, 200px);
+  line-height: 0.9;
+  letter-spacing: 0.02em;
   color: var(--mat-sys-on-surface);
-}
-
-.accent em {
-  font-style: italic;
-  color: var(--mat-sys-primary);
 }
 
 .explore {

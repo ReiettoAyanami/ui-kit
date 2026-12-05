@@ -117,6 +117,18 @@
           }
         },
         {
+          "name": "Orbitron (Fontsource)",
+          "package": "@fontsource/orbitron",
+          "url": "https://fontsource.org/fonts/orbitron",
+          "role": "The display font (--lenzi-font-display), bundled: a name shown large, once on a screen.",
+          "rules": [
+            "A hero's title only, never words to read (lenzi, 2026-12-06: \"change font in another one, more square one\"); weights 700 and 900; through styles/fonts.css; SIL Open Font License."
+          ],
+          "versions": {
+            "kit": "5.3.0"
+          }
+        },
+        {
           "name": "Material Icons",
           "package": "material-icons",
           "url": "https://fonts.google.com/icons",
