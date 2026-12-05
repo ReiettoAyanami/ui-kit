@@ -1,14 +1,25 @@
-/* The page: as wide as the catalog's widest pages, away from the edges; the tiles are the glass (no pane). */
+/* The page: the hero across all of it (lenzi, 2026-12-05: "fagli sfruttare tutta la pagina non solo il centro"); the
+   tiles as wide as the catalog's widest pages, in the middle; the tiles are the glass (no pane). */
 .page {
   box-sizing: border-box;
-  max-width: 1120px;
+  padding: 8px 48px 48px;
+}
+
+.tiles {
+  display: block;
+  max-width: 1072px;
   margin: 0 auto;
-  padding: 8px 24px 48px;
 }
 
 @media (max-width: 599px) {
   .page {
     padding: 8px 12px 32px;
+  }
+}
+
+@media (min-width: 600px) and (max-width: 1099px) {
+  .page {
+    padding: 8px 24px 48px;
   }
 }
 
@@ -35,7 +46,7 @@
   margin: 0;
   font-family: var(--lenzi-font-accent);
   font-weight: 400;
-  font-size: clamp(56px, 7.4vw, 104px);
+  font-size: clamp(56px, 7.6vw, 148px);
   line-height: 0.92;
   letter-spacing: -0.02em;
   color: var(--mat-sys-on-surface);
@@ -80,6 +91,7 @@
 
 .hero-side {
   display: flex;
+  max-width: 640px;
   flex-direction: column;
   justify-content: flex-end;
   gap: 28px;
@@ -111,6 +123,13 @@
 
 .tiles {
   scroll-margin-top: 24px;
+}
+
+/* wide: the headline larger, the two columns as the window's halves */
+@media (min-width: 1400px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 
 .lead {

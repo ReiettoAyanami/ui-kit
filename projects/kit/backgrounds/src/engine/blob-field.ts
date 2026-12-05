@@ -43,6 +43,16 @@ export interface BlobSettings {
    * one changes among `shapes` (lenzi, 2026-11-14: "make user choose shape of blob").
    */
   ownShapes?: readonly (BlobShapeName | null | undefined)[];
+  /**
+   * Each blob's own shapes to change among, in order (two or more): it changes among those only, not `shapes`
+   * (lenzi, 2026-12-05: "forma che cambia tra triangle e una forma di cookie"); a shape of its own (`ownShapes`) wins.
+   */
+  ownShapeLists?: readonly (readonly BlobShapeName[] | null | undefined)[];
+  /**
+   * Each blob's own turning, in order: turns a minute (it keeps its direction); none: `spin`'s, a little varied
+   * (lenzi, 2026-12-05: "fallo rotare lentamente").
+   */
+  spins?: readonly (number | null | undefined)[];
   /** Each blob that never leaves its place (lenzi, 2026-11-15: "an option to make a blob unmovable"), in order. */
   fixed?: readonly (boolean | null | undefined)[];
   /**
@@ -70,6 +80,10 @@ export interface LenziBlobSpec {
   x?: number;
   y?: number;
   shape?: BlobShapeName;
+  /** Two or more shapes it changes among, slowly, round again; `shape` (one kept) wins. */
+  shapes?: BlobShapeName[];
+  /** How fast it turns, turns a minute (0: it does not turn); not said, the background's, a little varied. */
+  spin?: number;
   layer?: number;
   colour?: string;
   /** Two or more colours (each a `#rrggbb`) it shifts among, slowly, round again; given, `colour` is left aside. */
@@ -116,12 +130,17 @@ export function paletteOf(colours: readonly string[] | undefined): string[] | nu
 }
 
 /** What the blob field takes from a list of blobs. */
-export function specSettings(specs: readonly LenziBlobSpec[]): Pick<BlobSettings, 'count' | 'sizes' | 'homes' | 'ownShapes' | 'fixed' | 'hovers' | 'weights'> {
+export function specSettings(specs: readonly LenziBlobSpec[]): Pick<BlobSettings, 'count' | 'sizes' | 'homes' | 'ownShapes' | 'ownShapeLists' | 'spins' | 'fixed' | 'hovers' | 'weights'> {
   return {
     count: specs.length,
     sizes: specs.map((spec) => spec.size),
     homes: specs.map((spec) => (typeof spec.x === 'number' && typeof spec.y === 'number' ? { x: spec.x, y: spec.y } : null)),
     ownShapes: specs.map((spec) => (spec.shape && spec.shape in BLOB_SHAPES ? spec.shape : null)),
+    ownShapeLists: specs.map((spec) => {
+      const known = (spec.shapes ?? []).filter((name) => name in BLOB_SHAPES);
+      return known.length >= 2 ? known : null;
+    }),
+    spins: specs.map((spec) => (typeof spec.spin === 'number' && spec.spin >= 0 ? Math.min(30, spec.spin) : null)),
     fixed: specs.map((spec) => spec.fixed === true),
     hovers: specs.map((spec) => (typeof spec.hover === 'number' && spec.hover >= 0 ? Math.min(0.5, spec.hover) : null)),
     weights: specs.map((spec) => (typeof spec.weight === 'number' ? spec.weight : null)),
@@ -181,7 +200,7 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 export function blobsAt(settings: BlobSettings, time: number, width: number, height: number, pointer: { x: number; y: number } | null = null): BlobState[] {
   const count = Math.max(0, Math.min(MAX_BLOBS, Math.floor(settings.count)));
   const side = Math.min(width, height);
-  const shapes = settings.shapes.length ? settings.shapes : DEFAULT_BLOBS.shapes;
+  const allShapes = settings.shapes.length ? settings.shapes : DEFAULT_BLOBS.shapes;
   const blobs: BlobState[] = [];
   for (let i = 0; i < count; i++) {
     // everything a blob is comes from its number and the seed
@@ -204,15 +223,22 @@ export function blobsAt(settings: BlobSettings, time: number, width: number, hei
     let y = (homeY + loop(reach)) * height;
     const breath = 1 + 0.05 * Math.sin(time * (0.3 + 0.3 * random()) + random() * 6.283);
     // the same random numbers drawn either way: a list of sizes moves no blob
-    const varied = settings.size * (1 - settings.sizeVariety * 0.6 * random());
-    const own = settings.sizes?.length ? settings.sizes[i % settings.sizes.length]! : varied;
+    const sized = settings.size * (1 - settings.sizeVariety * 0.6 * random());
+    const own = settings.sizes?.length ? settings.sizes[i % settings.sizes.length]! : sized;
     const radius = own * side * breath;
     const direction = random() < 0.5 ? -1 : 1;
     // the heavier, the slower it turns
     const weight = Math.max(0.05, settings.weights?.[i] ?? 1);
-    const rotation = random() * 6.283 + (direction * time * ((settings.spin * Math.PI * 2) / 60) * (0.5 + random())) / weight;
+    // its own turning, as said; or the background's, varied by the seed (the same numbers drawn either way)
+    const start = random() * 6.283;
+    const varied = 0.5 + random();
+    const ownSpin = settings.spins?.[i];
+    const turns = typeof ownSpin === 'number' ? ownSpin : settings.spin * varied;
+    const rotation = start + (direction * time * ((turns * Math.PI * 2) / 60)) / weight;
 
-    // the shape it has and the one it is turning into: a new one every period, changing in its last part
+    // the shape it has and the one it is turning into: a new one every period, changing in its last part; among its
+    // own shapes, if it has them
+    const shapes = settings.ownShapeLists?.[i] ?? allShapes;
     const first = Math.floor(random() * shapes.length);
     const offset = random();
     let from = first;

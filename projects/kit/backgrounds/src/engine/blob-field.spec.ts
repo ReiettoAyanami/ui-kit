@@ -124,6 +124,32 @@ describe('a blob put somewhere, of a shape of its own (a scene)', () => {
     expect(kept[1]).toEqual(plain[1]);
     expect(kept[2]).toEqual(plain[2]);
   });
+
+  it('changes among its own shapes only (2026-12-05: "tra triangle e una forma di cookie"); the others as before', () => {
+    const plain = blobsAt(still, 7, 1000, 800);
+    const own = { ...still, ownShapeLists: [['triangle', 'cookie9'] as const, null] };
+    const seen = new Set<unknown>();
+    for (let time = 0; time < 120; time += 1.5) {
+      const blob = blobsAt(own, time, 1000, 800)[0]!;
+      seen.add(blob.from);
+      seen.add(blob.to);
+    }
+    expect(seen).toEqual(new Set([BLOB_SHAPES.triangle, BLOB_SHAPES.cookie9]));
+    const at7 = blobsAt(own, 7, 1000, 800);
+    expect(at7[1]).toEqual(plain[1]);
+    expect(at7[2]).toEqual(plain[2]);
+    expect([at7[0]!.x, at7[0]!.y, at7[0]!.rotation]).toEqual([plain[0]!.x, plain[0]!.y, plain[0]!.rotation]);
+  });
+
+  it('turns as fast as its own spin says, and not at all with 0 (2026-12-05: "fallo rotare lentamente")', () => {
+    const turning = (spin: number) => {
+      const settings = { ...still, spins: [spin] };
+      return blobsAt(settings, 60, 1000, 800)[0]!.rotation - blobsAt(settings, 0, 1000, 800)[0]!.rotation;
+    };
+    expect(turning(0)).toBe(0);
+    expect(Math.abs(turning(0.5))).toBeCloseTo(Math.PI, 6);
+    expect(blobsAt({ ...still, spins: [null, 2] }, 7, 1000, 800)[0]).toEqual(blobsAt(still, 7, 1000, 800)[0]);
+  });
 });
 describe('blobs that bounce off each other', () => {
   it('one of them an obstacle, on one level, of two materials; one material melts, the flocks have their own rules', () => {

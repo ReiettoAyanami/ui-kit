@@ -92,29 +92,35 @@ export const OVERVIEW_PHONE_SCENE: LenziScene = {
  * 10%, hovering a little; a small lamp beside them that floats farther, into the large lamp and out of it again (lamps
  * melt into lamps on their level). The large one in the theme's deep violet (primary-container), so the headline over its
  * foot reads; the small one in the primary, its colour blending into the large one's where they join. No fleets, nothing
- * thrown.
+ * thrown. Then (lenzi, 2026-12-05: "Fai che quello viola un po' piu grande forma che cambia tra triangle e una forma di
+ * cookie, quello di vetro di liquidglass e fallo rotare lentamente e fallo cambiare. Quello rosa, piú violaceo"): the
+ * large one larger, changing between a triangle and a cookie; the glass liquid, turning slowly (half a turn a minute)
+ * and changing among the kit's shapes; the small one a deeper violet. The large one a little under the navigation rail
+ * ("il blob viola lo voglio che va sotto la barra di navigazione un poco").
  */
 export const OVERVIEW_HERO_SCENE: LenziScene = {
   name: 'Overview hero',
   blobs: [
-    { material: 'lamp', size: 0.3, x: 0.25, y: 0.46, shape: 'circle', fixed: true, colour: '#5f00c0' },
-    { material: 'glass', size: 0.16, x: 0.4, y: 0.36, shape: 'circle', layer: 1, tint: 0.1, hover: 0.02 },
-    { material: 'lamp', size: 0.065, x: 0.46, y: 0.28, shape: 'circle', hover: 0.1, weight: 0.6, colour: '#d5baff' },
+    { material: 'lamp', size: 0.34, x: 0.19, y: 0.46, shapes: ['triangle', 'cookie9'], fixed: true, colour: '#5f00c0' },
+    { material: 'glass', size: 0.17, x: 0.36, y: 0.34, layer: 1, tint: 0.1, hover: 0.02, spin: 0.5 },
+    { material: 'lamp', size: 0.065, x: 0.42, y: 0.26, shape: 'circle', hover: 0.1, weight: 0.6, colour: '#9d6bff' },
   ],
   fleets: [],
   throwable: false,
+  glass: 'liquid',
 };
 
 /** The hero on a phone: the same three, the large one at the top, across most of the width. */
 export const OVERVIEW_HERO_PHONE_SCENE: LenziScene = {
   name: 'Overview hero on a phone',
   blobs: [
-    { material: 'lamp', size: 0.34, x: 0.45, y: 0.26, shape: 'circle', fixed: true, colour: '#5f00c0' },
-    { material: 'glass', size: 0.18, x: 0.62, y: 0.2, shape: 'circle', layer: 1, tint: 0.1, hover: 0.02 },
-    { material: 'lamp', size: 0.08, x: 0.78, y: 0.36, shape: 'circle', hover: 0.1, weight: 0.6, colour: '#d5baff' },
+    { material: 'lamp', size: 0.38, x: 0.45, y: 0.26, shapes: ['triangle', 'cookie9'], fixed: true, colour: '#5f00c0' },
+    { material: 'glass', size: 0.19, x: 0.62, y: 0.2, layer: 1, tint: 0.1, hover: 0.02, spin: 0.5 },
+    { material: 'lamp', size: 0.08, x: 0.8, y: 0.38, shape: 'circle', hover: 0.1, weight: 0.6, colour: '#9d6bff' },
   ],
   fleets: [],
   throwable: false,
+  glass: 'liquid',
 };
 
 /** Every scene of the catalog, as the Scenes page and the playground list them. */

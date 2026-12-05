@@ -39,6 +39,10 @@ contenente boidi, blob, boidi-blob").
   over it (lenzi, 2026-11-15: "under solid blobs you can see the boids still"). Glass that shines covers nothing, and
   its light has the glass's own shape: it melts into glass, never into a lamp of its level ("solid and glass
   interacting").
+- **A blob of its own shapes, turning at its own pace** (lenzi, 2026-12-05, the overview's hero: "forma che cambia tra
+  triangle e una forma di cookie", "fallo rotare lentamente e fallo cambiare"): `shapes`, two or more it changes among
+  (only those; `shape`, one kept, wins); `spin`, how fast it turns, turns a minute (0: it does not turn; not said, the
+  background's, a little different for each blob). A heavy blob turns slower still (`weight`).
 - **A blob that hovers where it is** (`hover`, a share of the space: how far it floats from its place; 0.03 floats,
   `fixed` stays put; lenzi, 2026-11-26: "I blob devono stare dietro, ma almeno hoverare non completamente statici").
 - **A blob that stays put** (`fixed`: it does not wander, it cannot be thrown) and **its weight** (`weight`, 0.25 to
@@ -125,7 +129,7 @@ contenente boidi, blob, boidi-blob").
 `LenziScene`: `{ name?, blobs: LenziBlobSpec[], fleets: { kind: 'boid' | 'blob-boid', material?, emitting?, colour?,
 colours?, tint?, shapes?, count, colonies?, size?, sizeVariety?, maxSpeed?, minSpeed?, separation?, alignment?, cohesion?,
 wander?, follow?, x?, y?, layer? }[], follow?, throwable?, space?, glass?, liquid? }`; `LenziBlobSpec`: `{ material, size, emitting?, colour?, colours?,
-tint?, transparency?, blur?, shape?, x?, y?, layer?, fixed?, hover?, weight?, obstacle? }`; a glass fleet takes `tint?`, `transparency?`,
+tint?, transparency?, blur?, shape?, shapes?, spin?, x?, y?, layer?, fixed?, hover?, weight?, obstacle? }`; a glass fleet takes `tint?`, `transparency?`,
 `blur?` too.
 
 ## Example

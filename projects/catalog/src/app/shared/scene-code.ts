@@ -69,6 +69,13 @@ function placeOf(raw: Record<string, unknown>): { x?: number; y?: number; layer?
   return place;
 }
 
+/** A blob's own shapes to change among, as far as the link says two or more known ones. */
+function shapesOf(raw: unknown): { shapes?: BlobShapeName[] } {
+  if (!Array.isArray(raw)) return {};
+  const known = raw.filter((name): name is BlobShapeName => BLOB_SHAPE_NAMES.includes(name as BlobShapeName)).slice(0, BLOB_SHAPE_NAMES.length);
+  return known.length >= 2 ? { shapes: known } : {};
+}
+
 /** A scene from anything (a link's JSON): what is a scene in it, within bounds; null when there is none. */
 export function cleanScene(raw: unknown): LenziScene | null {
   const scene = record(raw);
@@ -82,6 +89,8 @@ export function cleanScene(raw: unknown): LenziScene | null {
       size: clamp(blob['size'] as number, [0.02, 0.5]),
       ...placeOf(blob),
       ...(BLOB_SHAPE_NAMES.includes(blob['shape'] as BlobShapeName) ? { shape: blob['shape'] as BlobShapeName } : {}),
+      ...shapesOf(blob['shapes']),
+      ...(isNumber(blob['spin']) ? { spin: clamp(blob['spin'], [0, 30]) } : {}),
       ...lookOf(blob, blob['material']),
       ...(blob['fixed'] === true ? { fixed: true } : {}),
       ...(isNumber(blob['hover']) ? { hover: clamp(blob['hover'], [0, 0.5]) } : {}),
