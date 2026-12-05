@@ -8,6 +8,16 @@
 @import '@fontsource/tomorrow/latin-800.css';
 @import '@fontsource/unbounded/latin-800.css';
 @import '@fontsource/syncopate/latin-700.css';
+@import '@fontsource/krona-one/latin-400.css';
+@import '@fontsource/rubik-mono-one/latin-400.css';
+@import '@fontsource/lexend-zetta/latin-800.css';
+@import '@fontsource/archivo-black/latin-400.css';
+@import '@fontsource/syne/latin-800.css';
+@import '@fontsource/dela-gothic-one/latin-400.css';
+@import '@fontsource/righteous/latin-400.css';
+@import '@fontsource/sora/latin-800.css';
+@import '@fontsource/outfit/latin-900.css';
+@import '@fontsource/bricolage-grotesque/latin-800.css';
 
 .page {
   box-sizing: border-box;
@@ -55,6 +65,12 @@
 
 .try-field:focus-visible {
   outline: var(--lenzi-border-focus, 2px) solid var(--mat-sys-primary);
+}
+
+.group {
+  margin: 32px 0 12px;
+  font: var(--mat-sys-title-large);
+  font-weight: 700;
 }
 
 .fonts {

@@ -3,8 +3,9 @@
 <main class="page">
   <header class="head-of-page">
     <p class="lead">
-      The square fonts proposed for the overview's title, each as the hero shows it: the name large, the catchphrase under
-      it in the accent. Say the one you like and it goes into the kit as the display font.
+      The square fonts proposed for the overview's title, each as the hero shows it: the name large,
+      the catchphrase under it in the accent. Say the one you like and it goes into the kit as the
+      display font.
     </p>
     <label class="try">
       <span class="try-name">The word</span>
@@ -12,16 +13,24 @@
     </label>
   </header>
 
-  <div class="fonts">
-    @for (font of fonts; track font.name; let i = $index) {
-      <section class="font lenzi-surface" [attr.aria-label]="font.name">
-        <div class="font-head">
-          <span class="font-name">{{ i + 1 }} · {{ font.name }}</span>
-          <span class="font-note">{{ font.note }}</span>
-        </div>
-        <span class="sample" [style.font-family]="font.family" [style.font-weight]="font.weight">{{ word() }}</span>
-        <span class="catchphrase">lenzi's own webkit</span>
-      </section>
-    }
-  </div>
+  @for (group of groups; track group.o) {
+    <h2 class="group">{{ group.title }}</h2>
+    <div class="fonts">
+      @for (font of group.fonts; track font.name) {
+        <section class="font lenzi-surface" [attr.aria-label]="font.name">
+          <div class="font-head">
+            <span class="font-name">{{ fonts.indexOf(font) + 1 }} · {{ font.name }}</span>
+            <span class="font-note">{{ font.note }}</span>
+          </div>
+          <span
+            class="sample"
+            [style.font-family]="font.family"
+            [style.font-weight]="font.weight"
+            >{{ word() }}</span
+          >
+          <span class="catchphrase">lenzi's own webkit</span>
+        </section>
+      }
+    </div>
+  }
 </main>
