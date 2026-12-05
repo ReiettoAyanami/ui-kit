@@ -57,7 +57,7 @@ export const CAPSULE_SETTINGS: LenziLiquidGlassSettings = { ...LENS_SETTINGS, do
  * diventare sferica e voglio un po' di aberration"). A dome magnifies the icons and names under it on its way: that is
  * the lens now (before, CAPSULE_SETTINGS' flat middle, 2026-11-26). Its rim shows no reflection (no line all round).
  */
-export const TAB_LENS_SETTINGS: LenziLiquidGlassSettings = { ...LENS_SETTINGS, dome: true, reflection: 0, chromaticAberration: 1 };
+export const TAB_LENS_SETTINGS: LenziLiquidGlassSettings = { ...LENS_SETTINGS, dome: true, reflection: 0, chromaticAberration: 1, inColour: true };
 
 /**
  * How much of its bending a thumb shows at rest and while held (kube.io's: 0.4 and 0.9; 2026-11-26: 0.8 and 1.2, the

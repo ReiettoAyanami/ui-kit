@@ -26,6 +26,8 @@ import {
   lineOf,
   lineWidth,
   tapMatrix,
+  inColourMatrix,
+  rgbOf,
 } from './liquid-surface';
 
 const OPTICS = { bezel: 14, thickness: 28, ior: 1.5, surface: 'squircle' as const };
@@ -367,5 +369,28 @@ describe('the corners (lenzi, 2026-11-26: "Usa la formula giusta per ogni tipo a
     const r = R - concentric('squircle') * d;
     const at45 = (radius: number, inset: number) => inset + radius * (1 - 2 ** -0.25);
     expect(Math.SQRT2 * (at45(r, d) - at45(R, 0))).toBeCloseTo(d, 5);
+  });
+});
+
+describe('glass that shows what is under it in a colour (lenzi, 2026-12-05: "Fallo come la barra del play store")', () => {
+  const apply = (matrix: string, pixel: [number, number, number]) => {
+    const m = matrix.split(' ').map(Number);
+    return [0, 1, 2].map((row) => Math.min(1, m[row * 5]! * pixel[0] + m[row * 5 + 1]! * pixel[1] + m[row * 5 + 2]! * pixel[2]));
+  };
+
+  it('reads a computed colour as sRGB, nothing else', () => {
+    expect(rgbOf('rgb(255, 0, 51)')).toEqual([1, 0, 0.2]);
+    expect(rgbOf('rgba(0, 255, 0, 0.5)')).toEqual([0, 1, 0]);
+    expect(rgbOf('oklch(0.7 0.1 300)')).toBeNull();
+  });
+
+  it('keeps black black and white white; a pixel as light as the colour is the colour', () => {
+    const lilac: [number, number, number] = [213 / 255, 186 / 255, 255 / 255];
+    const matrix = inColourMatrix(lilac);
+    expect(apply(matrix, [0, 0, 0])).toEqual([0, 0, 0]);
+    for (const channel of apply(matrix, [1, 1, 1])) expect(channel).toBeGreaterThan(0.9);
+    const luma = 0.2126 * lilac[0] + 0.7152 * lilac[1] + 0.0722 * lilac[2];
+    apply(matrix, [luma, luma, luma]).forEach((channel, i) => expect(channel).toBeCloseTo(lilac[i]!, 3));
+    expect(matrix.split(' ').slice(15)).toEqual(['0', '0', '0', '1', '0']);
   });
 });

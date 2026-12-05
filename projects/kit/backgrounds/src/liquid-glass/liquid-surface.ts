@@ -131,6 +131,12 @@ export interface LenziLiquidGlassSettings {
   glassViewBox: string;
   /** Its dynamic highlights (the light on its edge, its rim's reflection); unset: the app's (`lenziGlassHighlights`). */
   highlights?: boolean;
+  /**
+   * What it shows in its own CSS `color`, each pixel's lightness kept (white stays white, black black, a grey icon takes
+   * the colour): the tab bar's lens, whose tabs under it show in the accent as the App Store's (lenzi, 2026-12-05: "Fallo
+   * come la barra del play store, vedi come viene?"). Unset: what is behind in its own colours.
+   */
+  inColour?: boolean;
 }
 
 export const LIQUID_GLASS_SETTINGS: LenziLiquidGlassSettings = {
@@ -477,6 +483,23 @@ export function screenDensity(document: Document): number {
   return Math.max(1, document.defaultView?.devicePixelRatio || 1);
 }
 
+/** A computed CSS colour (`rgb(…)`/`rgba(…)`) as sRGB 0 to 1; null for anything else. */
+export function rgbOf(css: string): [number, number, number] | null {
+  const match = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(css.trim());
+  return match ? [+match[1]! / 255, +match[2]! / 255, +match[3]! / 255] : null;
+}
+
+/**
+ * A colour matrix that shows each pixel in `colour` (sRGB 0 to 1) at the pixel's own lightness (Rec. 709 luma): the
+ * colour where a pixel is as light as it, lighter or darker with it (clamped at white).
+ */
+export function inColourMatrix(colour: readonly [number, number, number]): string {
+  const luma = (r: number, g: number, b: number) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const own = Math.max(0.05, luma(...colour));
+  const row = (c: number) => [0.2126, 0.7152, 0.0722].map((w) => +((c / own) * w).toFixed(4)).join(' ') + ' 0 0';
+  return `${row(colour[0])} ${row(colour[1])} ${row(colour[2])} 0 0 0 1 0`;
+}
+
 /** Whether this browser draws an SVG filter as a backdrop-filter (only Chromium does). */
 export function refracts(view: Window | null): boolean {
   const brands = (view?.navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } } | undefined)?.userAgentData?.brands;
@@ -770,7 +793,9 @@ export class LenziLiquidSurface {
     // the line on its edge, as the kit's variables say it here (tokens.json, "Highlights")
     const line = lineOf(style);
     this.line = lineKey(line);
-    const key = `${density}|${this.place}|${width}x${height}|${cornerKey(corner)}|${s.bezel}|${s.thickness}|${s.ior}|${s.surface}|${s.refraction}|${s.blur}|${s.saturation}|${s.specularOpacity}|${s.specularSaturation}|${reach}|${s.lightBase}|${s.lightAround ?? 0}|${s.chromaticAberration}|${s.brightness}|${s.distortion}|${s.dome}|${s.fine ?? false}|${s.reflection ?? 0}|${s.reachMiddle ?? false}|${s.glassViewBox}|${path ?? ''}|${frost}|${tint}|${this.line}|${s.highlights ?? glassHighlights}`;
+    // what it shows in its own colour (`inColour`): the colour as sRGB, with its lightness
+    const own = s.inColour ? rgbOf(style?.color ?? '') : null;
+    const key = `${own?.join(',') ?? ''}|${density}|${this.place}|${width}x${height}|${cornerKey(corner)}|${s.bezel}|${s.thickness}|${s.ior}|${s.surface}|${s.refraction}|${s.blur}|${s.saturation}|${s.specularOpacity}|${s.specularSaturation}|${reach}|${s.lightBase}|${s.lightAround ?? 0}|${s.chromaticAberration}|${s.brightness}|${s.distortion}|${s.dome}|${s.fine ?? false}|${s.reflection ?? 0}|${s.reachMiddle ?? false}|${s.glassViewBox}|${path ?? ''}|${frost}|${tint}|${this.line}|${s.highlights ?? glassHighlights}`;
     if (key === this.size) return;
     this.size = key;
     // A bezel wider than half the glass would bend the whole of it: never more than a third of its smaller side.
@@ -914,7 +939,7 @@ export class LenziLiquidSurface {
   ${domeBend(bending, density, taps)}
   ${fringesOf(taps)}
   ${body}
-  ${bright}${highlights ? lightChain : ''}
+  ${bright}${own ? `<feColorMatrix in="refracted" type="matrix" values="${inColourMatrix(own)}" result="refracted"/>` : ''}${highlights ? lightChain : ''}
 </filter>`;
     // at rest one point a pixel, half a px past where it bends to (FLAT_TAPS: the pixel nearest it), a dome two; fine,
     // sixteen: always, or while it is seen whole (its twin, `fine()`)

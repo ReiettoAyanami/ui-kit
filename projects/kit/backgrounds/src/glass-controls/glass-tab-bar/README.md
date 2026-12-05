@@ -26,7 +26,11 @@
   stays glass on its way. **Its lens is a lens** (lenzi, 2026-12-05: "rendi piú evidente che la lente della barra di
   navigazione sia una lente. Nel senso che: deve diventare sferica e voglio un po' di aberration"; `TAB_LENS_SETTINGS`):
   a sphere, which magnifies the icon and name under it on its way, and a little chromatic aberration (red and blue
-  fringes on their edges); before, a flat middle (2026-11-26). Over the dark page there is nothing to bend: it shows
+  fringes on their edges); before, a flat middle (2026-11-26). **On its way, the App Store's** (lenzi, 2026-12-05, two
+  videos of the App Store's tab bar: "Fallo come la barra del play store, vedi come viene? Mica come la nostra..."):
+  larger than the bar, out of it on both sides (1.45 times its tab; 1.12 before), stretched the way it goes as it sets
+  off and round again as it arrives, and what is under it in the accent (its glass's `inColour`: the tabs it passes
+  over show lilac, as the App Store's blue). It lands as before (`landing`). Over the dark page there is nothing to bend: it shows
   where a light passes under it.
 - **A tab per page**, its icon and its name: on a phone the icon over the name and the bar as wide as the screen;
   wider, the icon beside the name and the bar as wide as its tabs, in the middle.

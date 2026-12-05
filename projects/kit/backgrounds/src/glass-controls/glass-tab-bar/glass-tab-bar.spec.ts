@@ -51,6 +51,8 @@ describe('LenziGlassTabBar', () => {
     expect(TAB_LENS_SETTINGS.dome).toBe(true);
     expect(TAB_LENS_SETTINGS.chromaticAberration).toBeGreaterThan(0);
     expect(TAB_LENS_SETTINGS.reflection).toBe(0);
+    // what is under it in the accent, as the App Store's (2026-12-05)
+    expect(TAB_LENS_SETTINGS.inColour).toBe(true);
     expect(BAR_GLASS.chromaticAberration).toBe(0);
   });
 

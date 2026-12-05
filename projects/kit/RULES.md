@@ -195,7 +195,10 @@ the rule says what, the variable says how much.
     aberration** (lenzi, 2026-12-05: "rendi piú evidente che la lente della barra di navigazione sia una lente. Nel senso
     che: deve diventare sferica e voglio un po' di aberration"; `TAB_LENS_SETTINGS`): on its way it magnifies the icons
     and names under it, their edges fringed red and blue (`chromaticAberration` 1); the bar's own glass stays without
-    fringes (2026-12-01). And **a thumb never goes over the
+    fringes (2026-12-01). **On its way it is the App Store's** (lenzi, 2026-12-05, two videos of it: "Fallo come la barra del
+    play store, vedi come viene? Mica come la nostra..."): out of the bar on both sides (1.45 times its tab), stretched the
+    way it goes as it sets off, and what is under it in the accent (`inColour`: the glass shows what it bends in its CSS
+    `color`, each pixel's lightness kept). And **a thumb never goes over the
     words beside its control** (the slider has room at its ends for its glass).
   - **What a moving glass must never do** (lenzi, 2026-11-26, the glass list: "ha gli stessi primi problemi degli altri
     selettori, come vedi si taglia e soprattutto fa degli sfarfallii strani prima di arrivare"):
