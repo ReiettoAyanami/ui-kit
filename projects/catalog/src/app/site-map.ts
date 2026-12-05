@@ -41,8 +41,6 @@ export const SITE = [
   // a mockup of the tab bar's lens after the App Store's (lenzi, 2026-12-05: "Look at it better please, make a mockup in
   // a dedicated page")
   { path: 'tab-lens', title: 'Tab lens' },
-  // the display fonts proposed for the overview's title (lenzi, 2026-12-06: "Fammi una pagina dove li posso vedere tutti")
-  { path: 'fonts', title: 'Fonts' },
   { path: 'libraries', title: 'Libraries', resources: ['kit-src/libraries.json'] },
   { path: 'history', title: 'History', resources: ['api/history'] },
   { path: 'admin', title: 'Admin', always: true },

@@ -117,12 +117,12 @@
           }
         },
         {
-          "name": "Orbitron (Fontsource)",
-          "package": "@fontsource/orbitron",
-          "url": "https://fontsource.org/fonts/orbitron",
+          "name": "Bricolage Grotesque (Fontsource)",
+          "package": "@fontsource/bricolage-grotesque",
+          "url": "https://fontsource.org/fonts/bricolage-grotesque",
           "role": "The display font (--lenzi-font-display), bundled: a name shown large, once on a screen.",
           "rules": [
-            "A hero's title only, never words to read (lenzi, 2026-12-06: \"change font in another one, more square one\"); weights 700 and 900; through styles/fonts.css; SIL Open Font License."
+            "A hero's title only, never words to read (lenzi, 2026-12-06, chosen from the Fonts page's proposals: \"19\"); weights 700 and 800; through styles/fonts.css; SIL Open Font License."
           ],
           "versions": {
             "kit": "5.3.0"
@@ -336,18 +336,6 @@
             "kit": "5.12.8",
             "substance-tracker": "5.12.5",
             "vtiger-reader": "5.12.8"
-          }
-        },
-        {
-          "name": "Display font candidates (Fontsource)",
-          "package": "@fontsource/unbounded",
-          "url": "https://fontsource.org",
-          "role": "The square fonts proposed for the kit's display font, shown on the catalog's Fonts page: Michroma, Oxanium, Chakra Petch, Russo One, Audiowide, Tomorrow, Unbounded, Syncopate; with a round o (lenzi, 2026-12-06: \"pullappane altri con la o non quadrata\"): Krona One, Rubik Mono One, Lexend Zetta, Archivo Black, Syne, Dela Gothic One, Righteous, Sora, Outfit, Bricolage Grotesque.",
-          "rules": [
-            "Catalog only, on the Fonts page, until lenzi chooses one (lenzi, 2026-12-06: \"Fammi una pagina dove li posso vedere tutti\"); the one chosen goes into the kit as --lenzi-font-display, the rest are taken out."
-          ],
-          "versions": {
-            "kit": "5.3.0"
           }
         }
       ]

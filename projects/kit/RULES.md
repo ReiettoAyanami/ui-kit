@@ -44,9 +44,9 @@ the rule says what, the variable says how much.
   bundled (`styles/fonts.css`). A hero's headline, a pull quote, a big number on its own: regular, its italic for the
   stressed words (in the primary colour). **Never for everything**: not for controls, labels, figures' names or
   values, lists, tables, body text. One accent per screen, two at most.
-- **A display font for the one name a page shows large: Orbitron** (lenzi, 2026-12-06, the overview's hero: "Just lowk
-  is okay enough, change font in another one, more square one, maybe put a catchfrase in another font"),
-  `--lenzi-font-display`, bundled (`styles/fonts.css`), 700 or 900: a hero's title, a word or two, once on a screen.
+- **A display font for the one name a page shows large: Bricolage Grotesque** (lenzi, 2026-12-06, the overview's hero:
+  "Just lowk is okay enough, change font in another one", then from the Fonts page's proposals: "19"),
+  `--lenzi-font-display`, bundled (`styles/fonts.css`), 700 or 800: a hero's title, a word or two, once on a screen.
   Never words to read.
 
 ## Figures

@@ -42,20 +42,23 @@
 }
 
 /* the accent font (--lenzi-font-accent): the headline only; its italic, in the primary colour, for the stressed words */
-/* The name, in the display font (lenzi, 2026-12-06: "more square one"); under it its catchphrase in the accent ("come
-   catchfrase metti \"lenzi's own webkit\""), in the primary colour. */
+/* The name, in the display font (lenzi, 2026-12-06, from the proposals: "19", Bricolage Grotesque); under it its
+   catchphrase in the accent ("come catchfrase metti \"lenzi's own webkit\""), in the primary colour, a little over the
+   name ("sovrapponi leggermente le scritte"). */
 .display {
   margin: 0;
   font-family: var(--lenzi-font-display);
-  font-weight: 900;
+  font-weight: 800;
   font-size: clamp(72px, 11vw, 200px);
   line-height: 0.9;
-  letter-spacing: 0.02em;
+  letter-spacing: -0.03em;
   color: var(--mat-sys-on-surface);
 }
 
 .catchphrase {
-  margin: 0;
+  position: relative;
+  /* past the column's gap (28px), into the name's foot */
+  margin: calc(-28px - 0.42em) 0 0 0.9em;
   font-family: var(--lenzi-font-accent);
   font-size: clamp(28px, 3.2vw, 52px);
   font-style: italic;
