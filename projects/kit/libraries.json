@@ -105,6 +105,18 @@
           }
         },
         {
+          "name": "Instrument Serif (Fontsource)",
+          "package": "@fontsource/instrument-serif",
+          "url": "https://fontsource.org/fonts/instrument-serif",
+          "role": "The accent font (--lenzi-font-accent), bundled: a hero's headline, a few words set apart.",
+          "rules": [
+            "Accents only, never the interface (lenzi, 2026-12-05: \"usa il font del titolo come 'Accent' più che per tutto\"); weight 400 and italic; through styles/fonts.css; SIL Open Font License."
+          ],
+          "versions": {
+            "kit": "5.3.0"
+          }
+        },
+        {
           "name": "Material Icons",
           "package": "material-icons",
           "url": "https://fonts.google.com/icons",

@@ -38,6 +38,8 @@ export const EVERY_COMPONENT = 'components/*';
 const SCENE_PAGES: ReadonlySet<string> = new Set(['scenes/maker', 'scene']);
 
 const OVERVIEW: PageBackground = { computer: { code: 'overview' }, phone: { code: 'overview-phone' } };
+/** The overview's own: its hero's three blobs (lenzi, 2026-12-05, the bbros.eu home in the dark). */
+const OVERVIEW_HERO: PageBackground = { computer: { code: 'overview-hero' }, phone: { code: 'overview-hero-phone' } };
 const NONE: PageBackground = { computer: null, phone: 'same' };
 
 /**
@@ -47,8 +49,9 @@ const NONE: PageBackground = { computer: null, phone: 'same' };
  * (lenzi, 2026-11-26: "nella pagina dei components sempre lo sfondo della overview"; before, the home's scene, from
  * 2026-11-14: "put the same scene that there's on the overview in the background of the components"), and behind the
  * highlights' page, whose tiles are lit by the same blobs (2026-12-01); the lighter ones on a phone; nothing behind the rest.
+ * The overview itself now has its hero's three blobs (2026-12-05, the mockup of branch overview-blob-hero).
  */
-export const OWN_BACKGROUNDS: Readonly<Record<string, PageBackground>> = { '': OVERVIEW, components: OVERVIEW, highlights: OVERVIEW };
+export const OWN_BACKGROUNDS: Readonly<Record<string, PageBackground>> = { '': OVERVIEW_HERO, components: OVERVIEW, highlights: OVERVIEW };
 
 /** The page whose background an address has: a component's is every component's; a frame or a scene's, none. */
 export function backgroundKey(url: string): string | null {

@@ -103,6 +103,12 @@ export class OverviewPage {
   protected readonly period = signal<string | null>('week');
   protected readonly strength = signal(60);
 
+  /** The tiles under the hero: "Scroll to explore" brings them into view. */
+  private readonly tiles = viewChild('tiles', { read: ElementRef });
+  protected explore(): void {
+    (this.tiles()?.nativeElement as HTMLElement | undefined)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   /** The search of the components' tile opens the components with it (their page keeps it in the URL, `?q=`). */
   protected find(text: string): void {
     void this.router.navigate(['/components'], { queryParams: { q: text.trim() || null } });

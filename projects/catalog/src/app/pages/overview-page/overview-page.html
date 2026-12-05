@@ -2,25 +2,41 @@
      much it matters; the tiles are the glass, so the page has no pane behind them. Behind them its blobs, hovering where
      they are (OVERVIEW_SCENE, the page's background); the home's scene moves inside the Scenes tile. -->
 <main class="page" lenziGlassPage [pane]="false">
-  <lenzi-bento>
-    <lenzi-bento-tile class="hero" [span]="7">
-      <h1 class="title">ui-kit</h1>
+  <!-- The hero, after the bbros.eu home in the dark (lenzi, 2026-12-05: proposal B1, "Fammi la prima proposta in versione
+       dark ... Fammela nel kit"): behind it the page's three blobs (OVERVIEW_HERO_SCENE), the large one still on the
+       left, the glass over it, the small one swallowed now and then; the headline in the accent font, bottom left; on the
+       right, past a hairline, what the kit is, its numbers and how an app takes it. The tiles follow below. -->
+  <section class="hero">
+    <div class="hero-words">
+      <h1 class="accent">Made of pieces.<br /><em>Read by Claude.</em></h1>
+      <button class="explore" type="button" (click)="explore()">
+        <span class="rule" aria-hidden="true"></span>Scroll to explore<mat-icon aria-hidden="true">south</mat-icon>
+      </button>
+    </div>
+    <div class="hero-side">
       <p class="lead">
-        lenzi's components in one place: Angular Material 3 reworked into Liquid Glass, the rules every app follows and the
-        notes Claude reads before it writes a page.
+        Lowk, lenzi's own web kit: Angular Material 3 reworked into glass and violet, with the rules every app follows and
+        the notes Claude reads before it writes a page.
       </p>
+      <lenzi-figure-grid class="hero-figures">
+        <lenzi-figure label="Components" [value]="components()" />
+        <lenzi-figure label="Categories" [value]="categories()" />
+      </lenzi-figure-grid>
       <div class="actions">
-        <a mat-flat-button routerLink="/components">Open the components</a>
+        <a mat-flat-button routerLink="/components">Open the components<mat-icon iconPositionEnd aria-hidden="true">north_east</mat-icon></a>
         <code class="command">{{ command }}</code>
         <button mat-button type="button" (click)="copy()">{{ copied() ? 'Copied' : 'Copy' }}</button>
       </div>
-    </lenzi-bento-tile>
+    </div>
+  </section>
+
+  <lenzi-bento #tiles class="tiles">
 
     <!-- The home's scene, alive, filling its tile, the words over it (lenzi, 2026-11-26: "al posto di metterle come sfondo
          vorrei applicarlo ad una delle schede della overview"; "dovrebbe essere l'intera scheda ... e dovresti mettere le
          scritte sopra"); drawn at a window's size and shrunk to the tile, so it looks as it did behind the home. Loaded
          once the tile is in sight. -->
-    <lenzi-bento-tile #scenesTile class="scenes lenzi-backdrop" [span]="5">
+    <lenzi-bento-tile #scenesTile class="scenes lenzi-backdrop" [span]="6">
       <div class="stage lenzi-backdrop" aria-hidden="true" [style.width.px]="stage().width" [style.height.px]="stage().height" [style.scale]="stage().scale">
         @defer (on viewport) {
           <lenzi-scene [scene]="homeScene" [phoneScene]="homePhoneScene" fill="box" />
@@ -99,7 +115,7 @@
     }
 
     @if (shows('history')) {
-      <lenzi-bento-tile class="changes" [span]="6">
+      <lenzi-bento-tile class="changes" [span]="12">
         <div class="head between">
           <span class="name">What changed</span>
           <a mat-button routerLink="/history">History</a>

@@ -84,8 +84,48 @@ export const OVERVIEW_PHONE_SCENE: LenziScene = {
   glass: 'liquid',
 };
 
+/**
+ * The overview's hero, after the bbros.eu home (lenzi, 2026-12-05: "Uno che ha 50/75% fermo non muovibile sulla
+ * sinistra, uno di vetro con lo share al 10% che gli sta sopra e uno che si muove un po' di piú che puó essere inglobato
+ * da quello sotto"; then "Fammi la prima proposta in versione dark ... Fammela nel kit"): three blobs only. A large lamp
+ * on the left that never moves (about 60% of the window's height across); a glass one over it, a level above, tinted
+ * 10%, hovering a little; a small lamp beside them that floats farther, into the large lamp and out of it again (lamps
+ * melt into lamps on their level). The large one in the theme's deep violet (primary-container), so the headline over its
+ * foot reads; the small one in the primary, its colour blending into the large one's where they join. No fleets, nothing
+ * thrown.
+ */
+export const OVERVIEW_HERO_SCENE: LenziScene = {
+  name: 'Overview hero',
+  blobs: [
+    { material: 'lamp', size: 0.3, x: 0.25, y: 0.46, shape: 'circle', fixed: true, colour: '#5f00c0' },
+    { material: 'glass', size: 0.16, x: 0.4, y: 0.36, shape: 'circle', layer: 1, tint: 0.1, hover: 0.02 },
+    { material: 'lamp', size: 0.065, x: 0.46, y: 0.28, shape: 'circle', hover: 0.1, weight: 0.6, colour: '#d5baff' },
+  ],
+  fleets: [],
+  throwable: false,
+};
+
+/** The hero on a phone: the same three, the large one at the top, across most of the width. */
+export const OVERVIEW_HERO_PHONE_SCENE: LenziScene = {
+  name: 'Overview hero on a phone',
+  blobs: [
+    { material: 'lamp', size: 0.34, x: 0.45, y: 0.26, shape: 'circle', fixed: true, colour: '#5f00c0' },
+    { material: 'glass', size: 0.18, x: 0.62, y: 0.2, shape: 'circle', layer: 1, tint: 0.1, hover: 0.02 },
+    { material: 'lamp', size: 0.08, x: 0.78, y: 0.36, shape: 'circle', hover: 0.1, weight: 0.6, colour: '#d5baff' },
+  ],
+  fleets: [],
+  throwable: false,
+};
+
 /** Every scene of the catalog, as the Scenes page and the playground list them. */
-export const SCENES: readonly LenziScene[] = [HOME_SCENE, HOME_PHONE_SCENE, OVERVIEW_SCENE, OVERVIEW_PHONE_SCENE];
+export const SCENES: readonly LenziScene[] = [
+  HOME_SCENE,
+  HOME_PHONE_SCENE,
+  OVERVIEW_SCENE,
+  OVERVIEW_PHONE_SCENE,
+  OVERVIEW_HERO_SCENE,
+  OVERVIEW_HERO_PHONE_SCENE,
+];
 
 /**
  * The catalog's scenes by the name a page's background gives them (`{ code: 'home' }`, kept on the server): a name
@@ -96,4 +136,6 @@ export const CODE_SCENES: Readonly<Record<string, LenziScene>> = {
   'home-phone': HOME_PHONE_SCENE,
   overview: OVERVIEW_SCENE,
   'overview-phone': OVERVIEW_PHONE_SCENE,
+  'overview-hero': OVERVIEW_HERO_SCENE,
+  'overview-hero-phone': OVERVIEW_HERO_PHONE_SCENE,
 };

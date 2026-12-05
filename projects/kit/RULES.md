@@ -39,6 +39,11 @@ the rule says what, the variable says how much.
 - **Bold (700)** for display, headline, title and label styles: titles, buttons, chips, tabs, toggles,
   menus, the drawer's entries, the names of figures and of table rows. **Values regular.**
 - Material's sizes, untouched.
+- **An accent font for the few words a page sets apart: Instrument Serif** (lenzi, 2026-12-05, on the overview's
+  hero after the bbros.eu home: "usa il font del titolo come "Accent" più che per tutto"), `--lenzi-font-accent`,
+  bundled (`styles/fonts.css`). A hero's headline, a pull quote, a big number on its own: regular, its italic for the
+  stressed words (in the primary colour). **Never for everything**: not for controls, labels, figures' names or
+  values, lists, tables, body text. One accent per screen, two at most.
 
 ## Figures
 

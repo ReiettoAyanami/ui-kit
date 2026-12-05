@@ -71,6 +71,9 @@
   --lenzi-status-good: #6ed889;
   --lenzi-status-bad: #ff8a80;
 
+  /* Type */
+  --lenzi-font-accent: 'Instrument Serif', Georgia, serif;
+
   /* Accents */
   --mat-sys-primary: #d5baff;
   --mat-sys-on-primary: #42008a;

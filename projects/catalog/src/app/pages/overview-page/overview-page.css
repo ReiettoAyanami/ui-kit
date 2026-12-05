@@ -12,18 +12,105 @@
   }
 }
 
-/* What is inside the tiles: their own little layout, nothing of the tile itself (the kit's). */
+/* The hero (2026-12-05, after the bbros.eu home): the window's height less the top bar, two columns parted by a hairline;
+   the headline at the bottom of the left one, over the large blob's foot; on the right, low, the words, the numbers and
+   the actions. On a phone one column: the blobs on top, the words under them. */
 .hero {
-  justify-content: center;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  min-height: calc(100svh - 112px);
+  margin-bottom: 48px;
 }
 
-.title {
+.hero-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 28px;
+  padding: 0 32px 8px 0;
+}
+
+/* the accent font (--lenzi-font-accent): the headline only; its italic, in the primary colour, for the stressed words */
+.accent {
   margin: 0;
-  font: var(--mat-sys-display-medium);
-  font-weight: 900;
+  font-family: var(--lenzi-font-accent);
+  font-weight: 400;
+  font-size: clamp(56px, 7.4vw, 104px);
+  line-height: 0.92;
   letter-spacing: -0.02em;
   color: var(--mat-sys-on-surface);
+}
+
+.accent em {
+  font-style: italic;
+  color: var(--mat-sys-primary);
+}
+
+.explore {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.explore .rule {
+  width: 32px;
+  height: 1px;
+  background: var(--mat-sys-outline-variant);
+}
+
+.explore mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+
+.explore:hover,
+.explore:focus-visible {
+  color: var(--mat-sys-primary);
+}
+
+.hero-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 28px;
+  padding: 0 0 8px 40px;
+  border-left: 1px solid color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+}
+
+.hero-figures {
+  max-width: 360px;
+}
+
+@media (max-width: 599px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding-top: 46svh;
+    gap: 28px;
+  }
+
+  .hero-words {
+    padding: 0;
+  }
+
+  .hero-side {
+    padding: 0;
+    border-left: 0;
+  }
+}
+
+.tiles {
+  scroll-margin-top: 24px;
 }
 
 .lead {

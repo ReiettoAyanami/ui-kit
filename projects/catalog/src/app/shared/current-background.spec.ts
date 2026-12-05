@@ -6,7 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 
 import { LenziPhone } from '@lenzi/ui-kit';
 
-import { OVERVIEW_PHONE_SCENE, OVERVIEW_SCENE } from '../scenes';
+import { OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../scenes';
 import { CurrentBackground } from './current-background';
 
 @Component({ template: '' })
@@ -32,10 +32,10 @@ describe('CurrentBackground', () => {
 
     await router.navigateByUrl('/');
     phone.set(false);
-    // the overview's own: its blobs that hover (2026-11-26)
-    expect(current.scene()).toBe(OVERVIEW_SCENE);
+    // the overview's own: its hero's three blobs (2026-12-05)
+    expect(current.scene()).toBe(OVERVIEW_HERO_SCENE);
     phone.set(true);
-    expect(current.scene()).toBe(OVERVIEW_PHONE_SCENE);
+    expect(current.scene()).toBe(OVERVIEW_HERO_PHONE_SCENE);
     await router.navigateByUrl('/rules');
     expect(current.scene()).toBeNull();
   });
