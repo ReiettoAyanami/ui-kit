@@ -4,7 +4,8 @@ import { Router, provideRouter } from '@angular/router';
 
 import { LenziNavEntry } from '@lenzi/ui-kit';
 
-import { LenziGlassTabBar } from './glass-tab-bar';
+import { TAB_LENS_SETTINGS } from '../lens';
+import { BAR_GLASS, LenziGlassTabBar } from './glass-tab-bar';
 
 @Component({ template: '' })
 class Page {}
@@ -44,6 +45,13 @@ describe('LenziGlassTabBar', () => {
     fixture.detectChanges();
     expect(tabs()[1]!.classList.contains('current')).toBe(true);
     expect(tabs()[0]!.classList.contains('current')).toBe(false);
+  });
+
+  it("its lens is a sphere with a little aberration; the bar's glass has none (lenzi, 2026-12-05: \"deve diventare sferica e voglio un po' di aberration\")", () => {
+    expect(TAB_LENS_SETTINGS.dome).toBe(true);
+    expect(TAB_LENS_SETTINGS.chromaticAberration).toBeGreaterThan(0);
+    expect(TAB_LENS_SETTINGS.reflection).toBe(0);
+    expect(BAR_GLASS.chromaticAberration).toBe(0);
   });
 
   it('on its way to another page its capsule is glass', async () => {

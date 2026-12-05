@@ -190,8 +190,12 @@ the rule says what, the variable says how much.
     (`FLAT_TAPS`, half a px past the point: Chromium takes the pixel whose corner is at or before it, and what a glass
     bent came out half a px up and left, a dark bar over a track and none under it). **But a capsule that slides over
     words keeps a flat middle**
-    (`CAPSULE_SETTINGS`: the segmented control's, the tab bar's; lenzi, 2026-11-26: "non so cosa succede con il testo":
-    a dome magnifies all that is under it, the words came out large and doubled), and **a thumb never goes over the
+    (`CAPSULE_SETTINGS`: the segmented control's; lenzi, 2026-11-26: "non so cosa succede con il testo": a dome magnifies
+    all that is under it, the words came out large and doubled). **The tab bar's lens is a sphere, with a little
+    aberration** (lenzi, 2026-12-05: "rendi piú evidente che la lente della barra di navigazione sia una lente. Nel senso
+    che: deve diventare sferica e voglio un po' di aberration"; `TAB_LENS_SETTINGS`): on its way it magnifies the icons
+    and names under it, their edges fringed red and blue (`chromaticAberration` 1); the bar's own glass stays without
+    fringes (2026-12-01). And **a thumb never goes over the
     words beside its control** (the slider has room at its ends for its glass).
   - **What a moving glass must never do** (lenzi, 2026-11-26, the glass list: "ha gli stessi primi problemi degli altri
     selettori, come vedi si taglia e soprattutto fa degli sfarfallii strani prima di arrivare"):

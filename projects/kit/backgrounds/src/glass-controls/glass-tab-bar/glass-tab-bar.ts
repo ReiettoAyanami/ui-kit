@@ -8,7 +8,7 @@ import { LenziAppShell, LenziNavEntry } from '@lenzi/ui-kit';
 import { LIQUID_EVERYWHERE_SETTINGS } from '../../liquid-glass/liquid-everywhere';
 import { LenziLiquidGlassSettings } from '../../liquid-glass/liquid-surface';
 import { LenziLandingMaterial, LenziLandingTone, resolveLanding } from '../landing';
-import { CAPSULE_SETTINGS, LENS_BENDING, glassLens } from '../lens';
+import { LENS_BENDING, TAB_LENS_SETTINGS, glassLens } from '../lens';
 
 /** A box in the bar, px. */
 interface Box {
@@ -114,8 +114,9 @@ export class LenziGlassTabBar {
     // (seen all the time: inside a glass panel, as a demo's, none: never glass on glass)
     glassLens(() => this.pagesGlass().nativeElement, BAR_GLASS, 1, true);
     glassLens(() => this.restGlass()?.nativeElement, BAR_GLASS, 1, true);
-    // over the icons and names on its way: a flat middle, never a dome
-    const glass = glassLens(() => this.lens().nativeElement, CAPSULE_SETTINGS);
+    // a sphere with a little aberration, so it reads as a lens (lenzi, 2026-12-05): over the icons and names on its way
+    // it magnifies them
+    const glass = glassLens(() => this.lens().nativeElement, TAB_LENS_SETTINGS);
     effect(() => glass.bending(this.moving() ? LENS_BENDING.held : LENS_BENDING.rest));
     // on its way it bends the tabs: each pixel from sixteen points, their icons and names bent smooth, not in steps
     // (lenzi, 2026-12-02: "quando diventa da solido a lente adesso la lente interagisce anche con il testo")

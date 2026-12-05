@@ -23,7 +23,10 @@
   aberrazione"; it had them, red bent half again as far and blue half as far: "l'aberrazione non funziona così"):
   `chromaticAberration` stays the kit's option, as glass disperses light, 0 here. Inside a glass panel (a demo's) its
   capsules are no glass, their tint only (never glass on glass: lenzi, 2026-12-01, "Solo mai vetro su vetro"); its lens
-  stays glass on its way. Over the dark page there is nothing to bend: it shows
+  stays glass on its way. **Its lens is a lens** (lenzi, 2026-12-05: "rendi piú evidente che la lente della barra di
+  navigazione sia una lente. Nel senso che: deve diventare sferica e voglio un po' di aberration"; `TAB_LENS_SETTINGS`):
+  a sphere, which magnifies the icon and name under it on its way, and a little chromatic aberration (red and blue
+  fringes on their edges); before, a flat middle (2026-11-26). Over the dark page there is nothing to bend: it shows
   where a light passes under it.
 - **A tab per page**, its icon and its name: on a phone the icon over the name and the bar as wide as the screen;
   wider, the icon beside the name and the bar as wide as its tabs, in the middle.

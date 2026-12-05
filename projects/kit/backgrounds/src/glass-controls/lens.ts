@@ -52,6 +52,14 @@ export const LENS_SETTINGS: LenziLiquidGlassSettings = {
 export const CAPSULE_SETTINGS: LenziLiquidGlassSettings = { ...LENS_SETTINGS, dome: false, reflection: 0 };
 
 /**
+ * The glass of the tab bar's lens: a sphere, not a flat middle, and a little chromatic aberration, so it reads as a lens
+ * (lenzi, 2026-12-05: "rendi piú evidente che la lente della barra di navigazione sia una lente. Nel senso che: deve
+ * diventare sferica e voglio un po' di aberration"). A dome magnifies the icons and names under it on its way: that is
+ * the lens now (before, CAPSULE_SETTINGS' flat middle, 2026-11-26). Its rim shows no reflection (no line all round).
+ */
+export const TAB_LENS_SETTINGS: LenziLiquidGlassSettings = { ...LENS_SETTINGS, dome: true, reflection: 0, chromaticAberration: 1 };
+
+/**
  * How much of its bending a thumb shows at rest and while held (kube.io's: 0.4 and 0.9; 2026-11-26: 0.8 and 1.2, the
  * glass seen at rest too, a thumb's fill there only milky: `--lenzi-glass-rest`).
  */
