@@ -1,0 +1,274 @@
+/* The page: the mockup and, beside it on a wide screen, the glass's measures. */
+.page {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 32px;
+  }
+}
+
+.title {
+  margin: 16px 0 8px;
+  font: var(--mat-sys-headline-medium);
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 0 0 24px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.layout {
+  display: grid;
+  gap: 32px;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+}
+
+/* A phone, its page under its bar. */
+.stage {
+  display: flex;
+  justify-content: center;
+}
+
+.phone {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 400px);
+  height: 600px;
+  overflow: hidden;
+  border-radius: 44px;
+  background: var(--mat-sys-surface-container-lowest);
+  box-shadow: 0 0 0 10px var(--mat-sys-surface-container-high);
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 18px 120px;
+}
+
+.screen-title {
+  font: var(--mat-sys-headline-medium);
+  font-weight: 700;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 18px;
+  border-radius: 22px;
+  color: #fff;
+}
+
+.card.large {
+  height: 240px;
+  background:
+    radial-gradient(circle at 50% 35%, #ff7ad9 0 14%, transparent 15%),
+    linear-gradient(160deg, #2d6bff, #5f00c0 70%);
+}
+
+.card.wide {
+  height: 130px;
+  background: linear-gradient(120deg, #00b3a4, #2d6bff);
+}
+
+.card-kicker {
+  font: var(--mat-sys-label-medium);
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.card-name {
+  font: var(--mat-sys-headline-small);
+  font-weight: 700;
+}
+
+.list-title {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.row-icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffb86b, #ff5c8a);
+}
+
+.row-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row-lines span {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--mat-sys-on-surface-variant);
+  opacity: 0.5;
+}
+
+.row-lines span + span {
+  width: 60%;
+  opacity: 0.3;
+}
+
+/* The bar: a capsule of the kit's frosted glass at the bottom, its tabs over it, the lens between. */
+.bar {
+  position: absolute;
+  right: 14px;
+  bottom: 22px;
+  left: 14px;
+  display: flex;
+  height: 62px;
+  padding: 4px;
+  box-sizing: border-box;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.bar-glass {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: 31px;
+  background-color: color-mix(in srgb, var(--mat-sys-surface) var(--lenzi-glass-bar), transparent);
+  backdrop-filter: blur(40px) saturate(120%);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.32);
+}
+
+.tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-small);
+  font-weight: 700;
+  transition: color 160ms ease;
+}
+
+.tab.current {
+  color: var(--mat-sys-primary);
+}
+
+.icon {
+  width: 26px;
+  height: 26px;
+  font-size: 26px;
+}
+
+/* The lens: at rest the kit's solid dark capsule behind the current tab; held, clear glass over the tabs (it bends
+   them), larger. Drawn from its own middle (scale). */
+.lens {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background-color: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-primary);
+  pointer-events: none;
+  transition:
+    translate 420ms cubic-bezier(0.3, 1.25, 0.6, 1),
+    scale 260ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    background-color 160ms ease;
+}
+
+.bar.held .lens {
+  z-index: 2;
+  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent);
+  box-shadow: 0 6px 22px rgb(0 0 0 / 0.25);
+  transition:
+    translate 300ms cubic-bezier(0.3, 1.2, 0.6, 1),
+    scale 220ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    background-color 0s;
+}
+
+/* following the finger */
+.bar.dragging .lens {
+  transition:
+    translate 50ms linear,
+    scale 90ms linear,
+    background-color 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lens,
+  .bar.held .lens,
+  .bar.dragging .lens {
+    transition: none;
+  }
+}
+
+/* The glass's measures. */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 24px;
+  border-radius: 24px;
+}
+
+.controls-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.controls-title {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.control-name {
+  display: flex;
+  justify-content: space-between;
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+}
+
+.value {
+  font-weight: 400;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

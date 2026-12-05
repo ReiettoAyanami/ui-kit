@@ -1,0 +1,93 @@
+<!-- A mockup of the tab bar's lens after the App Store's (lenzi, 2026-12-05: "Look at it better please, make a mockup in
+     a dedicated page"): a phone's page with its bar, the lens held and dragged with a finger or the mouse, and the
+     glass's measures beside it. -->
+<main class="page">
+  <header class="head-of-page">
+    <h1 class="title">Tab lens</h1>
+    <p class="lead">
+      The tab bar's lens as the App Store's: hold it and drag it along the bar, or tap a tab. Held, it is a capsule of
+      clear glass larger than its tab, out of the bar; its middle shows the tabs as they are, its rim bends them round its
+      edge, and all of it is in the accent. Let go, it lands on the nearest tab.
+    </p>
+  </header>
+
+  <div class="layout">
+    <section class="stage" aria-label="The mockup">
+      <div class="phone">
+        <div class="screen" aria-hidden="true">
+          <span class="screen-title">Today</span>
+          <div class="card large"><span class="card-kicker">Game of the year</span><span class="card-name">Lantern Run</span></div>
+          <div class="card wide"><span class="card-name">Cook together</span></div>
+          <span class="list-title">Our pick</span>
+          @for (line of [1, 2, 3, 4]; track line) {
+            <div class="row"><span class="row-icon"></span><span class="row-lines"><span></span><span></span></span></div>
+          }
+        </div>
+
+        <nav
+          #bar
+          class="bar"
+          [class.held]="held()"
+          [class.dragging]="dragging()"
+          aria-label="Mockup tabs"
+          (pointerdown)="down($event)"
+          (pointermove)="move($event)"
+          (pointerup)="up()"
+          (pointercancel)="up()"
+        >
+          <span class="bar-glass" aria-hidden="true"></span>
+          <span
+            #lens
+            class="lens"
+            aria-hidden="true"
+            [style.width.px]="place().width"
+            [style.height.px]="place().height"
+            [style.translate]="place().translate"
+            [style.scale]="place().scale"
+          ></span>
+          @for (tab of tabs; track tab.label; let i = $index) {
+            <span #tab class="tab" [class.current]="i === current() && !held()">
+              <mat-icon class="icon" aria-hidden="true">{{ tab.icon }}</mat-icon>
+              <span class="name">{{ tab.label }}</span>
+            </span>
+          }
+        </nav>
+      </div>
+    </section>
+
+    <aside class="controls lenzi-surface">
+      <div class="controls-head">
+        <h2 class="controls-title">The glass</h2>
+        <button mat-button type="button" (click)="reset()">Reset</button>
+      </div>
+      <label class="control">
+        <span class="control-name">Rim <span class="value">{{ bezel() }} px</span></span>
+        <lenzi-glass-slider label="Rim" [min]="4" [max]="30" [(value)]="bezel" />
+      </label>
+      <label class="control">
+        <span class="control-name">Thickness <span class="value">{{ thickness() }}</span></span>
+        <lenzi-glass-slider label="Thickness" [min]="10" [max]="140" [(value)]="thickness" />
+      </label>
+      <label class="control">
+        <span class="control-name">Refraction <span class="value">{{ tuning().refraction }}</span></span>
+        <lenzi-glass-slider label="Refraction" [min]="5" [max]="40" [(value)]="refraction" />
+      </label>
+      <label class="control">
+        <span class="control-name">Colour fringes <span class="value">{{ aberration() }}%</span></span>
+        <lenzi-glass-slider label="Colour fringes" [min]="0" [max]="100" [step]="5" [(value)]="aberration" />
+      </label>
+      <label class="control">
+        <span class="control-name">Size when held <span class="value">{{ grow() }}%</span></span>
+        <lenzi-glass-slider label="Size when held" [min]="100" [max]="170" [step]="5" [(value)]="grow" />
+      </label>
+      <div class="switch">
+        <span class="control-name">In the accent</span>
+        <lenzi-glass-switch label="In the accent" [(checked)]="inColour" />
+      </div>
+      <div class="switch">
+        <span class="control-name">Hold it up</span>
+        <lenzi-glass-switch label="Hold it up" [(checked)]="pinned" />
+      </div>
+    </aside>
+  </div>
+</main>

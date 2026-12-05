@@ -38,6 +38,9 @@ export const SITE = [
   // the highlights of Liquid Glass, their variables tuned over glass (lenzi, 2026-12-01: "fammi una pagina che facciamo
   // il fine tuning di questi highlight")
   { path: 'highlights', title: 'Highlights', resources: ['kit-src/src/styles/tokens.json'] },
+  // a mockup of the tab bar's lens after the App Store's (lenzi, 2026-12-05: "Look at it better please, make a mockup in
+  // a dedicated page")
+  { path: 'tab-lens', title: 'Tab lens' },
   { path: 'libraries', title: 'Libraries', resources: ['kit-src/libraries.json'] },
   { path: 'history', title: 'History', resources: ['api/history'] },
   { path: 'admin', title: 'Admin', always: true },
