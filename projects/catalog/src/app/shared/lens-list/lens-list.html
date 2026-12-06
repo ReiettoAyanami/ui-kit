@@ -60,7 +60,7 @@
             <circle class="ring-fill" [class.running]="!paused() && !pressing()" cx="12" cy="12" r="9" pathLength="100" (animationend)="next()" />
           }
         </svg>
-      } @else if (i === current()) {
+      } @else if (i === current() && look() !== 'dots') {
         <span class="clock" aria-hidden="true">
           <span class="fill" [class.running]="!paused() && !pressing()" (animationend)="next()"></span>
         </span>
@@ -68,7 +68,28 @@
     </button>
   }
 </div>
-<button mat-button type="button" class="pause" (click)="toggle()">
-  <mat-icon aria-hidden="true">{{ paused() ? 'play_arrow' : 'pause' }}</mat-icon>
-  {{ paused() ? 'Play' : 'Pause' }}
-</button>
+<div class="foot">
+  <button mat-button type="button" class="pause" (click)="toggle()">
+    <mat-icon aria-hidden="true">{{ paused() ? 'play_arrow' : 'pause' }}</mat-icon>
+    {{ paused() ? 'Play' : 'Pause' }}
+  </button>
+  @if (look() === 'dots') {
+    <!-- a dot an entry; the current one long, filling while it stays (the clock) -->
+    <div class="dots">
+      @for (item of items(); track $index; let i = $index) {
+        <button
+          type="button"
+          class="dot"
+          [class.current]="i === current()"
+          [attr.aria-label]="item.name"
+          [attr.aria-current]="i === current() ? 'true' : null"
+          (click)="choose(i)"
+        >
+          @if (i === current()) {
+            <span class="dot-fill" [class.running]="!paused() && !pressing()" (animationend)="next()"></span>
+          }
+        </button>
+      }
+    </div>
+  }
+</div>

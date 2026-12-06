@@ -31,9 +31,11 @@ export interface LensListItem {
 /**
  * What an entry is made of, inside (lenzi, 2026-12-06, of Material's two lines: "fammi anche altre proposte ma per
  * l'impaginazione del li"): its words alone, the clock a line under them; an icon before them; a word over them; the
- * clock filling the entry itself; the clock a ring at its end; a small picture before them; the clock a bar at its edge.
+ * clock filling the entry itself; the clock a ring at its end; a small picture before them; the clock a bar at its edge;
+ * the clock out of the entries, a row of dots under the list, the current one long and filling (lenzi, 2026-12-06:
+ * "magari la barra fai che metterla in fondo tipo lista di puntini, quello attuale ha lo scorrimento").
  */
-export type LensListLook = 'plain' | 'icon' | 'overline' | 'fill' | 'ring' | 'thumb' | 'edge';
+export type LensListLook = 'plain' | 'icon' | 'overline' | 'fill' | 'ring' | 'thumb' | 'edge' | 'dots';
 
 /**
  * How an entry is laid out (lenzi, 2026-12-06: "fammi una pagina con diverse impaginazioni e spaziatura delle singole

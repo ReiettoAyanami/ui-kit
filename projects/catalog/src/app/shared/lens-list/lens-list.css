@@ -218,8 +218,67 @@
   }
 }
 
-.pause {
-  align-self: flex-start;
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* a row of dots under the list, one an entry: the current one a pill that fills while it stays */
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: var(--lens-list-x);
+}
+
+.dot {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 28%, transparent);
+  cursor: pointer;
+  transition:
+    width 320ms cubic-bezier(0.3, 1.25, 0.6, 1),
+    background-color 160ms ease;
+}
+
+/* a bigger target than it looks */
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: -8px -3px;
+}
+
+.dot:hover:not(.current) {
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 50%, transparent);
+}
+
+.dot:focus-visible {
+  outline: var(--lenzi-border-focus) solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.dot.current {
+  width: 28px;
+  background: color-mix(in srgb, var(--mat-sys-primary) 28%, transparent);
+}
+
+.dot-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--mat-sys-primary);
+  transform-origin: left;
+  animation: clock var(--lens-list-interval) linear both paused;
+}
+
+.dot-fill.running {
+  animation-play-state: running;
 }
 
 /* ---- What an entry is made of (look) ---- */
