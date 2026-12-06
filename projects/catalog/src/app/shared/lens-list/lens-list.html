@@ -5,6 +5,7 @@
   role="tablist"
   [attr.aria-label]="label()"
   [attr.data-layout]="layout()"
+  [attr.data-look]="look()"
   [class.pressing]="pressing()"
   [class.dragging]="dragging()"
   [class.moving]="moving()"
@@ -42,11 +43,24 @@
       @if (layout() === 'numbered') {
         <span class="number">{{ number(i) }}</span>
       }
+      @if ((look() === 'icon' || look() === 'thumb') && item.icon) {
+        <span class="lead" aria-hidden="true"><mat-icon class="lead-icon">{{ item.icon }}</mat-icon></span>
+      }
       <span class="words">
+        @if (look() === 'overline' && item.overline) {
+          <span class="overline">{{ item.overline }}</span>
+        }
         <span class="name">{{ item.name }}</span>
         <span class="caption">{{ item.caption }}</span>
       </span>
-      @if (i === current()) {
+      @if (look() === 'ring') {
+        <svg class="ring" viewBox="0 0 24 24" aria-hidden="true">
+          <circle class="ring-track" cx="12" cy="12" r="9" />
+          @if (i === current()) {
+            <circle class="ring-fill" [class.running]="!paused() && !pressing()" cx="12" cy="12" r="9" pathLength="100" (animationend)="next()" />
+          }
+        </svg>
+      } @else if (i === current()) {
         <span class="clock" aria-hidden="true">
           <span class="fill" [class.running]="!paused() && !pressing()" (animationend)="next()"></span>
         </span>

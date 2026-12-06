@@ -22,7 +22,18 @@ import { LENS_BENDING, LENS_OVERSHOOT, LenziLiquidGlassSettings, TAB_LENS_SETTIN
 export interface LensListItem {
   name: string;
   caption: string;
+  /** Its icon (a Material icon's name), for a look that shows one. */
+  icon?: string;
+  /** A word over its name, for the overline look. */
+  overline?: string;
 }
+
+/**
+ * What an entry is made of, inside (lenzi, 2026-12-06, of Material's two lines: "fammi anche altre proposte ma per
+ * l'impaginazione del li"): its words alone, the clock a line under them; an icon before them; a word over them; the
+ * clock filling the entry itself; the clock a ring at its end; a small picture before them; the clock a bar at its edge.
+ */
+export type LensListLook = 'plain' | 'icon' | 'overline' | 'fill' | 'ring' | 'thumb' | 'edge';
 
 /**
  * How an entry is laid out (lenzi, 2026-12-06: "fammi una pagina con diverse impaginazioni e spaziatura delle singole
@@ -135,6 +146,7 @@ export class LensList {
   readonly label = input('Pieces of the kit in use');
   readonly selected = model(0);
   readonly layout = input<LensListLayout>('stacked');
+  readonly look = input<LensListLook>('plain');
   readonly spacing = input<LensListSpacing>({ height: 64, x: 16, gap: 0, inset: 12 });
   /** A capsule (Material 3's drawer: a stadium) or not (corners concentric with the panel's); null: as tuned. */
   readonly capsule = input<boolean | null>(null);

@@ -222,6 +222,143 @@
   align-self: flex-start;
 }
 
+/* ---- What an entry is made of (look) ---- */
+
+/* an icon before the words, in a round of 40 (Material 3's list: a leading avatar 40, an icon 24) */
+.lead {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+  color: var(--mat-sys-on-surface-variant);
+  transition:
+    background-color var(--lenzi-standard-duration) var(--lenzi-standard-easing),
+    color var(--lenzi-standard-duration) var(--lenzi-standard-easing);
+}
+
+.lead-icon {
+  width: 22px;
+  height: 22px;
+  font-size: 22px;
+}
+
+.entry.chosen .lead {
+  background: color-mix(in srgb, var(--mat-sys-primary) 22%, transparent);
+  color: var(--mat-sys-primary);
+}
+
+/* a small picture before the words: 56 by 40 (Material 3's leading image), a corner following the entry's */
+[data-look='thumb'] .lead {
+  width: 56px;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--mat-sys-primary) 55%, transparent), transparent 70%),
+    color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+  color: var(--mat-sys-on-surface);
+}
+
+[data-look='thumb'] .entry.chosen .lead {
+  background:
+    radial-gradient(circle at 30% 25%, var(--mat-sys-primary), transparent 75%),
+    color-mix(in srgb, var(--mat-sys-primary) 25%, transparent);
+  color: var(--mat-sys-on-primary);
+}
+
+/* a word over the name: small capitals, spaced */
+.overline {
+  font: var(--mat-sys-label-small);
+  line-height: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--mat-sys-on-surface-variant) 80%, transparent);
+}
+
+.entry.chosen .overline {
+  color: var(--mat-sys-primary);
+}
+
+/* the clock fills the entry itself, behind its words, left to right */
+[data-look='fill'] .clock {
+  inset: 0;
+  z-index: -1;
+  height: auto;
+  border-radius: inherit;
+  background: none;
+}
+
+[data-look='fill'] .fill {
+  background: color-mix(in srgb, var(--mat-sys-primary) 16%, transparent);
+}
+
+/* the clock a ring at the entry's end, filling round */
+.ring {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  rotate: -90deg;
+}
+
+.ring-track,
+.ring-fill {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.ring-track {
+  stroke: color-mix(in srgb, var(--mat-sys-on-surface) 12%, transparent);
+}
+
+/* only the chosen entry's: the others keep its room, so their words stay where they are */
+.entry:not(.chosen) .ring {
+  visibility: hidden;
+}
+
+.ring-fill {
+  stroke: var(--mat-sys-primary);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation: ring var(--lens-list-interval) linear both paused;
+}
+
+.ring-fill.running {
+  animation-play-state: running;
+}
+
+@keyframes ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* the clock a bar at the entry's left edge, filling down */
+[data-look='edge'] .clock {
+  inset: 16px auto 16px 6px;
+  width: 3px;
+  height: auto;
+  border-radius: 2px;
+}
+
+[data-look='edge'] .fill {
+  transform-origin: top;
+  animation-name: clock-down;
+}
+
+@keyframes clock-down {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lens,
   .list.pressing .lens,

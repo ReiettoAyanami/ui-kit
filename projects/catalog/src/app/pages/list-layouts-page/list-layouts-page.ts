@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 
-import { LensList, LensListLayout, LensListSpacing } from '../../shared/lens-list/lens-list';
+import { LensList, LensListItem, LensListLayout, LensListLook, LensListSpacing } from '../../shared/lens-list/lens-list';
 import { USAGE_EXAMPLES } from '../../shared/usage-example/usage-example';
 
 /** A way to lay out and space the list's entries, after a guideline. */
@@ -81,6 +81,39 @@ export const LIST_LAYOUTS: readonly ListLayoutProposal[] = [
   },
 ];
 
+/** What an entry is made of, inside one of Material's two lines (B). */
+export interface ListLookProposal {
+  letter: string;
+  name: string;
+  note: string;
+  look: LensListLook;
+  /** Its height: B's 72, or Material 3's three lines (88) with a word over the name. */
+  height: number;
+}
+
+/**
+ * Inside an entry, B's measures kept (lenzi, 2026-12-06, of B: "fammi anche altre proposte ma per l'impaginazione del
+ * li"): each its own idea of what an entry shows and where its clock is.
+ */
+export const LIST_LOOKS: readonly ListLookProposal[] = [
+  { letter: 'B1', name: 'With an icon', note: 'The piece’s icon in a round of 40 before its words; the chosen one’s violet.', look: 'icon', height: 72 },
+  { letter: 'B2', name: 'A word over the name', note: 'What kind of piece, in small capitals, over its name (Material’s three lines, 88).', look: 'overline', height: 88 },
+  { letter: 'B3', name: 'The entry fills', note: 'No line: the chosen entry fills with violet, left to right, while its slide stays.', look: 'fill', height: 72 },
+  { letter: 'B4', name: 'A ring at the end', note: 'The clock a small ring at the entry’s end, filling round.', look: 'ring', height: 72 },
+  { letter: 'B5', name: 'A small picture', note: 'A picture 56 by 40 before the words (Material’s leading image).', look: 'thumb', height: 72 },
+  { letter: 'B6', name: 'A bar at the edge', note: 'The clock a thin bar at the entry’s left edge, filling down.', look: 'edge', height: 72 },
+];
+
+/** Each example's icon and kind, for the looks that show them. */
+const EXTRAS: Record<string, { icon: string; overline: string }> = {
+  player: { icon: 'linear_scale', overline: 'Slider' },
+  settings: { icon: 'toggle_on', overline: 'Switch' },
+  stock: { icon: 'trending_up', overline: 'Figures' },
+  shifts: { icon: 'calendar_month', overline: 'Schedule' },
+  month: { icon: 'stacked_bar_chart', overline: 'Chart' },
+  find: { icon: 'search', overline: 'Search' },
+};
+
 /**
  * The showcase's list in each layout, each in its panel (violet, frosted) over a busy backdrop, so its frost shows:
  * what is behind seen, barely ("giusto vedo non vedo"). Each is live: press, drag, let go.
@@ -93,5 +126,14 @@ export const LIST_LAYOUTS: readonly ListLayoutProposal[] = [
 })
 export class ListLayoutsPage {
   protected readonly layouts = LIST_LAYOUTS;
-  protected readonly items = USAGE_EXAMPLES.map((example) => ({ name: example.name, caption: example.caption }));
+  protected readonly looks = LIST_LOOKS;
+  protected readonly items: readonly LensListItem[] = USAGE_EXAMPLES.map((example) => ({
+    name: example.name,
+    caption: example.caption,
+    ...EXTRAS[example.kind],
+  }));
+
+  protected spacingOf(look: ListLookProposal): LensListSpacing {
+    return { height: look.height, x: 16, gap: 0, inset: 12 };
+  }
 }

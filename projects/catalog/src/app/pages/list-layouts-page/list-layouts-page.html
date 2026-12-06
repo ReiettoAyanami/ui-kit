@@ -27,4 +27,28 @@
       </section>
     }
   </div>
+
+  <!-- what an entry is made of, B's measures kept (lenzi, 2026-12-06: "fammi anche altre proposte ma per
+       l'impaginazione del li") -->
+  <h2 class="group">Inside an entry</h2>
+  <p class="lead">B's measures kept (72 tall, 16 to the words, 12 in, corners following the panel's); each its own idea of what an entry shows and where its clock is.</p>
+  <div class="layouts">
+    @for (proposal of looks; track proposal.letter) {
+      <section class="proposal" [attr.aria-label]="proposal.letter + ' · ' + proposal.name">
+        <div class="head">
+          <span class="name">{{ proposal.letter }} · {{ proposal.name }}</span>
+          <span class="note">{{ proposal.note }}</span>
+        </div>
+        <div class="stage">
+          <div class="backdrop" aria-hidden="true">
+            <span class="shape one"></span>
+            <span class="shape two"></span>
+            <span class="shape three"></span>
+            <span class="lines"></span>
+          </div>
+          <app-lens-list class="list" [items]="items" layout="stacked" [look]="proposal.look" [spacing]="spacingOf(proposal)" [capsule]="false" />
+        </div>
+      </section>
+    }
+  </div>
 </main>
