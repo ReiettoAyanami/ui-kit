@@ -78,8 +78,8 @@ describe('LensList', () => {
   it('the bar has as many points as a shape, so a shape goes into it point by point', () => {
     const count = (path: string) => path.split('L').length;
     expect(count(barOutline())).toBe(count(shapeOutline(BLOB_SHAPE_NAMES[1]!, 48)));
-    // three times as long as it is tall: its ends 3 out, its sides 1
+    // thin: its ends 3 out, its sides 0.55
     expect(barOutline().startsWith('M3.000 0.000')).toBe(true);
-    expect(barOutline()).toContain('0.000 1.000');
+    expect(barOutline()).toContain('0.000 0.550');
   });
 });

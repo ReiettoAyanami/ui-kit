@@ -172,18 +172,20 @@ export function lensPress(entries: number): number {
 }
 
 /**
- * The outline of a bar three times as long as it is tall, in the same box as the kit's shapes (-1 to 1 tall) and as
+ * The outline of a thin bar with round ends, in the same box as the kit's shapes (they reach 1 from the middle) and as
  * many points, each where the ray at its angle meets the bar: so a shape's outline goes into it point by point (lenzi,
- * 2026-12-06: "forma che transiziona a bar").
+ * 2026-12-06: "forma che transiziona a bar", then "the bar thinner"). `length`: from its middle to an end; `thick`:
+ * from its middle to a side.
  */
-export function barOutline(points = 48, half = 2): string {
+export function barOutline(points = 48, length = 3, thick = 0.55): string {
+  const flat = length - thick;
   const corners: string[] = [];
   for (let i = 0; i < points; i++) {
     const angle = (i / points) * Math.PI * 2;
     const c = Math.cos(angle);
     const s = Math.sin(angle);
-    let t = Math.abs(s) > 1e-6 ? 1 / Math.abs(s) : Infinity;
-    if (Math.abs(c * t) > half) t = half * Math.abs(c) + Math.sqrt(Math.max(0, half * half * c * c - (half * half - 1)));
+    let t = Math.abs(s) > 1e-6 ? thick / Math.abs(s) : Infinity;
+    if (Math.abs(c * t) > flat) t = flat * Math.abs(c) + Math.sqrt(Math.max(0, thick * thick - flat * flat * s * s));
     corners.push(`${(c * t).toFixed(3)} ${(s * t).toFixed(3)}`);
   }
   return `M${corners.join('L')}Z`;

@@ -294,12 +294,13 @@
   padding-right: var(--lens-list-x);
 }
 
+/* small (lenzi, 2026-12-06: "dots a lil smaller") */
 .dot {
   position: relative;
   display: grid;
   place-items: center;
-  width: 12px;
-  height: 12px;
+  width: 9px;
+  height: 9px;
   padding: 0;
   border: none;
   background: none;
@@ -329,8 +330,8 @@
 }
 
 .dot.current {
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   color: color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
 }
 
@@ -373,14 +374,14 @@
 /* the current one a bar (its outline drawn past its box, which grows to hold it) */
 .dot[data-dot='bar'].current,
 .dot[data-dot='morph'].current {
-  width: 38px;
-  height: 12px;
+  width: 28px;
+  height: 9px;
 }
 
 .dot[data-dot='bar'] .dot-shape,
 .dot[data-dot='morph'] .dot-shape {
-  width: 12px;
-  height: 12px;
+  width: 9px;
+  height: 9px;
 }
 
 /* the shape goes into the bar, point by point, and back out of it */
