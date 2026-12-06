@@ -46,7 +46,7 @@
             <span class="shape three"></span>
             <span class="lines"></span>
           </div>
-          <app-lens-list class="list" [items]="items" layout="stacked" [look]="proposal.look" [dots]="proposal.dots ?? false" [spacing]="spacingOf(proposal)" [capsule]="false" />
+          <app-lens-list class="list" [items]="items" layout="stacked" [look]="proposal.look" [dots]="proposal.dots ?? false" [dotStyle]="proposal.dotStyle ?? 'shape'" [spacing]="spacingOf(proposal)" [capsule]="false" />
         </div>
       </section>
     }

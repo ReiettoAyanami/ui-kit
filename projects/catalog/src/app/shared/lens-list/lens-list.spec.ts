@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
-import { LIST_LENS_TUNING, LensList, listLensGlass, outlinePath } from './lens-list';
+import { BLOB_SHAPE_NAMES, shapeOutline } from '@lenzi/ui-kit/backgrounds';
+
+import { LIST_LENS_TUNING, LensList, barOutline, lensPress, lensTravel, listLensGlass, outlinePath } from './lens-list';
 
 const ITEMS = [
   { name: 'One', caption: 'The first' },
@@ -63,5 +65,21 @@ describe('LensList', () => {
     expect(path.match(/ A /g)?.length).toBe(4);
     // never rounder than half its height
     expect(outlinePath(200, 10, 8, 10, 90)).toContain('A 5 5');
+  });
+
+  it('the lens takes a little longer to go a little: 480 ms from three entries on, more for less', () => {
+    expect(lensTravel(3)).toBe(480);
+    expect(lensTravel(-5)).toBe(480);
+    expect(lensTravel(1)).toBe(530);
+    expect(lensTravel(0)).toBe(555);
+    expect(lensPress(1)).toBeGreaterThan(lensPress(3));
+  });
+
+  it('the bar has as many points as a shape, so a shape goes into it point by point', () => {
+    const count = (path: string) => path.split('L').length;
+    expect(count(barOutline())).toBe(count(shapeOutline(BLOB_SHAPE_NAMES[1]!, 48)));
+    // three times as long as it is tall: its ends 3 out, its sides 1
+    expect(barOutline().startsWith('M3.000 0.000')).toBe(true);
+    expect(barOutline()).toContain('0.000 1.000');
   });
 });

@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 
-import { LensList, LensListItem, LensListLayout, LensListLook, LensListSpacing } from '../../shared/lens-list/lens-list';
+import { LensList, LensListDotStyle, LensListItem, LensListLayout, LensListLook, LensListSpacing } from '../../shared/lens-list/lens-list';
 import { USAGE_EXAMPLES } from '../../shared/usage-example/usage-example';
 
 /** A way to lay out and space the list's entries, after a guideline. */
@@ -89,6 +89,8 @@ export interface ListLookProposal {
   look: LensListLook;
   /** Dots under the list too. */
   dots?: boolean;
+  /** The current dot: its shape, a bar, or its shape going into a bar. */
+  dotStyle?: LensListDotStyle;
   /** Its height: B's 72, or Material 3's three lines (88) with a word over the name. */
   height: number;
 }
@@ -107,6 +109,12 @@ export const LIST_LOOKS: readonly ListLookProposal[] = [
   { letter: 'B7', name: 'Dots under the list', note: 'The clock out of the entries: a dot a slide beside Pause, each a random shape, the current one larger and filling from the bottom.', look: 'dots', height: 72 },
   { letter: 'B8', name: 'The name a legend, the outline the clock', note: 'Each entry a box, its name on its top edge, its caption in it; the chosen one’s outline fills round from its name back to it.', look: 'legend', height: 48 },
   { letter: 'B9', name: 'B8 with dots', note: 'B8, and under the list a dot a slide beside Pause, each a random shape, the current one filling with the outline.', look: 'legend', dots: true, height: 48 },
+  // the current dot a bar, or a shape going into one (lenzi, 2026-12-06: "tenendo forma + bar e forma che transiziona a
+  // bar", "per la b7 e b9")
+  { letter: 'B7a', name: 'B7, shapes and a bar', note: 'The others random shapes, the current one a bar filling left to right.', look: 'dots', dotStyle: 'bar', height: 72 },
+  { letter: 'B7b', name: 'B7, a shape into a bar', note: 'Random shapes; the current one’s shape goes into a bar, which fills, and back out of it.', look: 'dots', dotStyle: 'morph', height: 72 },
+  { letter: 'B9a', name: 'B9, shapes and a bar', note: 'B8, and under it the others random shapes, the current one a bar filling with the outline.', look: 'legend', dots: true, dotStyle: 'bar', height: 48 },
+  { letter: 'B9b', name: 'B9, a shape into a bar', note: 'B8, and under it random shapes; the current one’s shape goes into a bar, which fills with the outline.', look: 'legend', dots: true, dotStyle: 'morph', height: 48 },
 ];
 
 /** Each example's icon and kind, for the looks that show them. */

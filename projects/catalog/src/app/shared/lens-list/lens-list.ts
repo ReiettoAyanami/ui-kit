@@ -157,6 +157,44 @@ export function outlinePath(width: number, height: number, corner: number, from:
   ].join(' ');
 }
 
+/**
+ * How long the lens takes to go, ms, by how many entries it goes: a little longer when it goes only a little (lenzi,
+ * 2026-12-06: "animazioni leggermentissimamente piú lente quando sono corte per la lente"): 480 from three entries
+ * on, 25 more an entry less (a hop to the next one 530, a press on its own entry 555).
+ */
+export function lensTravel(entries: number): number {
+  return Math.round(480 + Math.max(0, 3 - Math.abs(entries)) * 25);
+}
+
+/** The same for the press that takes it under the finger: 300 from three entries on, 15 more an entry less. */
+export function lensPress(entries: number): number {
+  return Math.round(300 + Math.max(0, 3 - Math.abs(entries)) * 15);
+}
+
+/**
+ * The outline of a bar three times as long as it is tall, in the same box as the kit's shapes (-1 to 1 tall) and as
+ * many points, each where the ray at its angle meets the bar: so a shape's outline goes into it point by point (lenzi,
+ * 2026-12-06: "forma che transiziona a bar").
+ */
+export function barOutline(points = 48, half = 2): string {
+  const corners: string[] = [];
+  for (let i = 0; i < points; i++) {
+    const angle = (i / points) * Math.PI * 2;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    let t = Math.abs(s) > 1e-6 ? 1 / Math.abs(s) : Infinity;
+    if (Math.abs(c * t) > half) t = half * Math.abs(c) + Math.sqrt(Math.max(0, half * half * c * c - (half * half - 1)));
+    corners.push(`${(c * t).toFixed(3)} ${(s * t).toFixed(3)}`);
+  }
+  return `M${corners.join('L')}Z`;
+}
+
+/**
+ * The dots' current one: its shape too, filling from the bottom; a bar at once, filling left to right; or its shape
+ * going into the bar (lenzi, 2026-12-06: "tenendo forma + bar e forma che transiziona a bar").
+ */
+export type LensListDotStyle = 'shape' | 'bar' | 'morph';
+
 /** How far a press moves before it drags the lens, px (the bar's). */
 const DRAG_START = 6;
 /** How long the lens is glass on its way to the next entry, ms. */
@@ -177,6 +215,8 @@ const SETTLE = 480;
   host: {
     '[class.panel]': 'panel()',
     '[style.--lens-list-interval]': 'interval() + "ms"',
+    '[style.--lens-list-move]': 'moveMs() + "ms"',
+    '[style.--lens-list-press]': 'pressMs() + "ms"',
     '[style.--lens-list-height]': 'spacing().height + "px"',
     '[style.--lens-list-inset]': 'spacing().inset + "px"',
     '[style.--lens-list-x]': 'spacing().x + "px"',
@@ -196,6 +236,8 @@ export class LensList {
    * the dots down too"): the clock where the look has none of its own, else filling with it.
    */
   readonly dots = input(false);
+  readonly dotStyle = input<LensListDotStyle>('shape');
+  protected readonly bar = barOutline();
   protected readonly showDots = computed(() => this.dots() || this.look() === 'dots');
   /**
    * Each dot a shape of the kit's, drawn at random (lenzi, 2026-12-06: "i puntini falli delle forme random"): an outline
@@ -219,6 +261,9 @@ export class LensList {
 
   /** Paused until Play is pressed (lenzi, 2026-12-06: "pause them by default"). */
   protected readonly paused = signal(true);
+  /** How long its next way takes, ms (lensTravel, lensPress). */
+  protected readonly moveMs = signal(lensTravel(3));
+  protected readonly pressMs = signal(lensPress(3));
   protected readonly pressing = signal(false);
   protected readonly dragging = signal(false);
   protected readonly moving = signal(false);
@@ -299,6 +344,12 @@ export class LensList {
     if (this.look() === 'dots') this.next();
   }
 
+  /** A dot's outline as CSS's path(): its shape, or the bar where it is the current one and the dots end in a bar. */
+  protected dotPath(index: number): string {
+    const bar = this.dotStyle() !== 'shape' && index === this.current();
+    return `path('${bar ? this.bar : this.dotShapes()[index]}')`;
+  }
+
   protected number(index: number): string {
     return String(index + 1).padStart(2, '0');
   }
@@ -318,6 +369,7 @@ export class LensList {
     const to = ((index % count) + count) % count;
     if (to === this.current()) return;
     if (this.settle) clearTimeout(this.settle);
+    this.moveMs.set(lensTravel(to - this.current()));
     this.moving.set(true);
     this.selected.set(to);
     this.settle = setTimeout(() => this.moving.set(false), SETTLE);
@@ -348,8 +400,10 @@ export class LensList {
     }
     if (this.settle) clearTimeout(this.settle);
     this.moving.set(false);
+    const pressed = this.nearest(y);
+    this.pressMs.set(lensPress(pressed - this.current()));
     this.pressing.set(true);
-    this.at.set(this.boxes().middles[this.nearest(y)] ?? null);
+    this.at.set(this.boxes().middles[pressed] ?? null);
   }
 
   /** Moved: it follows the finger at once, pulled out the way it goes as fast as it goes. */
@@ -374,6 +428,9 @@ export class LensList {
     if (!press || press.id !== event.pointerId) return;
     this.held = null;
     const index = this.nearest(this.at() ?? 0);
+    // as far as it still has to go, in entries
+    const { middles, heights } = this.boxes();
+    this.moveMs.set(lensTravel(((this.at() ?? 0) - (middles[index] ?? 0)) / Math.max(1, heights[index] ?? 48)));
     this.pressing.set(false);
     this.dragging.set(false);
     this.pull(0);

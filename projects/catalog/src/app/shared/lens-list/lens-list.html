@@ -89,19 +89,25 @@
         <button
           type="button"
           class="dot"
+          [attr.data-dot]="dotStyle()"
           [class.current]="i === current()"
           [attr.aria-label]="item.name"
           [attr.aria-current]="i === current() ? 'true' : null"
           (click)="choose(i)"
         >
           <svg class="dot-shape" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true">
-            <path class="dot-track" [attr.d]="dotShapes()[i]" />
+            <!-- its outline as a CSS path, so a shape can go into the bar -->
+            <path class="dot-track" [style.d]="dotPath(i)" />
             @if (i === current()) {
-              <!-- the shape fills from the bottom while its slide stays -->
+              <!-- it fills while its slide stays: a shape from the bottom, a bar from the left -->
               <clipPath [attr.id]="uid + '-' + i">
-                <rect class="dot-level" [class.running]="!paused() && !pressing()" x="-1.1" y="-1.1" width="2.2" height="2.2" />
+                @if (dotStyle() === 'shape') {
+                  <rect class="dot-level" [class.running]="!paused() && !pressing()" x="-1.1" y="-1.1" width="2.2" height="2.2" />
+                } @else {
+                  <rect class="dot-level across" [class.running]="!paused() && !pressing()" x="-3.1" y="-1.1" width="6.2" height="2.2" />
+                }
               </clipPath>
-              <path class="dot-full" [attr.d]="dotShapes()[i]" [attr.clip-path]="'url(#' + uid + '-' + i + ')'" />
+              <path class="dot-full" [style.d]="dotPath(i)" [attr.clip-path]="'url(#' + uid + '-' + i + ')'" />
             }
           </svg>
           @if (i === current()) {
