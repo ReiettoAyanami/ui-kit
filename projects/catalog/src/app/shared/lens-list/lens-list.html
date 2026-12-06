@@ -1,0 +1,60 @@
+<!-- The list, its lens the tab bar's; the chosen entry's clock under its words; Pause under the list. -->
+<div
+  #list
+  class="list"
+  role="tablist"
+  [attr.aria-label]="label()"
+  [attr.data-layout]="layout()"
+  [class.pressing]="pressing()"
+  [class.dragging]="dragging()"
+  [class.moving]="moving()"
+  [class.capsule]="tuning().capsule"
+  (pointerdown)="down($event)"
+  (pointermove)="drag($event)"
+  (pointerup)="up($event)"
+  (pointercancel)="up($event)"
+  (dragstart)="$event.preventDefault()"
+>
+  <span
+    #lens
+    class="lens"
+    aria-hidden="true"
+    [style.width.px]="place().width"
+    [style.height.px]="place().height"
+    [style.margin-left.px]="-place().width / 2"
+    [style.margin-top.px]="-place().height / 2"
+    [style.translate]="place().translate"
+    [style.scale]="place().scale"
+    [style.--lens-list-tint]="tint()"
+  ></span>
+  @for (item of items(); track $index; let i = $index) {
+    <button
+      #entry
+      type="button"
+      role="tab"
+      class="entry"
+      [class.chosen]="i === current()"
+      [attr.aria-selected]="i === current()"
+      [attr.tabindex]="i === current() ? 0 : -1"
+      (click)="click($event, i)"
+      (keydown)="key($event, i)"
+    >
+      @if (layout() === 'numbered') {
+        <span class="number">{{ number(i) }}</span>
+      }
+      <span class="words">
+        <span class="name">{{ item.name }}</span>
+        <span class="caption">{{ item.caption }}</span>
+      </span>
+      @if (i === current()) {
+        <span class="clock" aria-hidden="true">
+          <span class="fill" [class.running]="!paused() && !pressing()" (animationend)="next()"></span>
+        </span>
+      }
+    </button>
+  }
+</div>
+<button mat-button type="button" class="pause" (click)="toggle()">
+  <mat-icon aria-hidden="true">{{ paused() ? 'play_arrow' : 'pause' }}</mat-icon>
+  {{ paused() ? 'Play' : 'Pause' }}
+</button>

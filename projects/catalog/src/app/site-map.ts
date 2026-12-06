@@ -43,6 +43,8 @@ export const SITE = [
   { path: 'tab-lens', title: 'Tab lens' },
   // the showcase's list with the tab bar's lens, a mockup (lenzi, 2026-12-06: "Fammi un mockup in una pagina separata")
   { path: 'list-lens', title: 'List lens' },
+  // the list's entries laid out and spaced in several ways (lenzi, 2026-12-06: "fammi una pagina con diverse impaginazioni")
+  { path: 'list-layouts', title: 'List layouts' },
   { path: 'libraries', title: 'Libraries', resources: ['kit-src/libraries.json'] },
   { path: 'history', title: 'History', resources: ['api/history'] },
   { path: 'admin', title: 'Admin', always: true },

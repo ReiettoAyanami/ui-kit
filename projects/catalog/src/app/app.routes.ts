@@ -28,6 +28,7 @@ const PAGES: Record<SitePath, Pick<Route, 'loadComponent' | 'data'>> = {
   'ai-rules': { loadComponent: markdownPage, data: { kind: 'ai' } },
   variables: { loadComponent: () => import('./pages/variables-page/variables-page').then((m) => m.VariablesPage) },
   highlights: { loadComponent: () => import('./pages/highlights-page/highlights-page').then((m) => m.HighlightsPage) },
+  'list-layouts': { loadComponent: () => import('./pages/list-layouts-page/list-layouts-page').then((m) => m.ListLayoutsPage) },
   'list-lens': { loadComponent: () => import('./pages/list-lens-page/list-lens-page').then((m) => m.ListLensPage) },
   'tab-lens': { loadComponent: () => import('./pages/tab-lens-page/tab-lens-page').then((m) => m.TabLensPage) },
   libraries: { loadComponent: () => import('./pages/libraries-page/libraries-page').then((m) => m.LibrariesPage) },

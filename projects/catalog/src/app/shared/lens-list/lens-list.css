@@ -1,0 +1,223 @@
+/* The list and, in a panel (`.panel`), a little room round it, violet and frosted (lenzi, 2026-12-06: "la barra laterale
+   falla con leggero padding, e dovrebbe avere la tinta viola anche quello ... leggero frosting, cosí da sembrare
+   leggermente sfocato ... giusto vedo non vedo"). */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+:host(.panel) {
+  padding: 6px;
+  border: var(--lenzi-border) solid color-mix(in srgb, var(--mat-sys-primary) 22%, transparent);
+  border-radius: var(--lenzi-widget-radius);
+  /* its violet over a dark glass: what is behind it seen, barely, the words always read */
+  background:
+    linear-gradient(var(--lens-list-panel-tint), var(--lens-list-panel-tint)),
+    color-mix(in srgb, var(--mat-sys-surface-container-low) 62%, transparent);
+  backdrop-filter: blur(var(--lens-list-panel-frost)) saturate(1.1);
+}
+
+.list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lens-list-gap);
+  touch-action: pan-x;
+  user-select: none;
+  --lens-list-radius: calc(var(--lenzi-widget-radius) - 6px);
+}
+
+.list.capsule {
+  --lens-list-radius: 999px;
+}
+
+.entry {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  /* the clock's room under the words, always: choosing another moves nothing */
+  padding: var(--lens-list-y) var(--lens-list-x) calc(var(--lens-list-y) + 5px);
+  border: none;
+  border-radius: var(--lens-list-radius);
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--lenzi-standard-duration) var(--lenzi-standard-easing);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.entry:focus-visible {
+  outline: var(--lenzi-border-focus) solid var(--mat-sys-primary);
+  outline-offset: -2px;
+}
+
+.entry.chosen {
+  color: var(--mat-sys-on-surface);
+}
+
+.list.pressing .entry.chosen {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font: var(--mat-sys-title-small);
+  line-height: 18px;
+}
+
+.caption {
+  font: var(--mat-sys-body-small);
+  line-height: 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* both on one line, the caption after a dot, cut where it does not fit */
+[data-layout='inline'] .words {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+[data-layout='inline'] .caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-layout='inline'] .caption::before {
+  content: '· ';
+}
+
+/* the caption only under the chosen entry */
+[data-layout='reveal'] .entry:not(.chosen) .caption {
+  display: none;
+}
+
+/* a number before the words */
+.number {
+  flex: none;
+  font: var(--mat-sys-label-medium);
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--mat-sys-on-surface-variant) 70%, transparent);
+}
+
+.entry.chosen .number {
+  color: var(--mat-sys-primary);
+}
+
+/* no room between, a thin line instead (not round the chosen one, nor round the one under it) */
+[data-layout='divided'] .entry + .entry::before {
+  content: '';
+  position: absolute;
+  inset: 0 var(--lens-list-x) auto;
+  height: 1px;
+  background: color-mix(in srgb, var(--mat-sys-outline-variant) 60%, transparent);
+}
+
+[data-layout='divided'] .entry.chosen::before,
+[data-layout='divided'] .entry.chosen + .entry::before {
+  opacity: 0;
+}
+
+/* The lens: the tab bar's glass, tinted violet (lenzi, 2026-12-06: "dai una tinta viola al vetro"). At rest under the
+   words; pressed or on its way over them, larger, clear glass in the accent; drawn round its middle, so it grows from
+   there. */
+.lens {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  border-radius: var(--lens-list-radius);
+  background-color: var(--lens-list-tint);
+  box-shadow:
+    0 2px 10px rgb(0 0 0 / 0.2),
+    inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
+  backdrop-filter: blur(1.5px);
+  pointer-events: none;
+  color: var(--mat-sys-primary);
+  transition:
+    translate 480ms cubic-bezier(0.34, 1.45, 0.5, 1),
+    scale 260ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.list.pressing .lens,
+.list.moving .lens {
+  z-index: 2;
+  background-color: color-mix(in srgb, var(--lens-list-tint) 50%, transparent);
+  box-shadow:
+    0 6px 22px rgb(0 0 0 / 0.28),
+    inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-primary) 40%, transparent);
+}
+
+.list.pressing .lens {
+  transition:
+    translate 300ms cubic-bezier(0.3, 1.2, 0.6, 1),
+    scale 220ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    background-color 0s,
+    box-shadow 160ms ease;
+}
+
+.list.dragging .lens {
+  transition:
+    translate 50ms linear,
+    scale 90ms linear,
+    background-color 0s;
+}
+
+/* the clock: a line under the chosen entry's words that fills while it stays */
+.clock {
+  position: absolute;
+  inset: auto var(--lens-list-x) 4px;
+  display: block;
+  height: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 14%, transparent);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--mat-sys-primary);
+  transform-origin: left;
+  animation: clock var(--lens-list-interval) linear both paused;
+}
+
+.fill.running {
+  animation-play-state: running;
+}
+
+@keyframes clock {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.pause {
+  align-self: flex-start;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lens,
+  .list.pressing .lens,
+  .list.dragging .lens {
+    transition: none;
+  }
+}

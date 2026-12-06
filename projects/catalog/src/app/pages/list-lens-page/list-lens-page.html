@@ -1,11 +1,11 @@
 <!-- A mockup of the showcase's list with the tab bar's lens (lenzi, 2026-12-06: "Voglio che sia piú come la barra che
      abbiamo fatto ieri ... Fammi un mockup in una pagina separata"): the real slides, the list beside them, the lens's
-     measures under it. -->
+     and the panel's measures under them. -->
 <main class="page">
   <p class="lead">
     The components page's showcase, its list's lens made the tab bar's: press an entry, or hold the lens and drag it up
     and down; let go, it lands on the nearest entry as a spring and its slide shows. Held it is clear glass, larger, over
-    the words, in the accent; at rest a violet glass under them.
+    the words, in the accent; at rest a violet glass under them. The list in a panel of its own, violet and frosted.
   </p>
 
   <section class="showcase lenzi-surface" aria-label="The mockup">
@@ -16,73 +16,30 @@
         </div>
       }
     </div>
-
-    <div class="side">
-      <div
-        #list
-        class="list"
-        role="tablist"
-        aria-label="Pieces of the kit in use"
-        [class.pressing]="pressing()"
-        [class.dragging]="dragging()"
-        [class.moving]="moving()"
-        [class.capsule]="capsule()"
-        (pointerdown)="down($event)"
-        (pointermove)="drag($event)"
-        (pointerup)="up($event)"
-        (pointercancel)="up($event)"
-        (dragstart)="$event.preventDefault()"
-      >
-        <span
-          #lens
-          class="lens"
-          aria-hidden="true"
-          [style.width.px]="place().width"
-          [style.height.px]="place().height"
-          [style.margin-left.px]="-place().width / 2"
-          [style.margin-top.px]="-place().height / 2"
-          [style.translate]="place().translate"
-          [style.scale]="place().scale"
-          [style.--list-lens-tint]="tintColour()"
-        ></span>
-        @for (example of examples; track example.kind; let i = $index) {
-          <button
-            #entry
-            type="button"
-            role="tab"
-            class="entry"
-            [class.chosen]="i === current()"
-            [attr.aria-selected]="i === current()"
-            [attr.tabindex]="i === current() ? 0 : -1"
-            (click)="click($event, i)"
-            (keydown)="key($event, i)"
-          >
-            <span class="name">{{ example.name }}</span>
-            <span class="caption">{{ example.caption }}</span>
-            @if (i === current()) {
-              <span class="clock" aria-hidden="true">
-                <span class="fill" [class.running]="!paused() && !pressing()" (animationend)="next()"></span>
-              </span>
-            }
-          </button>
-        }
-      </div>
-      <button mat-button type="button" class="pause" (click)="toggle()">
-        <mat-icon aria-hidden="true">{{ paused() ? 'play_arrow' : 'pause' }}</mat-icon>
-        {{ paused() ? 'Play' : 'Pause' }}
-      </button>
-    </div>
+    <app-lens-list [items]="items" [(selected)]="current" [tuning]="tuning()" />
   </section>
 
   <section class="controls lenzi-surface" aria-label="The lens">
     <div class="controls-head">
-      <h2 class="controls-title">The lens</h2>
+      <h2 class="controls-title">The lens and its panel</h2>
       <button mat-button type="button" (click)="reset()">Reset</button>
     </div>
     <div class="controls-grid">
       <label class="control">
-        <span class="control-name">Violet <span class="value">{{ tint() }}%</span></span>
-        <lenzi-glass-slider label="Violet" [min]="0" [max]="60" [(value)]="tint" />
+        <span class="control-name">Lens violet <span class="value">{{ tint() }}%</span></span>
+        <lenzi-glass-slider label="Lens violet" [min]="0" [max]="60" [(value)]="tint" />
+      </label>
+      <label class="control">
+        <span class="control-name">Lens frost <span class="value">{{ frost() / 10 }} px</span></span>
+        <lenzi-glass-slider label="Lens frost" [min]="0" [max]="40" [(value)]="frost" />
+      </label>
+      <label class="control">
+        <span class="control-name">Panel violet <span class="value">{{ panelTint() }}%</span></span>
+        <lenzi-glass-slider label="Panel violet" [min]="0" [max]="50" [(value)]="panelTint" />
+      </label>
+      <label class="control">
+        <span class="control-name">Panel frost <span class="value">{{ panelFrost() }} px</span></span>
+        <lenzi-glass-slider label="Panel frost" [min]="0" [max]="30" [(value)]="panelFrost" />
       </label>
       <label class="control">
         <span class="control-name">Colour fringes <span class="value">{{ aberration() }}%</span></span>

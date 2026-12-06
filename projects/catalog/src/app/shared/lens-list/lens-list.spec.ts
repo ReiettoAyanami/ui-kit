@@ -1,0 +1,54 @@
+import { TestBed } from '@angular/core/testing';
+
+import { LIST_LENS_TUNING, LensList, listLensGlass } from './lens-list';
+
+const ITEMS = [
+  { name: 'One', caption: 'The first' },
+  { name: 'Two', caption: 'The second' },
+  { name: 'Three', caption: 'The third' },
+];
+
+describe('LensList', () => {
+  async function make(layout = 'stacked') {
+    const fixture = TestBed.createComponent(LensList);
+    fixture.componentRef.setInput('items', ITEMS);
+    fixture.componentRef.setInput('layout', layout);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { fixture, element: fixture.nativeElement as HTMLElement };
+  }
+
+  it('lists every entry, the first chosen with its clock, in a panel', async () => {
+    const { element } = await make();
+    expect(element.querySelectorAll('.entry').length).toBe(3);
+    expect(element.querySelector('.entry.chosen')?.textContent).toContain('One');
+    expect(element.querySelector('.entry.chosen .clock')).not.toBeNull();
+    expect(element.classList.contains('panel')).toBe(true);
+  });
+
+  it('numbered, a number before each entry', async () => {
+    const { element } = await make('numbered');
+    expect([...element.querySelectorAll('.number')].map((n) => n.textContent)).toEqual(['01', '02', '03']);
+  });
+
+  it('held, the lens is over the words; let go, an entry is chosen; the keyboard walks them', async () => {
+    const { fixture, element } = await make();
+    const list = element.querySelector('.list') as HTMLElement;
+    list.dispatchEvent(new PointerEvent('pointerdown', { clientX: 10, clientY: 10, pointerId: 1, button: 0, bubbles: true }));
+    fixture.detectChanges();
+    expect(list.classList.contains('pressing')).toBe(true);
+    list.dispatchEvent(new PointerEvent('pointerup', { clientX: 10, clientY: 10, pointerId: 1, bubbles: true }));
+    fixture.detectChanges();
+    expect(list.classList.contains('pressing')).toBe(false);
+    (element.querySelector('.entry.chosen') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    fixture.detectChanges();
+    expect(element.querySelector('.entry.chosen')?.textContent).toContain('Two');
+  });
+
+  it("its glass is the tab bar's, gentler, frosted as tuned", () => {
+    const glass = listLensGlass(LIST_LENS_TUNING);
+    expect(glass.dome).toBe(false);
+    expect(glass.inColour).toBe(true);
+    expect(glass.blur).toBe(LIST_LENS_TUNING.frost);
+  });
+});
