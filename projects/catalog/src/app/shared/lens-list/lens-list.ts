@@ -16,7 +16,19 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
-import { LENS_BENDING, LENS_OVERSHOOT, LenziLiquidGlassSettings, TAB_LENS_SETTINGS, glassLens, rubberBand } from '@lenzi/ui-kit/backgrounds';
+import {
+  BLOB_SHAPE_NAMES,
+  LENS_BENDING,
+  LENS_OVERSHOOT,
+  LenziLiquidGlassSettings,
+  TAB_LENS_SETTINGS,
+  glassLens,
+  rubberBand,
+  shapeOutline,
+} from '@lenzi/ui-kit/backgrounds';
+
+/** Each list's own ids for its dots' clips. */
+let lists = 0;
 
 /** One entry of the list. */
 export interface LensListItem {
@@ -185,6 +197,16 @@ export class LensList {
    */
   readonly dots = input(false);
   protected readonly showDots = computed(() => this.dots() || this.look() === 'dots');
+  /**
+   * Each dot a shape of the kit's, drawn at random (lenzi, 2026-12-06: "i puntini falli delle forme random"): an outline
+   * in a box from -1 to 1, never a circle (a dot is one already).
+   */
+  protected readonly dotShapes = computed(() => {
+    const names = BLOB_SHAPE_NAMES.filter((name) => name !== 'circle');
+    return this.items().map(() => shapeOutline(names[Math.floor(Math.random() * names.length)]!, 48));
+  });
+  /** This list's id, for its dots' clips. */
+  protected readonly uid = `lens-list-${++lists}`;
   readonly spacing = input<LensListSpacing>({ height: 64, x: 16, gap: 0, inset: 12 });
   /** A capsule (Material 3's drawer: a stadium) or not (corners concentric with the panel's); null: as tuned. */
   readonly capsule = input<boolean | null>(null);

@@ -296,50 +296,84 @@
 
 .dot {
   position: relative;
-  width: 6px;
-  height: 6px;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
   padding: 0;
-  overflow: hidden;
   border: none;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--mat-sys-on-surface) 28%, transparent);
+  background: none;
+  color: color-mix(in srgb, var(--mat-sys-on-surface) 32%, transparent);
   cursor: pointer;
   transition:
     width 320ms cubic-bezier(0.3, 1.25, 0.6, 1),
-    background-color 160ms ease;
+    height 320ms cubic-bezier(0.3, 1.25, 0.6, 1),
+    color 160ms ease;
 }
 
 /* a bigger target than it looks */
 .dot::after {
   content: '';
   position: absolute;
-  inset: -8px -3px;
+  inset: -6px -3px;
 }
 
 .dot:hover:not(.current) {
-  background: color-mix(in srgb, var(--mat-sys-on-surface) 50%, transparent);
+  color: color-mix(in srgb, var(--mat-sys-on-surface) 55%, transparent);
 }
 
 .dot:focus-visible {
   outline: var(--lenzi-border-focus) solid var(--mat-sys-primary);
   outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .dot.current {
-  width: 28px;
-  background: color-mix(in srgb, var(--mat-sys-primary) 28%, transparent);
+  width: 18px;
+  height: 18px;
+  color: color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
 }
 
-.dot-fill {
-  position: absolute;
-  inset: 0;
-  background: var(--mat-sys-primary);
-  transform-origin: left;
-  animation: clock var(--lens-list-interval) linear both paused;
+.dot-shape {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-.dot-fill.running {
+.dot-track {
+  fill: currentColor;
+}
+
+.dot-full {
+  fill: var(--mat-sys-primary);
+}
+
+/* the level rising in the current shape: from nothing at its bottom to all of it */
+.dot-level {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: rise-level var(--lens-list-interval) linear both paused;
+}
+
+.dot-level.running,
+.dot-clock.running {
   animation-play-state: running;
+}
+
+@keyframes rise-level {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.dot-clock {
+  position: absolute;
+  width: 0;
+  height: 0;
+  animation: clock var(--lens-list-interval) linear both paused;
 }
 
 /* ---- What an entry is made of (look) ---- */

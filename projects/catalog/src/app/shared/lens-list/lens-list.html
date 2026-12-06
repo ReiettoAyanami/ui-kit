@@ -94,8 +94,19 @@
           [attr.aria-current]="i === current() ? 'true' : null"
           (click)="choose(i)"
         >
+          <svg class="dot-shape" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true">
+            <path class="dot-track" [attr.d]="dotShapes()[i]" />
+            @if (i === current()) {
+              <!-- the shape fills from the bottom while its slide stays -->
+              <clipPath [attr.id]="uid + '-' + i">
+                <rect class="dot-level" [class.running]="!paused() && !pressing()" x="-1.1" y="-1.1" width="2.2" height="2.2" />
+              </clipPath>
+              <path class="dot-full" [attr.d]="dotShapes()[i]" [attr.clip-path]="'url(#' + uid + '-' + i + ')'" />
+            }
+          </svg>
           @if (i === current()) {
-            <span class="dot-fill" [class.running]="!paused() && !pressing()" (animationend)="dotFilled()"></span>
+            <!-- the clock itself, unseen: its end says when (the fill above runs with it) -->
+            <span class="dot-clock" [class.running]="!paused() && !pressing()" (animationend)="dotFilled()"></span>
           }
         </button>
       }
