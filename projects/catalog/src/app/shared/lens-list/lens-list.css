@@ -218,6 +218,61 @@
   }
 }
 
+/* ---- Each entry a box, its name a legend on its top edge, the chosen one's outline the clock ---- */
+[data-look='legend'] {
+  --lens-list-radius: 8px;
+  /* room for the names over the edges */
+  gap: max(var(--lens-list-gap), 14px);
+  padding-top: 9px;
+}
+
+[data-look='legend'] .entry {
+  align-items: center;
+  padding-top: 6px;
+}
+
+[data-look='legend'] .name {
+  position: absolute;
+  top: 0;
+  left: calc(var(--lens-list-x) - 6px);
+  padding: 0 6px;
+  translate: 0 -50%;
+}
+
+.outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.outline-track,
+.outline-fill {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.outline-track {
+  stroke: color-mix(in srgb, var(--mat-sys-on-surface) 16%, transparent);
+}
+
+.entry.chosen .outline-track {
+  stroke: color-mix(in srgb, var(--mat-sys-primary) 26%, transparent);
+}
+
+.outline-fill {
+  stroke: var(--mat-sys-primary);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  animation: ring var(--lens-list-interval) linear both paused;
+}
+
+.outline-fill.running {
+  animation-play-state: running;
+}
+
 .foot {
   display: flex;
   align-items: center;

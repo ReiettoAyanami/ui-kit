@@ -103,6 +103,7 @@ export const LIST_LOOKS: readonly ListLookProposal[] = [
   { letter: 'B5', name: 'A small picture', note: 'A picture 56 by 40 before the words (Material’s leading image).', look: 'thumb', height: 72 },
   { letter: 'B6', name: 'A bar at the edge', note: 'The clock a thin bar at the entry’s left edge, filling down.', look: 'edge', height: 72 },
   { letter: 'B7', name: 'Dots under the list', note: 'The clock out of the entries: a dot a slide beside Pause, the current one long and filling.', look: 'dots', height: 72 },
+  { letter: 'B8', name: 'The name a legend, the outline the clock', note: 'Each entry a box, its name on its top edge, its caption in it; the chosen one’s outline fills round from its name back to it.', look: 'legend', height: 48 },
 ];
 
 /** Each example's icon and kind, for the looks that show them. */

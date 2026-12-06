@@ -33,9 +33,13 @@ export interface LensListItem {
  * l'impaginazione del li"): its words alone, the clock a line under them; an icon before them; a word over them; the
  * clock filling the entry itself; the clock a ring at its end; a small picture before them; the clock a bar at its edge;
  * the clock out of the entries, a row of dots under the list, the current one long and filling (lenzi, 2026-12-06:
- * "magari la barra fai che metterla in fondo tipo lista di puntini, quello attuale ha lo scorrimento").
+ * "magari la barra fai che metterla in fondo tipo lista di puntini, quello attuale ha lo scorrimento"); each entry a
+ * box, its name a legend on its top edge, its caption in it, and the chosen one's outline the clock, drawn round it from
+ * its name back to it (lenzi, 2026-12-06: "Fai che incorporare il titolo come legend e fai che l'outline della legend é il
+ * timer ... Cosí si compatta meglio, tienilo sempre un po squadrato no pillola", then "nelle li, il titolo Tipo \"Glass
+ * slider\" sta come legend e attorno l'outline che usa la legend funge da barra per il timer").
  */
-export type LensListLook = 'plain' | 'icon' | 'overline' | 'fill' | 'ring' | 'thumb' | 'edge' | 'dots';
+export type LensListLook = 'plain' | 'icon' | 'overline' | 'fill' | 'ring' | 'thumb' | 'edge' | 'dots' | 'legend';
 
 /**
  * How an entry is laid out (lenzi, 2026-12-06: "fammi una pagina con diverse impaginazioni e spaziatura delle singole
@@ -115,6 +119,32 @@ export function listLensGlass(tuning: ListLensTuning): LenziLiquidGlassSettings 
   };
 }
 
+/** The legend look's corners, px: a little square, never a pill (lenzi, 2026-12-06: "tienilo sempre un po squadrato"). */
+export const LEGEND_CORNER = 8;
+
+/**
+ * An entry's outline, open where its name sits on its top edge: from just after the name, round the box clockwise, back
+ * to just before it (so its clock is drawn from the name round to it). Px in the entry; the line on its edge.
+ */
+export function outlinePath(width: number, height: number, corner: number, from: number, to: number): string {
+  const r = Math.max(0, Math.min(corner, width / 2, height / 2));
+  const e = 0.75;
+  const w = width - e;
+  const h = height - e;
+  return [
+    `M ${to} ${e}`,
+    `H ${w - r}`,
+    `A ${r} ${r} 0 0 1 ${w} ${e + r}`,
+    `V ${h - r}`,
+    `A ${r} ${r} 0 0 1 ${w - r} ${h}`,
+    `H ${e + r}`,
+    `A ${r} ${r} 0 0 1 ${e} ${h - r}`,
+    `V ${e + r}`,
+    `A ${r} ${r} 0 0 1 ${e + r} ${e}`,
+    `H ${from}`,
+  ].join(' ');
+}
+
 /** How far a press moves before it drags the lens, px (the bar's). */
 const DRAG_START = 6;
 /** How long the lens is glass on its way to the next entry, ms. */
@@ -170,6 +200,8 @@ export class LensList {
   private readonly lens = viewChild.required<ElementRef<HTMLElement>>('lens');
   private readonly entries = viewChildren<ElementRef<HTMLElement>>('entry');
   private readonly boxes = signal<{ middles: number[]; heights: number[]; width: number; left: number }>({ middles: [], heights: [], width: 0, left: 0 });
+  /** Each entry's outline in the legend look: round its box, open where its name is (an SVG path, px in the entry). */
+  protected readonly outlines = signal<string[]>([]);
 
   protected readonly current = computed(() => {
     const count = this.items().length;
@@ -229,6 +261,9 @@ export class LensList {
       cancelAnimationFrame(this.easing);
     });
   }
+
+  /** The clock is in the entries (a line, a fill, a bar), not under the list nor round its title. */
+  protected readonly clockInEntry = computed(() => !['dots', 'legend', 'ring'].includes(this.look()));
 
   protected number(index: number): string {
     return String(index + 1).padStart(2, '0');
@@ -340,6 +375,14 @@ export class LensList {
   private measure(): void {
     const entries = this.entries().map((entry) => entry.nativeElement);
     if (!entries.length) return;
+    if (this.look() === 'legend') {
+      this.outlines.set(
+        entries.map((entry) => {
+          const name = entry.querySelector<HTMLElement>('.name');
+          return outlinePath(entry.offsetWidth, entry.offsetHeight, LEGEND_CORNER, name?.offsetLeft ?? 12, (name?.offsetLeft ?? 12) + (name?.offsetWidth ?? 0));
+        }),
+      );
+    }
     this.boxes.set({
       middles: entries.map((entry) => entry.offsetTop + entry.offsetHeight / 2),
       heights: entries.map((entry) => entry.offsetHeight),

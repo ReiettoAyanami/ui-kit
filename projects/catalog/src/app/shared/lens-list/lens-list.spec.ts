@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { LIST_LENS_TUNING, LensList, listLensGlass } from './lens-list';
+import { LIST_LENS_TUNING, LensList, listLensGlass, outlinePath } from './lens-list';
 
 const ITEMS = [
   { name: 'One', caption: 'The first' },
@@ -51,5 +51,17 @@ describe('LensList', () => {
     expect(glass.dome).toBe(false);
     expect(glass.inColour).toBe(true);
     expect(glass.blur).toBe(LIST_LENS_TUNING.frost);
+  });
+
+  it('the legend look: each entry its outline, open where its name is; the chosen one's the clock', async () => {
+    const { element } = await make('stacked');
+    expect(element.querySelectorAll('.outline').length).toBe(0);
+    const path = outlinePath(200, 48, 8, 10, 90);
+    // from just after the name, round, back to just before it
+    expect(path.startsWith('M 90 ')).toBe(true);
+    expect(path.endsWith('H 10')).toBe(true);
+    expect(path.match(/ A /g)?.length).toBe(4);
+    // never rounder than half its height
+    expect(outlinePath(200, 10, 8, 10, 90)).toContain('A 5 5');
   });
 });
