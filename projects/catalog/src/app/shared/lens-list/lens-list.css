@@ -231,6 +231,12 @@
   padding-top: 6px;
 }
 
+/* the chosen one's name the colour of the others' (lenzi, 2026-12-06: "make the title the same color as the other one"):
+   its outline and its lens say which it is */
+[data-look='legend'] .entry.chosen {
+  color: var(--mat-sys-on-surface-variant);
+}
+
 [data-look='legend'] .name {
   position: absolute;
   top: 0;

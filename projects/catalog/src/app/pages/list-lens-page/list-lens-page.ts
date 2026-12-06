@@ -21,20 +21,22 @@ import { USAGE_EXAMPLES, UsageExampleView } from '../../shared/usage-example/usa
 export class ListLensPage {
   protected readonly examples = USAGE_EXAMPLES;
   protected readonly items = USAGE_EXAMPLES.map((example) => ({ name: example.name, caption: example.caption }));
+  /** B8's measures: entries 48 tall, 16 to the words, none between (its names need their own 14), 12 in. */
+  protected readonly spacing = { height: 48, x: 16, gap: 0, inset: 12 };
   /** The slide on show. */
   protected readonly current = signal(0);
 
   // the tuning, on the sliders and switches
-  protected readonly growAlong = signal(LIST_LENS_TUNING.growAlong * 100);
-  protected readonly growAcross = signal(LIST_LENS_TUNING.growAcross * 100);
-  protected readonly tint = signal(LIST_LENS_TUNING.tint * 100);
-  protected readonly aberration = signal(LIST_LENS_TUNING.aberration * 100);
+  protected readonly growAlong = signal(Math.round(LIST_LENS_TUNING.growAlong * 100));
+  protected readonly growAcross = signal(Math.round(LIST_LENS_TUNING.growAcross * 100));
+  protected readonly tint = signal(Math.round(LIST_LENS_TUNING.tint * 100));
+  protected readonly aberration = signal(Math.round(LIST_LENS_TUNING.aberration * 100));
   protected readonly thickness = signal(LIST_LENS_TUNING.thickness);
   /** The lens's frost ×10, on its slider. */
-  protected readonly frost = signal(LIST_LENS_TUNING.frost * 10);
+  protected readonly frost = signal(Math.round(LIST_LENS_TUNING.frost * 10));
   protected readonly capsule = signal(LIST_LENS_TUNING.capsule);
   protected readonly inColour = signal(LIST_LENS_TUNING.inColour);
-  protected readonly panelTint = signal(LIST_LENS_TUNING.panelTint * 100);
+  protected readonly panelTint = signal(Math.round(LIST_LENS_TUNING.panelTint * 100));
   protected readonly panelFrost = signal(LIST_LENS_TUNING.panelFrost);
 
   protected readonly tuning = computed<ListLensTuning>(() => ({
@@ -51,15 +53,15 @@ export class ListLensPage {
   }));
 
   protected reset(): void {
-    this.growAlong.set(LIST_LENS_TUNING.growAlong * 100);
-    this.growAcross.set(LIST_LENS_TUNING.growAcross * 100);
-    this.tint.set(LIST_LENS_TUNING.tint * 100);
-    this.aberration.set(LIST_LENS_TUNING.aberration * 100);
+    this.growAlong.set(Math.round(LIST_LENS_TUNING.growAlong * 100));
+    this.growAcross.set(Math.round(LIST_LENS_TUNING.growAcross * 100));
+    this.tint.set(Math.round(LIST_LENS_TUNING.tint * 100));
+    this.aberration.set(Math.round(LIST_LENS_TUNING.aberration * 100));
     this.thickness.set(LIST_LENS_TUNING.thickness);
-    this.frost.set(LIST_LENS_TUNING.frost * 10);
+    this.frost.set(Math.round(LIST_LENS_TUNING.frost * 10));
     this.capsule.set(LIST_LENS_TUNING.capsule);
     this.inColour.set(LIST_LENS_TUNING.inColour);
-    this.panelTint.set(LIST_LENS_TUNING.panelTint * 100);
+    this.panelTint.set(Math.round(LIST_LENS_TUNING.panelTint * 100));
     this.panelFrost.set(LIST_LENS_TUNING.panelFrost);
   }
 }

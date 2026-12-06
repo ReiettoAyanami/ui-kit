@@ -82,7 +82,7 @@
     <mat-icon aria-hidden="true">{{ paused() ? 'play_arrow' : 'pause' }}</mat-icon>
     {{ paused() ? 'Play' : 'Pause' }}
   </button>
-  @if (look() === 'dots') {
+  @if (showDots()) {
     <!-- a dot an entry; the current one long, filling while it stays (the clock) -->
     <div class="dots">
       @for (item of items(); track $index; let i = $index) {
@@ -95,7 +95,7 @@
           (click)="choose(i)"
         >
           @if (i === current()) {
-            <span class="dot-fill" [class.running]="!paused() && !pressing()" (animationend)="next()"></span>
+            <span class="dot-fill" [class.running]="!paused() && !pressing()" (animationend)="dotFilled()"></span>
           }
         </button>
       }

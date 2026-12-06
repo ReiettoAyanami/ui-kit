@@ -53,7 +53,7 @@ describe('LensList', () => {
     expect(glass.blur).toBe(LIST_LENS_TUNING.frost);
   });
 
-  it('the legend look: each entry its outline, open where its name is; the chosen one's the clock', async () => {
+  it("the legend look: each entry its outline, open where its name is; the chosen one's the clock", async () => {
     const { element } = await make('stacked');
     expect(element.querySelectorAll('.outline').length).toBe(0);
     const path = outlinePath(200, 48, 8, 10, 90);

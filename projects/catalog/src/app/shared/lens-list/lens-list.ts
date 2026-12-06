@@ -179,6 +179,12 @@ export class LensList {
   readonly selected = model(0);
   readonly layout = input<LensListLayout>('stacked');
   readonly look = input<LensListLook>('plain');
+  /**
+   * A row of dots under the list too, a dot an entry, the current one long (lenzi, 2026-12-06, of B8: "maybe also add
+   * the dots down too"): the clock where the look has none of its own, else filling with it.
+   */
+  readonly dots = input(false);
+  protected readonly showDots = computed(() => this.dots() || this.look() === 'dots');
   readonly spacing = input<LensListSpacing>({ height: 64, x: 16, gap: 0, inset: 12 });
   /** A capsule (Material 3's drawer: a stadium) or not (corners concentric with the panel's); null: as tuned. */
   readonly capsule = input<boolean | null>(null);
@@ -189,7 +195,8 @@ export class LensList {
   /** How long an entry stays chosen before the next, ms (the showcase's). */
   readonly interval = input(7000);
 
-  protected readonly paused = signal(false);
+  /** Paused until Play is pressed (lenzi, 2026-12-06: "pause them by default"). */
+  protected readonly paused = signal(true);
   protected readonly pressing = signal(false);
   protected readonly dragging = signal(false);
   protected readonly moving = signal(false);
@@ -264,6 +271,11 @@ export class LensList {
 
   /** The clock is in the entries (a line, a fill, a bar), not under the list nor round its title. */
   protected readonly clockInEntry = computed(() => !['dots', 'legend', 'ring'].includes(this.look()));
+
+  /** A dot filled: the next entry, only where the dots are the clock (else the look's own clock says when). */
+  protected dotFilled(): void {
+    if (this.look() === 'dots') this.next();
+  }
 
   protected number(index: number): string {
     return String(index + 1).padStart(2, '0');

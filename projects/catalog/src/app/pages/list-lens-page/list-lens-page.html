@@ -16,7 +16,9 @@
         </div>
       }
     </div>
-    <app-lens-list [items]="items" [(selected)]="current" [tuning]="tuning()" />
+    <!-- B8, kept (lenzi, 2026-12-06: "keep the last one you make"): each entry a box, its name a legend, the chosen
+         one's outline the clock -->
+    <app-lens-list [items]="items" [(selected)]="current" [tuning]="tuning()" look="legend" [spacing]="spacing" [capsule]="false" />
   </section>
 
   <section class="controls lenzi-surface" aria-label="The lens">

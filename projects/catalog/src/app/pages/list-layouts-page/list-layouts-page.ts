@@ -87,6 +87,8 @@ export interface ListLookProposal {
   name: string;
   note: string;
   look: LensListLook;
+  /** Dots under the list too. */
+  dots?: boolean;
   /** Its height: B's 72, or Material 3's three lines (88) with a word over the name. */
   height: number;
 }
@@ -104,6 +106,7 @@ export const LIST_LOOKS: readonly ListLookProposal[] = [
   { letter: 'B6', name: 'A bar at the edge', note: 'The clock a thin bar at the entry’s left edge, filling down.', look: 'edge', height: 72 },
   { letter: 'B7', name: 'Dots under the list', note: 'The clock out of the entries: a dot a slide beside Pause, the current one long and filling.', look: 'dots', height: 72 },
   { letter: 'B8', name: 'The name a legend, the outline the clock', note: 'Each entry a box, its name on its top edge, its caption in it; the chosen one’s outline fills round from its name back to it.', look: 'legend', height: 48 },
+  { letter: 'B9', name: 'B8 with dots', note: 'B8, and under the list a dot a slide beside Pause, the current one long and filling with the outline.', look: 'legend', dots: true, height: 48 },
 ];
 
 /** Each example's icon and kind, for the looks that show them. */
