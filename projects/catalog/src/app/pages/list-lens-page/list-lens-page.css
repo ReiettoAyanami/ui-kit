@@ -1,0 +1,257 @@
+/* The page: the showcase as the components page has it, the lens's measures under it. */
+.page {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 32px;
+  }
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 24px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.showcase {
+  display: grid;
+  gap: 24px;
+  padding: 20px;
+  border-radius: var(--lenzi-widget-radius);
+}
+
+@media (min-width: 900px) {
+  .showcase {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+  }
+}
+
+.stage {
+  display: grid;
+  min-width: 0;
+  min-height: 320px;
+}
+
+.slide {
+  display: grid;
+  min-width: 0;
+  animation: rise var(--lenzi-rise-duration) var(--lenzi-rise-easing) backwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--lenzi-panel-rise);
+  }
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The list: its lens dragged up and down (the page still scrolls sideways). */
+.list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  touch-action: pan-x;
+  user-select: none;
+  --list-lens-radius: var(--lenzi-panel-radius);
+}
+
+.list.capsule {
+  --list-lens-radius: 999px;
+}
+
+.entry {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 18px 14px;
+  border: none;
+  border-radius: var(--list-lens-radius);
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+  transition: color var(--lenzi-standard-duration) var(--lenzi-standard-easing);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.entry:focus-visible {
+  outline: var(--lenzi-border-focus) solid var(--mat-sys-primary);
+  outline-offset: -2px;
+}
+
+.entry.chosen {
+  color: var(--mat-sys-on-surface);
+}
+
+/* held, no entry marked: all the lens passes over is in the accent (its glass's) */
+.list.pressing .entry.chosen {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.name {
+  font: var(--mat-sys-title-small);
+}
+
+.caption {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* The lens: the tab bar's glass, tinted violet (lenzi, 2026-12-06: "dai una tinta viola al vetro"). At rest under the
+   words; pressed or on its way over them, larger, clear glass in the accent; drawn round its middle, so it grows from
+   there. */
+.lens {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  border-radius: var(--list-lens-radius);
+  background-color: var(--list-lens-tint);
+  box-shadow:
+    0 2px 10px rgb(0 0 0 / 0.2),
+    inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
+  backdrop-filter: blur(1.5px);
+  pointer-events: none;
+  color: var(--mat-sys-primary);
+  transition:
+    translate 480ms cubic-bezier(0.34, 1.45, 0.5, 1),
+    scale 260ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.list.pressing .lens,
+.list.moving .lens {
+  z-index: 2;
+  background-color: color-mix(in srgb, var(--list-lens-tint) 50%, transparent);
+  box-shadow:
+    0 6px 22px rgb(0 0 0 / 0.28),
+    inset 0 0 0 1px color-mix(in srgb, var(--mat-sys-primary) 40%, transparent);
+}
+
+.list.pressing .lens {
+  transition:
+    translate 300ms cubic-bezier(0.3, 1.2, 0.6, 1),
+    scale 220ms cubic-bezier(0.3, 1.35, 0.6, 1),
+    background-color 0s,
+    box-shadow 160ms ease;
+}
+
+.list.dragging .lens {
+  transition:
+    translate 50ms linear,
+    scale 90ms linear,
+    background-color 0s;
+}
+
+/* the clock: a line under the current entry that fills while its slide stays */
+.clock {
+  position: absolute;
+  inset: auto 18px 6px;
+  display: block;
+  height: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 14%, transparent);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--mat-sys-primary);
+  transform-origin: left;
+  animation: clock var(--list-lens-interval) linear both paused;
+}
+
+.fill.running {
+  animation-play-state: running;
+}
+
+@keyframes clock {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.pause {
+  align-self: flex-start;
+}
+
+.controls {
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: var(--lenzi-widget-radius);
+}
+
+.controls-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.controls-title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px 32px;
+}
+
+.control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.control-name {
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+}
+
+.value {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lens,
+  .list.pressing .lens,
+  .list.dragging .lens,
+  .slide {
+    animation: none;
+    transition: none;
+  }
+}
