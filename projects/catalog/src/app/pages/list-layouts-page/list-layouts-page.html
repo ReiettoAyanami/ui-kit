@@ -2,9 +2,9 @@
      e spaziatura delle singole li"), each live, in its frosted violet panel over a busy backdrop. -->
 <main class="page">
   <p class="lead">
-    The showcase's list laid out six ways, each tighter than now (10 px above, 14 under, 4 between). Each in its panel:
-    a little room round it, violet, frosted, over moving shapes standing in for the page's scene, so you see them,
-    barely. Each is live: press an entry, drag the lens, let go.
+    The showcase's list after the guidelines: Material 3's navigation drawer and list, Apple's sidebar. Each panel keeps
+    its entries 10 or 12 px from its edge, the lens's corners following its own (or a capsule), each entry as tall as the
+    guideline says, its words in its middle. Each is live: press an entry, drag the lens, let go.
   </p>
 
   <div class="layouts">
@@ -13,7 +13,7 @@
         <div class="head">
           <span class="name">{{ proposal.letter }} · {{ proposal.name }}</span>
           <span class="note">{{ proposal.note }}</span>
-          <span class="spec">{{ proposal.spacing.y }} px above · {{ proposal.spacing.x }} px beside · {{ proposal.spacing.gap }} px between</span>
+          <span class="spec">{{ proposal.source }}</span>
         </div>
         <div class="stage">
           <div class="backdrop" aria-hidden="true">
@@ -22,7 +22,7 @@
             <span class="shape three"></span>
             <span class="lines"></span>
           </div>
-          <app-lens-list class="list" [items]="items" [layout]="proposal.layout" [spacing]="proposal.spacing" />
+          <app-lens-list class="list" [items]="items" [layout]="proposal.layout" [spacing]="proposal.spacing" [capsule]="proposal.capsule" />
         </div>
       </section>
     }

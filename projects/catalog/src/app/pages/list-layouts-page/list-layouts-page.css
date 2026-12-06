@@ -120,7 +120,7 @@
 
 .list {
   position: relative;
-  width: min(100%, 290px);
+  width: min(100%, 320px);
 }
 
 @media (prefers-reduced-motion: reduce) {

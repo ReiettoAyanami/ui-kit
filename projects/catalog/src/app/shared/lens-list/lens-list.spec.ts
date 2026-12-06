@@ -13,6 +13,7 @@ describe('LensList', () => {
     const fixture = TestBed.createComponent(LensList);
     fixture.componentRef.setInput('items', ITEMS);
     fixture.componentRef.setInput('layout', layout);
+    fixture.componentRef.setInput('spacing', { height: 56, x: 16, gap: 0, inset: 12 });
     await fixture.whenStable();
     fixture.detectChanges();
     return { fixture, element: fixture.nativeElement as HTMLElement };

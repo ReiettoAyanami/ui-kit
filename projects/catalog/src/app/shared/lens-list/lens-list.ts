@@ -31,14 +31,21 @@ export interface LensListItem {
  */
 export type LensListLayout = 'stacked' | 'inline' | 'reveal' | 'numbered' | 'divided';
 
-/** The room in and between entries, px. */
+/**
+ * The room in, round and between entries, px, as the guidelines measure it (lenzi, 2026-12-06: "lo spacing é strano in
+ * tutte, la barra é troppo vicina all'angolo ... cerca degli esempi online segui quelli"): an entry's height (its words
+ * in its middle), the room left and right of its words, between two entries, and between the panel's edge and them
+ * (Material 3's navigation drawer: 12; Apple's sidebar: about 10).
+ */
 export interface LensListSpacing {
-  /** Above and under an entry's words. */
-  y: number;
-  /** Left and right of them. */
+  /** An entry's height: Material 3's list, 56 one line, 72 two; Apple's sidebar, 24 to 32. */
+  height: number;
+  /** Left and right of its words: Material 3's 16. */
   x: number;
-  /** Between two entries. */
+  /** Between two entries: none in both. */
   gap: number;
+  /** Between the panel's edge and the entries: Material 3's drawer 12. */
+  inset: number;
 }
 
 /** The lens's measures, and the panel's round the list. */
@@ -115,7 +122,8 @@ const SETTLE = 480;
   host: {
     '[class.panel]': 'panel()',
     '[style.--lens-list-interval]': 'interval() + "ms"',
-    '[style.--lens-list-y]': 'spacing().y + "px"',
+    '[style.--lens-list-height]': 'spacing().height + "px"',
+    '[style.--lens-list-inset]': 'spacing().inset + "px"',
     '[style.--lens-list-x]': 'spacing().x + "px"',
     '[style.--lens-list-gap]': 'spacing().gap + "px"',
     '[style.--lens-list-panel-tint]': 'panelTint()',
@@ -127,7 +135,10 @@ export class LensList {
   readonly label = input('Pieces of the kit in use');
   readonly selected = model(0);
   readonly layout = input<LensListLayout>('stacked');
-  readonly spacing = input<LensListSpacing>({ y: 8, x: 14, gap: 2 });
+  readonly spacing = input<LensListSpacing>({ height: 64, x: 16, gap: 0, inset: 12 });
+  /** A capsule (Material 3's drawer: a stadium) or not (corners concentric with the panel's); null: as tuned. */
+  readonly capsule = input<boolean | null>(null);
+  protected readonly round = computed(() => this.capsule() ?? this.tuning().capsule);
   readonly tuning = input<ListLensTuning>(LIST_LENS_TUNING);
   /** In a panel of its own: room round it, violet, frosted. */
   readonly panel = input(true);
@@ -188,7 +199,7 @@ export class LensList {
     glass.fine(true);
     // measured again when the entries, the chosen one (a caption shown only under it), their layout or room change
     effect(() => {
-      void [this.entries(), this.current(), this.layout(), this.spacing(), this.tuning().capsule];
+      void [this.entries(), this.current(), this.layout(), this.spacing(), this.round()];
       untracked(() => queueMicrotask(() => this.measure()));
     });
     const destroy = inject(DestroyRef);
