@@ -28,13 +28,11 @@ describe('HomeGrainyPage', () => {
     return { fixture, element, choose, layers };
   }
 
-  it('shows the home on a screen, a liquid to stir first: Stir, the liquid alone behind the page', async () => {
+  it('shows the home on a screen, a liquid to stir first: Stir, with the hero\'s blobs in it', async () => {
     const { element } = await render();
     expect(element.querySelector('.screen .display')?.textContent).toBe('Lowk');
     expect(element.querySelectorAll('.screen lenzi-bento-tile').length).toBe(7);
-    expect(element.querySelectorAll('.screen > .layer').length).toBe(1);
     expect(element.querySelector('.screen > .layer app-fluid-speckle')).not.toBeNull();
-    expect(element.querySelector('.screen lenzi-scene')).toBeNull();
     expect(element.querySelector('.about-name')?.textContent).toBe('Stir');
   });
 
@@ -47,6 +45,26 @@ describe('HomeGrainyPage', () => {
     await choose('Proposal', 'Rise');
     expect(mode()).toBe('rise');
     expect(element.querySelector('.about-name')?.textContent).toBe('Rise');
+  });
+
+  it('puts the hero\'s blobs in the liquid: the scene under it, the liquid told of them; or the liquid alone', async () => {
+    const { fixture, element, choose } = await render();
+    const fluid = () => fixture.debugElement.query((d) => d.name === 'app-fluid-speckle')?.componentInstance as {
+      blobs(): unknown;
+      lights(): readonly (string | null)[];
+    };
+    const layers = element.querySelectorAll('.screen > .layer');
+    expect(layers.length).toBe(2);
+    expect(layers[0]!.querySelector('lenzi-scene')).not.toBeNull();
+    expect(layers[1]!.classList.contains('over-blobs')).toBe(true);
+    expect(fluid().blobs()).not.toBeNull();
+    // the two lamps light the ink, the glass does not
+    expect(fluid().lights()).toEqual(['#5f00c0', null, '#9d6bff']);
+
+    await choose('With', 'Liquid only');
+    expect(element.querySelectorAll('.screen > .layer').length).toBe(1);
+    expect(element.querySelector('.screen lenzi-scene')).toBeNull();
+    expect(fluid().blobs()).toBeNull();
   });
 
   it('keeps the liquid speckle as an option: Violet, the ink alone behind the page', async () => {

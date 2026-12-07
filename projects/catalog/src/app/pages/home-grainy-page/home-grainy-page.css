@@ -86,6 +86,11 @@
   height: 0;
 }
 
+/* the liquid over the blobs: each pixel the lighter of the two, so the blobs show where the liquid is dark */
+.over-blobs {
+  mix-blend-mode: lighten;
+}
+
 /* Melt: the scene a little larger than the screen, bent, blurred and speckled */
 .melt {
   inset: -12%;

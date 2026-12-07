@@ -1,6 +1,16 @@
 import { Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, booleanAttribute, computed, effect, inject, input, numberAttribute } from '@angular/core';
 
+import type { BlobState } from '@lenzi/ui-kit/backgrounds';
+
 import { Rgb, resolveColour } from '../liquid-speckle/liquid-speckle';
+
+/** What draws blobs the liquid flows round: a scene (`<lenzi-scene>`), its blobs as drawn in its last picture. */
+export interface FluidBlobSource {
+  blobsDrawn(): readonly BlobState[];
+}
+
+/** The most blobs the liquid knows of. */
+const MAX_BLOBS = 4;
 
 /**
  * How the liquid behaves:
@@ -44,10 +54,34 @@ in vec2 vR;
 in vec2 vT;
 in vec2 vB;
 out vec4 o;
+// the blobs: where (0..1), how large (on the box's height), 0 or 1 for whether there is one; the box's width on its
+// height
+uniform vec4 uBlobs[${MAX_BLOBS}];
+uniform float uBoxAspect;
+// how far inside a blob a point is: 1 inside, 0 outside, soft over its edge
+float inside(int i) {
+  vec4 b = uBlobs[i];
+  vec2 d = (vUv - b.xy) * vec2(uBoxAspect, 1.0);
+  return b.w * (1.0 - smoothstep(0.82, 1.0, length(d) / max(b.z, 0.0001)));
+}
 `;
 
 /** The passes of the simulation (Jos Stam's "stable fluids"): a pressure solve keeps the liquid from piling up. */
 const PASSES = {
+  // the blobs are solid: inside them the liquid moves as they do, so it flows round them and they push it as they go
+  obstacles: `uniform sampler2D uVelocity; uniform vec2 uBlobVelocity[${MAX_BLOBS}];
+    void main() {
+      vec2 v = texture(uVelocity, vUv).xy;
+      for (int i = 0; i < ${MAX_BLOBS}; i++) v = mix(v, uBlobVelocity[i], inside(i));
+      o = vec4(v, 0.0, 1.0);
+    }`,
+  // and no ink stays inside them: what is carried or poured in fades there
+  clear: `uniform sampler2D uDye; uniform float uRate;
+    void main() {
+      float solid = 0.0;
+      for (int i = 0; i < ${MAX_BLOBS}; i++) solid = max(solid, inside(i));
+      o = texture(uDye, vUv) * (1.0 - solid * clamp(uRate, 0.0, 1.0));
+    }`,
   // a soft round dab added to a field: motion (xy) or ink (its colour times its amount, and the amount)
   splat: `uniform sampler2D uTarget; uniform float uAspect; uniform vec2 uPoint; uniform vec4 uValue; uniform float uRadius;
     void main() {
@@ -128,11 +162,14 @@ const PASSES = {
     void main() {
       float bend = 0.05 * sin(vUv.y * 5.0 + uTime * 0.25) + 0.03 * sin(vUv.y * 13.0 - uTime * 0.4);
       float band = 1.0 - smoothstep(uBand.y, uBand.y + uBand.z, abs(vUv.x + bend - uBand.x));
+      // the column round the blobs, never inside them
+      for (int i = 0; i < ${MAX_BLOBS}; i++) band *= 1.0 - inside(i);
       o = mix(texture(uDye, vUv), vec4(uInk * band, band), clamp(uRate, 0.0, 1.0));
     }`,
   // the picture: the ink whole where it is thick, speckles where it thins, a still speckle over everything (as
   // LiquidSpeckle)
   display: `uniform sampler2D uDye; uniform float uDpr; uniform vec3 uBase; uniform vec2 uCut; uniform float uGrain; uniform float uEdge;
+    uniform vec4 uLights[${MAX_BLOBS}];
     float hash(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
       p += dot(p, p + 45.32);
@@ -142,6 +179,13 @@ const PASSES = {
       vec4 dye = texture(uDye, vUv);
       float amount = dye.a;
       vec3 ink = clamp(dye.rgb / max(amount, 0.0001), 0.0, 1.0);
+      // a lamp lights the ink near it, in its colour, less and less further off
+      for (int i = 0; i < ${MAX_BLOBS}; i++) {
+        vec4 b = uBlobs[i];
+        float off = length((vUv - b.xy) * vec2(uBoxAspect, 1.0)) / max(b.z, 0.0001) - 1.0;
+        ink += uLights[i].rgb * uLights[i].a * b.w * exp(-max(off, 0.0) * 4.0);
+      }
+      ink = clamp(ink, 0.0, 1.0);
       float thick = smoothstep(uCut.x, uCut.y, amount);
       vec2 cell = floor(gl_FragCoord.xy / uDpr);
       float n1 = hash(cell * 0.731 + 3.1);
@@ -152,7 +196,8 @@ const PASSES = {
 } as const;
 
 type PassName = keyof typeof PASSES;
-type Value = number | readonly number[] | Target;
+/** A uniform's value: a number, a vector, a texture, or an array of vectors (`vec2s` or `vec4s`). */
+type Value = number | readonly number[] | Target | { vec2s: Float32Array } | { vec4s: Float32Array };
 interface Pass {
   program: WebGLProgram;
   uniforms: Map<string, WebGLUniformLocation>;
@@ -213,6 +258,14 @@ export class FluidSpeckle {
   readonly edge = input(0.75, { transform: numberAttribute });
   /** How strongly it curls. */
   readonly curl = input(20, { transform: numberAttribute });
+  /**
+   * The blobs it flows round (lenzi, 2026-12-07: "Falla interagire con i blob"): a scene behind or over it, of the
+   * same box. Inside them the liquid moves as they do, so it parts round them and they push it as they wander (or
+   * follow the pointer); no ink stays inside them.
+   */
+  readonly blobs = input<FluidBlobSource | null>(null);
+  /** Each blob's light, in the order of the scene's blobs: a colour lights the ink near it (a lamp), null none. */
+  readonly lights = input<readonly (string | null)[]>([]);
   readonly animate = input(true, { transform: booleanAttribute });
 
   private readonly document = inject(DOCUMENT);
@@ -234,7 +287,12 @@ export class FluidSpeckle {
   private fresh = true;
   private splats: Splat[] = [];
   private pointer: { x: number; y: number; at: number } | null = null;
-  private colours: { key: string; base: Rgb; ink: Rgb; ink2: Rgb } | null = null;
+  private colours: { key: string; base: Rgb; ink: Rgb; ink2: Rgb; lights: (Rgb | null)[] } | null = null;
+  /** The blobs as the passes take them, and where they were in the frame before (to know how they move). */
+  private readonly blobPlaces = new Float32Array(MAX_BLOBS * 4);
+  private readonly blobVelocities = new Float32Array(MAX_BLOBS * 2);
+  private readonly blobLights = new Float32Array(MAX_BLOBS * 4);
+  private blobsBefore: readonly { x: number; y: number }[] = [];
 
   private readonly look = computed(() => ({
     mode: this.mode(),
@@ -246,6 +304,7 @@ export class FluidSpeckle {
     grain: this.grain(),
     edge: this.edge(),
     curl: this.curl(),
+    lights: this.lights(),
   }));
 
   constructor() {
@@ -433,9 +492,12 @@ export class FluidSpeckle {
     if (texelAt && size) gl.uniform2f(texelAt, 1 / size.width, 1 / size.height);
     let unit = 0;
     for (const [key, value] of Object.entries(values)) {
-      const location = pass.uniforms.get(key);
+      // an array's uniform is named after its first item
+      const location = pass.uniforms.get(key) ?? pass.uniforms.get(`${key}[0]`);
       if (!location) continue;
       if (typeof value === 'number') gl.uniform1f(location, value);
+      else if ('vec2s' in value) gl.uniform2fv(location, value.vec2s);
+      else if ('vec4s' in value) gl.uniform4fv(location, value.vec4s);
       else if (Array.isArray(value)) {
         const v = value as readonly number[];
         if (v.length === 2) gl.uniform2f(location, v[0]!, v[1]!);
@@ -497,7 +559,7 @@ export class FluidSpeckle {
     const look = this.look();
     const mode = MODES[look.mode];
     // the colours resolved once per look, not at every frame
-    const key = [look.base, look.ink, look.ink2].join('|');
+    const key = [look.base, look.ink, look.ink2, ...look.lights].join('|');
     if (this.colours?.key !== key) {
       const ink = resolveColour(this.document, this.host, look.ink) ?? ([0.42, 0.12, 0.84] as const);
       this.colours = {
@@ -505,8 +567,10 @@ export class FluidSpeckle {
         base: resolveColour(this.document, this.host, look.base) ?? [0.12, 0.12, 0.13],
         ink,
         ink2: look.ink2 ? (resolveColour(this.document, this.host, look.ink2) ?? ink) : ink,
+        lights: look.lights.map((light) => (light ? resolveColour(this.document, this.host, light) : null)),
       };
     }
+    this.readBlobs(dt);
     const moving = this.animate() && !this.reducedMotion;
     if (this.fresh) this.begin(look.mode, look.band, moving);
     this.time += dt;
@@ -524,21 +588,53 @@ export class FluidSpeckle {
     const aspect = width / height;
     for (const splat of this.splats.splice(0)) this.splat(splat, aspect);
 
+    const blobs = { uBlobs: { vec4s: this.blobPlaces }, uBoxAspect: aspect };
+    // slowly: ink poured over a blob is drunk by it, not gone at once
+    this.flip(dye, 'clear', { ...blobs, uDye: dye.read, uRate: 2.5 * dt });
     if (look.mode === 'stir') {
-      this.flip(dye, 'settle', { uDye: dye.read, uBand: look.band, uInk: this.colours.ink, uRate: mode.settle * dt, uTime: this.time });
+      this.flip(dye, 'settle', { ...blobs, uDye: dye.read, uBand: look.band, uInk: this.colours.ink, uRate: mode.settle * dt, uTime: this.time });
     }
     this.run('curl', this.curlField, { uVelocity: velocity.read });
     this.flip(velocity, 'vorticity', { uVelocity: velocity.read, uCurl: this.curlField!, uCurlStrength: look.curl, uDt: dt });
     if (mode.rise && moving) this.flip(velocity, 'rise', { uVelocity: velocity.read, uDye: dye.read, uRise: mode.rise, uDt: dt });
+    this.flip(velocity, 'obstacles', { ...blobs, uVelocity: velocity.read, uBlobVelocity: { vec2s: this.blobVelocities } });
     this.run('divergence', this.divergence, { uVelocity: velocity.read });
     this.flip(pressure, 'scale', { uTexture: pressure.read, uValue: 0.8 });
     for (let i = 0; i < 20; i++) this.flip(pressure, 'pressure', { uPressure: pressure.read, uDivergence: this.divergence! });
     this.flip(velocity, 'gradient', { uPressure: pressure.read, uVelocity: velocity.read });
+    this.flip(velocity, 'obstacles', { ...blobs, uVelocity: velocity.read, uBlobVelocity: { vec2s: this.blobVelocities } });
     const simTexel = [1 / velocity.read.width, 1 / velocity.read.height] as const;
     this.flip(velocity, 'advect', { uVelocity: velocity.read, uSource: velocity.read, uSimTexel: simTexel, uDt: dt, uFade: mode.motionFade });
     this.flip(dye, 'advect', { uVelocity: velocity.read, uSource: dye.read, uSimTexel: simTexel, uDt: dt, uFade: mode.inkFade });
 
-    this.run('display', null, { uDye: dye.read, uDpr: dpr, uBase: this.colours.base, uCut: look.cut, uGrain: look.grain, uEdge: look.edge });
+    this.run('display', null, { ...blobs, uLights: { vec4s: this.blobLights }, uDye: dye.read, uDpr: dpr, uBase: this.colours.base, uCut: look.cut, uGrain: look.grain, uEdge: look.edge });
+  }
+
+  /** The blobs as their scene drew them last, in the box's 0..1 (from the bottom, as the passes count), how fast they
+   *  move (in the motion's cells a second), and the light of each. */
+  private readBlobs(dt: number): void {
+    const width = this.host.clientWidth;
+    const height = this.host.clientHeight;
+    const drawn = (this.blobs()?.blobsDrawn() ?? []).slice(0, MAX_BLOBS);
+    const cells = this.velocity ? [this.velocity.read.width, this.velocity.read.height] : [0, 0];
+    this.blobPlaces.fill(0);
+    this.blobVelocities.fill(0);
+    this.blobLights.fill(0);
+    const now = drawn.map((blob) => ({ x: blob.x / width, y: 1 - blob.y / height }));
+    drawn.forEach((blob, i) => {
+      const at = now[i]!;
+      this.blobPlaces.set([at.x, at.y, blob.radius / height, 1], i * 4);
+      const before = this.blobsBefore[i];
+      if (before && dt > 0) {
+        // a jump (another scene, a resize) is not a motion
+        const vx = ((at.x - before.x) * cells[0]!) / dt;
+        const vy = ((at.y - before.y) * cells[1]!) / dt;
+        if (Math.hypot(vx, vy) < 400) this.blobVelocities.set([vx, vy], i * 2);
+      }
+      const light = this.colours?.lights[i];
+      if (light) this.blobLights.set([light[0], light[1], light[2], 0.35], i * 4);
+    });
+    this.blobsBefore = now;
   }
 
   /** A dab of motion, and of ink when it carries some, in the ink of the moment. */
@@ -570,7 +666,15 @@ export class FluidSpeckle {
     }
     const [middle, half] = band;
     if (mode === 'stir') {
-      this.flip(this.dye!, 'settle', { uDye: this.dye!.read, uBand: band, uInk: this.colours!.ink, uRate: 1, uTime: 0 });
+      this.flip(this.dye!, 'settle', {
+        uBlobs: { vec4s: this.blobPlaces },
+        uBoxAspect: this.size.width / this.size.height,
+        uDye: this.dye!.read,
+        uBand: band,
+        uInk: this.colours!.ink,
+        uRate: 1,
+        uTime: 0,
+      });
       return;
     }
     const count = mode === 'pour' ? 7 : 4;

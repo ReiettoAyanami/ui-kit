@@ -127,6 +127,9 @@ export interface HomeGrainyProposal {
   melt?: boolean;
 }
 
+/** The liquid with the hero's blobs in it, or alone. */
+export type HomeFluidWith = 'blobs' | 'alone';
+
 export type HomeGrainySet = 'fluid' | 'ink' | 'grainy' | 'blobs' | 'grain';
 
 /** The grain of the Tile proposal, in its tile. */
@@ -630,6 +633,19 @@ export class HomeGrainyPage {
 
   protected readonly heroScene = OVERVIEW_HERO_SCENE;
   protected readonly heroPhoneScene = OVERVIEW_HERO_PHONE_SCENE;
+
+  /** The liquid with the hero's blobs in it (lenzi, 2026-12-07: "Falla interagire con i blob"), or alone. */
+  protected readonly fluidWiths: readonly LenziGlassOption<HomeFluidWith>[] = [
+    { value: 'blobs', label: 'Blobs' },
+    { value: 'alone', label: 'Liquid only' },
+  ];
+  protected readonly fluidWith = signal<HomeFluidWith | null>(this.query.get('with') === 'alone' ? 'alone' : 'blobs');
+  /** The scene under the liquid, whose blobs it flows round (none: the liquid alone). */
+  protected readonly fluidScene = viewChild<LenziSceneBackground>('fluidScene');
+  /** Each blob's light, in the scene's order: a lamp's colour lights the ink near it; the glass lights nothing. */
+  protected readonly fluidLights = computed(() =>
+    (this.phone() ? this.heroPhoneScene : this.heroScene).blobs.map((blob) => (blob.material === 'lamp' ? (blob.colour ?? null) : null)),
+  );
 
   /** The screen's size, px, and the stage's: laid out at DESIGN_WIDTH (a phone: its own width) and shrunk to fit. */
   private readonly screenSize = signal({ width: DESIGN_WIDTH, height: 900 });

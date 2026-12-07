@@ -113,6 +113,9 @@
     @if (set() === 'grain') {
       <lenzi-glass-segmented label="Where" [options]="places" [(value)]="place" />
     }
+    @if (set() === 'fluid') {
+      <lenzi-glass-segmented label="With" [options]="fluidWiths" [(value)]="fluidWith" />
+    }
     <button mat-button type="button" class="whole" (click)="full.set(true)">
       <mat-icon aria-hidden="true">open_in_full</mat-icon>Whole window
     </button>
@@ -124,8 +127,16 @@
     <!-- the layers behind the page, fixed to the screen (the page scrolls over them as over the home's background);
          both draw an opaque picture, so the upper one is blended into the lower one -->
     @if (proposal().fluid; as fluid) {
-      <div class="layer lenzi-backdrop" aria-hidden="true">
+      <!-- the blobs under the liquid; the liquid lightens them only where its ink is lighter, and flows round them -->
+      @if (fluidWith() === 'blobs') {
+        <div class="layer lenzi-backdrop" aria-hidden="true">
+          <lenzi-scene #fluidScene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
+        </div>
+      }
+      <div class="layer lenzi-backdrop" aria-hidden="true" [class.over-blobs]="fluidWith() === 'blobs'">
         <app-fluid-speckle
+          [blobs]="fluidScene() ?? null"
+          [lights]="fluidLights()"
           [mode]="fluid.mode"
           [base]="fluid.base"
           [ink]="fluid.ink"
