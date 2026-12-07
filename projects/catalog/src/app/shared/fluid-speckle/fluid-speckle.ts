@@ -207,15 +207,20 @@ const PASSES = {
       // inside a blob the smoke moves as the blob does
       o = vec4(m.x > 0.5 ? m.yz : v, 0.0, 1.0);
     }`,
-  // the picture: as many speckles as there is smoke, fewer and fewer as it thins; its colour turning as it rises;
-  // a lamp lighting the smoke near it; none on a blob (at the blob's own edge, to the px); a still speckle over
-  // everything (as LiquidSpeckle)
-  display: `uniform sampler2D uDye; uniform float uDpr; uniform vec3 uBase; uniform vec3 uInk; uniform vec3 uInk2;
-    uniform vec2 uCut; uniform float uGrain; uniform float uEdge; uniform vec4 uLights[${MAX_BLOBS}];
-    float hash(vec2 p) {
-      p = fract(p * vec2(123.34, 456.21));
-      p += dot(p, p + 45.32);
-      return fract(p.x * p.y);
+  // the picture, a grainy gradient (as the kit's grainy backgrounds): the smoke a soft haze, and over it speckles, as
+  // many as there is smoke, each of its own brightness, so they glitter rather than print; fewer and fewer as it thins;
+  // its colour turning as it rises; a lamp lighting the smoke near it; none on a blob (at its own edge, to the px);
+  // a still speckle over everything. One speckle a device pixel, its draw from an integer hash (a float one, at the
+  // GPU's precision, gave neighbours alike draws: clumps and rows of dots, lenzi 2026-12-07: "provaci almeno a farlo
+  // bello")
+  display: `uniform sampler2D uDye; uniform sampler2D uGlow; uniform vec2 uGlowTexel; uniform vec3 uBase; uniform vec3 uInk; uniform vec3 uInk2;
+    uniform vec2 uCut; uniform float uGrain; uniform float uEdge; uniform float uHaze; uniform vec4 uLights[${MAX_BLOBS}];
+    uvec3 pcg(uvec3 v) {
+      v = v * 1664525u + 1013904223u;
+      v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+      v ^= v >> 16u;
+      v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+      return v;
     }
     void main() {
       float amount = texture(uDye, vUv).a * (1.0 - solid(vUv, 1.0));
@@ -228,12 +233,19 @@ const PASSES = {
       }
       ink = clamp(ink, 0.0, 1.0);
       float thick = smoothstep(uCut.x, uCut.y, amount);
-      vec2 cell = floor(gl_FragCoord.xy / uDpr);
-      float n1 = hash(cell * 0.731 + 3.1);
-      float n2 = hash(cell * 1.317 + 7.7);
-      // strictly under: where there is no smoke, no speckle (step(n1, 0) lit the cells whose draw came out at 0)
-      float a = mix(thick, float(n1 < thick), uEdge * smoothstep(0.98, 0.3, thick));
-      o = vec4(mix(uBase, ink, a) + (n2 - 0.5) * uGrain, 1.0);
+      vec3 draw = vec3(pcg(uvec3(uvec2(gl_FragCoord.xy), 7u))) / 4294967295.0;
+      // the haze: the smoke blurred wide (its copy at the motion's cells, nine taps), a soft cloud round the speckles
+      float glow = 0.0;
+      for (int gx = -1; gx <= 1; gx++) {
+        for (int gy = -1; gy <= 1; gy++) glow += texture(uGlow, vUv + vec2(gx, gy) * uGlowTexel * 1.5).a;
+      }
+      glow = glow / 9.0 * (1.0 - solid(vUv, 1.0));
+      // rising quickly from nothing, so thin smoke has its veil too
+      float haze = uHaze * pow(clamp(glow / (uCut.y * 0.7), 0.0, 1.0), 0.6);
+      // a speckle where the draw is under the smoke's amount (strictly: none where there is none), of its own brightness
+      float speckle = float(draw.x < thick) * (0.45 + 0.55 * draw.y);
+      float a = mix(thick, haze + (1.0 - haze) * speckle, uEdge * smoothstep(1.0, 0.35, thick));
+      o = vec4(mix(uBase, ink, clamp(a, 0.0, 1.0)) + (draw.z - 0.5) * uGrain, 1.0);
     }`,
 } as const;
 
@@ -306,6 +318,8 @@ export class FluidSpeckle {
   /** The speckle over everything, and how much of the smoke is speckles rather than whole. */
   readonly grain = input(0.035, { transform: numberAttribute });
   readonly edge = input(1, { transform: numberAttribute });
+  /** How much of the smoke is a soft haze under its speckles (0: speckles alone). */
+  readonly haze = input(0.5, { transform: numberAttribute });
   /** The blobs it flows round: a scene behind or over it, of the same box. */
   readonly blobs = input<FluidBlobSource | null>(null);
   /** Each blob's light, in the order of the scene's blobs: a colour lights the smoke near it (a lamp), null none. */
@@ -324,6 +338,7 @@ export class FluidSpeckle {
   private divergence: Target | null = null;
   private curlField: Target | null = null;
   private mask: Target | null = null;
+  private glow: Target | null = null;
   private size = { width: 0, height: 0, dpr: 1 };
   private time = 0;
   private last: number | null = null;
@@ -526,13 +541,14 @@ export class FluidSpeckle {
       this.fresh = true;
     }
     this.drop([before.velocity?.read, before.velocity?.write, before.dye?.read, before.dye?.write]);
-    this.drop([this.pressure?.read, this.pressure?.write, this.divergence, this.curlField, this.mask]);
+    this.drop([this.pressure?.read, this.pressure?.write, this.divergence, this.curlField, this.mask, this.glow]);
     this.velocity = velocity;
     this.dye = dye;
     this.pressure = this.double(mw, mh);
     this.divergence = this.target(mw, mh);
     this.curlField = this.target(mw, mh);
     this.mask = this.target(mw, mh);
+    this.glow = this.target(mw, mh);
   }
 
   /** One pass drawn into `into` (the screen when null), its uniforms and textures given by name; `uTexel` is the cell
@@ -651,9 +667,13 @@ export class FluidSpeckle {
       this.step(dt * this.speed());
     }
     const { base, ink, ink2 } = this.colours;
+    // the smoke at the motion's cells: the haze's blur
+    this.run('scale', this.glow, { uTexture: this.dye!.read, uValue: 1 });
     this.run('display', null, {
       uDye: this.dye!.read,
-      uDpr: dpr,
+      uGlow: this.glow!,
+      uGlowTexel: [1 / this.glow!.width, 1 / this.glow!.height],
+      uHaze: this.haze(),
       uBase: base,
       uInk: ink,
       uInk2: ink2,
