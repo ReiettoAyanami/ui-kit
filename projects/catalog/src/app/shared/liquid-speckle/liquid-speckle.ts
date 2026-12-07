@@ -98,7 +98,8 @@ void main() {
   float n1 = hash(cell * 0.731 + 3.1);
   float n2 = hash(cell * 1.317 + 7.7);
   // whole where it is thick, speckles only where it thins (the poster: solid middles, dissolving edges)
-  float a = mix(ink, step(n1, ink), uEdge * smoothstep(0.95, 0.35, ink));
+  // strictly under: where there is no ink, no speckle (step(n1, 0) lit the cells whose draw came out at 0)
+  float a = mix(ink, float(n1 < ink), uEdge * smoothstep(0.95, 0.35, ink));
 
   vec3 inkColour = mix(uInk, uInk2, uTwo * smoothstep(0.35, 0.75, r.x));
   vec3 colour = mix(uBase, inkColour, a);

@@ -130,10 +130,14 @@ const PASSES = {
       o = texture(uTarget, vUv) + uValue * exp(-dot(d, d) / uRadius);
     }`,
   // carried along by the motion, fading; nothing comes out of a blob
-  advect: `uniform sampler2D uVelocity; uniform sampler2D uSource; uniform sampler2D uMask; uniform vec2 uSimTexel; uniform float uDt; uniform float uFade;
+  // (the smoke also loses a little of itself each second, uDrain, so what is left of it goes to nothing instead of
+  // lingering everywhere as a trace that lit a speckle here and there)
+  advect: `uniform sampler2D uVelocity; uniform sampler2D uSource; uniform sampler2D uMask; uniform vec2 uSimTexel; uniform float uDt; uniform float uFade; uniform float uDrain;
     void main() {
       vec2 from = vUv - uDt * texture(uVelocity, vUv).xy * uSimTexel;
-      o = texture(uSource, from) / (1.0 + uFade * uDt) * (1.0 - texture(uMask, vUv).x);
+      vec4 carried = texture(uSource, from) / (1.0 + uFade * uDt) * (1.0 - texture(uMask, vUv).x);
+      carried.a = max(carried.a - uDrain * uDt, 0.0);
+      o = carried;
     }`,
   curl: `uniform sampler2D uVelocity;
     void main() {
@@ -227,7 +231,8 @@ const PASSES = {
       vec2 cell = floor(gl_FragCoord.xy / uDpr);
       float n1 = hash(cell * 0.731 + 3.1);
       float n2 = hash(cell * 1.317 + 7.7);
-      float a = mix(thick, step(n1, thick), uEdge * smoothstep(0.98, 0.3, thick));
+      // strictly under: where there is no smoke, no speckle (step(n1, 0) lit the cells whose draw came out at 0)
+      float a = mix(thick, float(n1 < thick), uEdge * smoothstep(0.98, 0.3, thick));
       o = vec4(mix(uBase, ink, a) + (n2 - 0.5) * uGrain, 1.0);
     }`,
 } as const;
@@ -698,8 +703,8 @@ export class FluidSpeckle {
     for (let i = 0; i < 24; i++) this.flip(pressure, 'pressure', { uPressure: pressure.read, uDivergence: this.divergence!, uMask: this.mask! });
     this.flip(velocity, 'gradient', { uPressure: pressure.read, uVelocity: velocity.read, uMask: this.mask! });
     const simTexel = [1 / velocity.read.width, 1 / velocity.read.height] as const;
-    this.flip(velocity, 'advect', { uVelocity: velocity.read, uSource: velocity.read, uMask: this.mask!, uSimTexel: simTexel, uDt: dt, uFade: 0.2 });
-    this.flip(dye, 'advect', { uVelocity: velocity.read, uSource: dye.read, uMask: this.mask!, uSimTexel: simTexel, uDt: dt, uFade: look.fade });
+    this.flip(velocity, 'advect', { uVelocity: velocity.read, uSource: velocity.read, uMask: this.mask!, uSimTexel: simTexel, uDt: dt, uFade: 0.2, uDrain: 0 });
+    this.flip(dye, 'advect', { uVelocity: velocity.read, uSource: dye.read, uMask: this.mask!, uSimTexel: simTexel, uDt: dt, uFade: look.fade, uDrain: 0.03 });
   }
 
   /** The blobs as their scene drew them last: where (0..1 from the bottom), how large (px), turned, of which shapes,
