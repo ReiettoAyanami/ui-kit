@@ -1,9 +1,30 @@
 import { Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, booleanAttribute, computed, effect, inject, input, numberAttribute } from '@angular/core';
 
-type Rgb = readonly [number, number, number];
+export type Rgb = readonly [number, number, number];
 
 /** A CSS variable (`--mat-sys-primary`) as its `var()`, any other colour as it is. */
 const cssColour = (colour: string) => (colour.trim().startsWith('--') ? `var(${colour.trim()})` : colour);
+
+/** A CSS variable or colour as sRGB 0..1, resolved by the browser inside `host` (its variables); null where it cannot. */
+export function resolveColour(document: Document, host: HTMLElement, css: string): Rgb | null {
+  const view = document.defaultView;
+  if (!view) return null;
+  const probe = document.createElement('span');
+  probe.style.display = 'none';
+  probe.style.color = cssColour(css);
+  host.appendChild(probe);
+  const computed = view.getComputedStyle(probe).color;
+  probe.remove();
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!computed || !context) return null;
+  context.fillStyle = '#000';
+  context.fillStyle = computed;
+  context.fillRect(0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
+  return [r / 255, g / 255, b / 255];
+}
 
 /**
  * The look: ink that flows (noise bent by noise, Inigo Quilez's domain warping), soft, dissolving into speckles at its
@@ -275,12 +296,12 @@ export class LiquidSpeckle {
     // the colours resolved once per look, not at every frame
     const key = [look.base, look.ink, look.ink2].join('|');
     if (this.colours?.key !== key) {
-      const ink = this.resolve(look.ink) ?? ([0.37, 0, 0.75] as const);
+      const ink = resolveColour(this.document, this.host, look.ink) ?? ([0.37, 0, 0.75] as const);
       this.colours = {
         key,
-        base: this.resolve(look.base) ?? [0.12, 0.12, 0.13],
+        base: resolveColour(this.document, this.host, look.base) ?? [0.12, 0.12, 0.13],
         ink,
-        ink2: look.ink2 ? (this.resolve(look.ink2) ?? ink) : ink,
+        ink2: look.ink2 ? (resolveColour(this.document, this.host, look.ink2) ?? ink) : ink,
       };
     }
     const { base, ink, ink2 } = this.colours;
@@ -301,26 +322,5 @@ export class LiquidSpeckle {
     gl.uniform1f(u('uWarp'), look.warp);
     gl.uniform1f(u('uSeed'), look.seed * 17.13);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  }
-
-  /** A CSS variable or colour as sRGB 0..1, resolved by the browser; null where it cannot. */
-  private resolve(css: string): Rgb | null {
-    const view = this.document.defaultView;
-    if (!view) return null;
-    const probe = this.document.createElement('span');
-    probe.style.display = 'none';
-    probe.style.color = cssColour(css);
-    this.host.appendChild(probe);
-    const computed = view.getComputedStyle(probe).color;
-    probe.remove();
-    const canvas = this.document.createElement('canvas');
-    canvas.width = canvas.height = 1;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!computed || !context) return null;
-    context.fillStyle = '#000';
-    context.fillStyle = computed;
-    context.fillRect(0, 0, 1, 1);
-    const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data;
-    return [r / 255, g / 255, b / 255];
   }
 }
