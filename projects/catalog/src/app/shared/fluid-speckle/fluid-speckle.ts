@@ -311,6 +311,8 @@ export class FluidSpeckle {
   /** Each blob's light, in the order of the scene's blobs: a colour lights the smoke near it (a lamp), null none. */
   readonly lights = input<readonly (string | null)[]>([]);
   readonly animate = input(true, { transform: booleanAttribute });
+  /** How fast it all goes: 1 as built, 0.5 half as fast (lenzi, 2026-12-07: "più lento"). The same smoke, slower. */
+  readonly speed = input(0.5, { transform: numberAttribute });
 
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -424,7 +426,9 @@ export class FluidSpeckle {
     if (!dx && !dy) return;
     // as strong across a wide box as up a tall one: the move measured on the shorter side
     const aspect = box.width / box.height;
-    this.pushes.push({ x, y, dx: dx * PUSH * Math.max(1, aspect), dy: dy * PUSH * Math.max(1, 1 / aspect) });
+    // as strong a blow however slow the smoke goes
+    const push = PUSH / Math.max(0.1, this.speed());
+    this.pushes.push({ x, y, dx: dx * push * Math.max(1, aspect), dy: dy * push * Math.max(1, 1 / aspect) });
     this.loop();
   }
 
@@ -644,7 +648,7 @@ export class FluidSpeckle {
       this.time = 0;
       for (let i = 0; i < WARM_UP * 60; i++) this.step(1 / 60);
     } else if (moving) {
-      this.step(dt);
+      this.step(dt * this.speed());
     }
     const { base, ink, ink2 } = this.colours;
     this.run('display', null, {

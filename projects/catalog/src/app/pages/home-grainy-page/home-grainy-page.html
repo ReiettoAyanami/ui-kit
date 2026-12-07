@@ -115,6 +115,9 @@
     }
     @if (set() === 'fluid') {
       <lenzi-glass-segmented label="With" [options]="fluidWiths" [(value)]="fluidWith" />
+      @if (proposal().soft && fluidWith() === 'blobs') {
+        <lenzi-glass-segmented label="Blur" [options]="blurs" [(value)]="blur" />
+      }
     }
     <button mat-button type="button" class="whole" (click)="full.set(true)">
       <mat-icon aria-hidden="true">open_in_full</mat-icon>Whole window
@@ -129,11 +132,11 @@
     @if (proposal().fluid; as fluid) {
       <!-- the blobs under the liquid; the liquid lightens them only where its ink is lighter, and flows round them -->
       @if (fluidWith() === 'blobs') {
-        <div class="layer lenzi-backdrop" aria-hidden="true">
+        <div class="layer lenzi-backdrop" aria-hidden="true" [class.soft-blobs]="proposal().soft && blur() === 'both'">
           <lenzi-scene #fluidScene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
         </div>
       }
-      <div class="layer lenzi-backdrop" aria-hidden="true" [class.over-blobs]="fluidWith() === 'blobs'">
+      <div class="layer lenzi-backdrop" aria-hidden="true" [class.over-blobs]="fluidWith() === 'blobs'" [class.soft-smoke]="proposal().soft">
         <app-fluid-speckle
           [blobs]="fluidScene() ?? null"
           [lights]="fluidLights()"

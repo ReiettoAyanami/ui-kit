@@ -36,18 +36,29 @@ describe('HomeGrainyPage', () => {
     expect(element.querySelector('.about-name')?.textContent).toBe('Plume');
   });
 
-  it('keeps four smokes, each breathed in at the foot its own way', async () => {
+  it('keeps four grainy smokes, each breathed in at the foot its own way', async () => {
     const { fixture, element, choose } = await render();
     const sources = () =>
       (fixture.debugElement.query((d) => d.name === 'app-fluid-speckle')?.componentInstance as { sources(): readonly unknown[] }).sources().length;
     expect(sources()).toBe(1);
     await choose('Proposal', 'Haze');
     expect(sources()).toBe(6);
-    await choose('Proposal', 'Threads');
+    await choose('Proposal', 'Wisps');
     expect(sources()).toBe(3);
     await choose('Proposal', 'Teal');
     expect(sources()).toBe(2);
     expect(element.querySelector('.about-name')?.textContent).toBe('Teal');
+  });
+
+  it('blurs the smoke in Soft, and the blobs too when chosen', async () => {
+    const { element, choose } = await render();
+    expect(element.querySelector('lenzi-glass-segmented[label="Blur"]')).toBeNull();
+    await choose('Proposal', 'Soft');
+    expect(element.querySelector('.screen > .soft-smoke app-fluid-speckle')).not.toBeNull();
+    expect(element.querySelector('.screen > .soft-blobs')).toBeNull();
+    await choose('Blur', 'Smoke and blobs');
+    expect(element.querySelector('.screen > .soft-blobs lenzi-scene')).not.toBeNull();
+    expect(element.querySelector('.screen > .soft-smoke')).not.toBeNull();
   });
 
   it('puts the hero\'s blobs in the liquid: the scene under it, the liquid told of them; or the liquid alone', async () => {

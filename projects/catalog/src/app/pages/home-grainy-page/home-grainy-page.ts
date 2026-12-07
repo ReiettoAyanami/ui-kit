@@ -107,9 +107,26 @@ export interface HomeFluid {
   grain: number;
 }
 
+/** Teal's smoke: much of it, in the theme's cyan; Soft's too, blurred. */
+const TEAL_SMOKE: HomeFluid = {
+  sources: [
+    { x: 0.28, width: 0.08, amount: 1.3 },
+    // at the right edge: the hero's words, between the two, stay readable
+    { x: 0.93, width: 0.07, amount: 1.1 },
+  ],
+  base: '--mat-sys-surface',
+  ink: '#00b8bc',
+  ink2: '#6fd8e4',
+  rise: 40,
+  fade: 0.12,
+  curl: 24,
+  cut: [0.05, 1.6],
+  grain: 0.035,
+};
+
 /** One way of bringing the grainy gradients into the home. */
 export interface HomeGrainyProposal {
-  id: 'fluid-plume' | 'fluid-haze' | 'fluid-threads' | 'fluid-teal' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
+  id: 'fluid-plume' | 'fluid-haze' | 'fluid-threads' | 'fluid-teal' | 'fluid-soft' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
   /** The blobs made grainy; the grain with the blobs; the grain alone, in their place. */
   set: HomeGrainySet;
   label: string;
@@ -124,12 +141,17 @@ export interface HomeGrainyProposal {
   speckle?: HomeSpeckle;
   /** A grainy liquid the pointer moves. */
   fluid?: HomeFluid;
+  /** The smoke blurred (and the blobs too, if chosen). */
+  soft?: boolean;
   /** Liquid speckle made of the hero's blobs: bent by a slow noise, blurred, speckled. */
   melt?: boolean;
 }
 
 /** The liquid with the hero's blobs in it, or alone. */
 export type HomeFluidWith = 'blobs' | 'alone';
+
+/** Soft: the smoke blurred, or the smoke and the blobs. */
+export type HomeBlur = 'smoke' | 'both';
 
 export type HomeGrainySet = 'fluid' | 'ink' | 'grainy' | 'blobs' | 'grain';
 
@@ -209,7 +231,8 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
   {
     id: 'fluid-threads',
     set: 'fluid',
-    label: 'Threads',
+    // one short word: five proposals fit a phone's row only so
+    label: 'Wisps',
     words:
       'Three thin threads, as of incense, rising straight, then wavering and breaking into curls of lilac speckles ' +
       'as they go up and round the blobs.',
@@ -239,21 +262,18 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       'plumes, under the name and at the right edge, slow to thin, filling the space round the blobs and lingering ' +
       'higher up before they leave.',
     grainy: null,
-    fluid: {
-      sources: [
-        { x: 0.28, width: 0.08, amount: 1.3 },
-        // at the right edge: the hero's words, between the two, stay readable
-        { x: 0.93, width: 0.07, amount: 1.1 },
-      ],
-      base: '--mat-sys-surface',
-      ink: '#00b8bc',
-      ink2: '#6fd8e4',
-      rise: 40,
-      fade: 0.12,
-      curl: 24,
-      cut: [0.05, 1.6],
-      grain: 0.035,
-    },
+    fluid: TEAL_SMOKE,
+  },
+  {
+    id: 'fluid-soft',
+    set: 'fluid',
+    label: 'Soft',
+    words:
+      "Teal's smoke blurred, its speckles melted into a soft haze; with Blur, the blobs blurred too, or kept sharp, " +
+      'to see which to keep.',
+    grainy: null,
+    fluid: TEAL_SMOKE,
+    soft: true,
   },
   // liquid speckle, after lenzi's poster: ink that flows, dissolving into speckles, a still speckle over everything
   {
@@ -679,6 +699,13 @@ export class HomeGrainyPage {
     { value: 'alone', label: 'Liquid only' },
   ];
   protected readonly fluidWith = signal<HomeFluidWith | null>(this.query.get('with') === 'alone' ? 'alone' : 'blobs');
+
+  /** Soft: what is blurred (lenzi, 2026-12-07: "vedo se tenere solo il fumo è sfocato o anche i blob"). */
+  protected readonly blurs: readonly LenziGlassOption<HomeBlur>[] = [
+    { value: 'smoke', label: 'Smoke' },
+    { value: 'both', label: 'Smoke and blobs' },
+  ];
+  protected readonly blur = signal<HomeBlur | null>(this.query.get('blur') === 'both' ? 'both' : 'smoke');
   /** The scene under the liquid, whose blobs it flows round (none: the liquid alone). */
   protected readonly fluidScene = viewChild<LenziSceneBackground>('fluidScene');
   /** Each blob's light, in the scene's order: a lamp's colour lights the ink near it; the glass lights nothing. */
