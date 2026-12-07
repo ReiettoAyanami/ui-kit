@@ -95,9 +95,10 @@
   filter: blur(14px);
 }
 
-/* Fluid, Grain "Smoke and blobs": the blobs grainy as Dust makes them, then blurred, in Soft */
-.grainy-blobs.soft-blobs {
-  filter: url(#home-grainy-blobs) blur(14px);
+/* Fluid, Grain "Smoke and blobs": the scene drawn by the smoke's canvas, grainy with it (its own layer still drawing,
+   unseen; its blobs still lit and moved) */
+.through-smoke {
+  opacity: 0;
 }
 
 /* the liquid over the blobs: each pixel the lighter of the two, so the blobs show where the liquid is dark */

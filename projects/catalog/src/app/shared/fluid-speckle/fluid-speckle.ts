@@ -23,6 +23,9 @@ export interface FluidSource {
   amount: number;
 }
 
+/** The grain's tiles, px: each pixel diffuses the error of its tile up to itself (Floyd–Steinberg). */
+const DITHER_TILE = 8;
+
 /** The most blobs the smoke knows of, and the most sources. */
 const MAX_BLOBS = 4;
 const MAX_SOURCES = 8;
@@ -221,14 +224,11 @@ const PASSES = {
       // inside a blob the smoke moves as the blob does
       o = vec4(m.x > 0.5 ? m.yz : v, 0.0, 1.0);
     }`,
-  // the picture, a grainy gradient (as the kit's grainy backgrounds): the smoke a soft haze, and over it speckles, as
-  // many as there is smoke, each of its own brightness, so they glitter rather than print; fewer and fewer as it thins;
-  // its colour turning as it rises; a lamp lighting the smoke near it; none on a blob (at its own edge, to the px);
-  // a still speckle over everything. One speckle a device pixel, its draw from an integer hash (a float one, at the
-  // GPU's precision, gave neighbours alike draws: clumps and rows of dots, lenzi 2026-12-07: "provaci almeno a farlo
-  // bello")
+  // the smoke's picture, smooth: as thick as it is, a soft cloud round it, its colour turning as it rises, a lamp
+  // lighting it near it, none on a blob (at its own edge, to the px), bent under the glass. Its grain is made after,
+  // from the whole frame (\`dither\`)
   display: `uniform sampler2D uDye; uniform sampler2D uGlow; uniform vec2 uGlowTexel; uniform vec3 uBase; uniform vec3 uInk; uniform vec3 uInk2;
-    uniform vec2 uCut; uniform float uGrain; uniform float uEdge; uniform float uHaze; uniform vec4 uLights[${MAX_BLOBS}];
+    uniform vec2 uCut; uniform float uHaze; uniform vec4 uLights[${MAX_BLOBS}];
     uniform float uDensity;
     // the glass's bending, the scene's own liquid glass (the kit's blob-materials, "bendAt"): its bezel and largest
     // shift (CSS px), the shift over the bezel from the edge in, how saturated what is seen through it is
@@ -255,13 +255,6 @@ const PASSES = {
         else if (away[i] < -1e-5) most = min(most, l / -away[i]);
       }
       return l + away * max(1.0, most);
-    }
-    uvec3 pcg(uvec3 v) {
-      v = v * 1664525u + 1013904223u;
-      v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-      v ^= v >> 16u;
-      v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
-      return v;
     }
     void main() {
       // under the glass the smoke is seen as the glass sees what is behind it (lenzi, 2026-12-07: "Il vetro ignora il
@@ -294,7 +287,6 @@ const PASSES = {
       ink = clamp(ink, 0.0, 1.0);
       ink = mix(ink, saturated(ink, uSaturation), under);
       float thick = smoothstep(uCut.x, uCut.y, amount);
-      vec3 draw = vec3(pcg(uvec3(uvec2(gl_FragCoord.xy), 7u))) / 4294967295.0;
       // the haze: the smoke blurred wide (its copy at the motion's cells, nine taps), a soft cloud round the speckles
       float glow = 0.0;
       for (int gx = -1; gx <= 1; gx++) {
@@ -303,10 +295,84 @@ const PASSES = {
       glow = glow / 9.0 * (1.0 - solid(vUv, 1.0)) * uDensity;
       // rising quickly from nothing, so thin smoke has its veil too
       float haze = uHaze * pow(clamp(glow / (uCut.y * 0.7), 0.0, 1.0), 0.6);
-      // a speckle where the draw is under the smoke's amount (strictly: none where there is none), of its own brightness
-      float speckle = float(draw.x < thick) * (0.45 + 0.55 * draw.y);
-      float a = mix(thick, haze + (1.0 - haze) * speckle, uEdge * smoothstep(1.0, 0.35, thick));
-      o = vec4(mix(uBase, ink, clamp(a, 0.0, 1.0)) + (draw.z - 0.5) * uGrain, 1.0);
+      o = vec4(mix(uBase, ink, clamp(max(thick, haze), 0.0, 1.0)), 1.0);
+    }`,
+  // the frame: the smoke, and the scene's picture under it when given (each pixel the lighter of the two, as the
+  // layers were blended)
+  compose: `uniform sampler2D uPicture; uniform sampler2D uScene; uniform float uWithScene;
+    void main() {
+      vec3 c = texture(uPicture, vUv).rgb;
+      if (uWithScene > 0.5) c = max(c, texture(uScene, vUv).rgb);
+      o = vec4(c, 1.0);
+    }`,
+  // the frame's light and contrast map: how far each pixel is above the page's colour (0..1), and that against the
+  // light round it (the frame's mipmap: its mean over \`uLod\`), so its edges and folds stand out; turned to how many dots
+  // a pixel has (rising fast: a blob's middle whole, its falloff thinning into fewer and fewer)
+  density: `uniform sampler2D uFrame; uniform vec3 uBase; uniform float uLod; uniform float uContrast;
+    float lightOf(vec3 c) {
+      vec3 d = max(c - uBase, 0.0);
+      return max(max(d.r, d.g), d.b) / max(1.0 - min(min(uBase.r, uBase.g), uBase.b), 1e-3);
+    }
+    void main() {
+      float light = lightOf(texture(uFrame, vUv).rgb);
+      float round_ = lightOf(textureLod(uFrame, vUv, uLod).rgb);
+      // whole where it is bright (a lamp's middle, thick smoke), fewer and fewer dots as it falls off, few far out
+      float v = pow(smoothstep(0.0, 0.72, light), 1.35);
+      v = clamp(v + uContrast * (light - round_), 0.0, 1.0);
+      o = vec4(v, 0.0, 0.0, 1.0);
+    }`,
+  // the grain, made from the frame at every frame (lenzi, 2026-12-07: "La texture è sempre fissa, dovremmo implementare
+  // un modo per generare il grain dalla mappa di contrasto generata dal frame"): the density map's error diffused
+  // (Floyd–Steinberg) across tiles of \`T\` px, each pixel walking its tile up to itself; so the dots are the frame's own,
+  // they follow what moves, and no texture lies fixed on the screen; the threshold stirred by the frame's value. A tile's first row and each row's start take a
+  // little random error (its tile's), so no seam shows where tiles meet. A dot the frame's colour, as bright as it
+  // takes for the dots to keep the frame's light; \`uKeep\` of the smooth frame kept under them
+  dither: `uniform sampler2D uDensity; uniform sampler2D uFrame; uniform vec3 uBase; uniform float uKeep;
+    const int T = ${DITHER_TILE};
+    uvec3 pcg(uvec3 v) {
+      v = v * 1664525u + 1013904223u;
+      v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+      v ^= v >> 16u;
+      v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+      return v;
+    }
+    float chance(ivec2 tile, int i) {
+      return float(pcg(uvec3(uvec2(tile), uint(i))).x) / 4294967295.0 - 0.5;
+    }
+    void main() {
+      ivec2 size = textureSize(uDensity, 0);
+      ivec2 p = ivec2(gl_FragCoord.xy);
+      ivec2 tile = p / T * T;
+      ivec2 here = p - tile;
+      float above[T + 2];
+      float next[T + 2];
+      for (int i = 0; i < T + 2; i++) above[i] = chance(tile, i) * 0.8;
+      float dot_ = 0.0;
+      for (int y = 0; y <= here.y; y++) {
+        for (int i = 0; i < T + 2; i++) next[i] = 0.0;
+        float carry = chance(tile, 64 + y) * 0.8;
+        for (int x = 0; x < T; x++) {
+          if (y == here.y && x > here.x) break;
+          float d = texelFetch(uDensity, min(tile + ivec2(x, y), size - 1), 0).r;
+          float v = d + above[x + 1] + carry;
+          // the threshold stirred by the frame's own value there (no texture: it changes as the frame does), so the
+          // dots never settle into chequers and worms
+          float stir = float(pcg(uvec3(uvec2(tile + ivec2(x, y)), uint(d * 1023.0))).x) / 4294967295.0 - 0.5;
+          // whole is whole, nothing is nothing: no hole in a lamp's middle, no stray dot in the dark
+          float on = d > 0.97 ? 1.0 : d < 0.004 ? 0.0 : v > 0.5 + stir * 0.6 ? 1.0 : 0.0;
+          float e = v - on;
+          carry = e * 0.4375;
+          next[x] += e * 0.1875;
+          next[x + 1] += e * 0.3125;
+          next[x + 2] += e * 0.0625;
+          dot_ = on;
+        }
+        for (int i = 0; i < T + 2; i++) above[i] = next[i];
+      }
+      vec3 c = texelFetch(uFrame, p, 0).rgb;
+      float v = texelFetch(uDensity, p, 0).r;
+      vec3 lit = clamp(uBase + max(c - uBase, 0.0) / max(v, 0.3), 0.0, 1.0);
+      o = vec4(mix(mix(uBase, lit, dot_), c, uKeep), 1.0);
     }`,
 } as const;
 
@@ -376,9 +442,15 @@ export class FluidSpeckle {
   readonly curl = input(25, { transform: numberAttribute });
   /** Where it starts to show and where it is whole, on its amount. */
   readonly cut = input<readonly [number, number]>([0.02, 1]);
-  /** The speckle over everything, and how much of the smoke is speckles rather than whole. */
-  readonly grain = input(0.035, { transform: numberAttribute });
-  readonly edge = input(1, { transform: numberAttribute });
+  /**
+   * The scene's picture to make grainy with the smoke (the element its canvas is in; lenzi, 2026-12-07, the grain "su
+   * entrambi" and made from the frame): the frame is the two of them, the lighter of the two at each pixel. Null: the
+   * smoke alone.
+   */
+  readonly scenePicture = input<HTMLElement | null>(null);
+  /** How much the frame's local contrast adds to its dots (its edges and folds), and how much of it is kept smooth under them. */
+  readonly contrast = input(1, { transform: numberAttribute });
+  readonly keep = input(0.12, { transform: numberAttribute });
   /** How much of the smoke is a soft haze under its speckles (0: speckles alone). */
   readonly haze = input(0.5, { transform: numberAttribute });
   /** The blobs it flows round: a scene behind or over it, of the same box. */
@@ -413,6 +485,11 @@ export class FluidSpeckle {
   private curlField: Target | null = null;
   private mask: Target | null = null;
   private glow: Target | null = null;
+  /** The smoke's smooth picture, the frame (with its mipmap: the light round each pixel), its density of dots. */
+  private picture: Target | null = null;
+  private picture2: Target | null = null;
+  private densityMap: Target | null = null;
+  private sceneTexture: WebGLTexture | null = null;
   private size = { width: 0, height: 0, dpr: 1 };
   private time = 0;
   private last: number | null = null;
@@ -444,8 +521,6 @@ export class FluidSpeckle {
     fade: this.fade(),
     curl: this.curl(),
     cut: this.cut(),
-    grain: this.grain(),
-    edge: this.edge(),
     lights: this.lights(),
   }));
 
@@ -567,16 +642,18 @@ export class FluidSpeckle {
     this.passes = passes;
   }
 
-  /** A field, empty. */
-  private target(width: number, height: number): Target {
+  /** A field, empty: half floats; or bytes (a picture), with a mipmap when \`mipmap\`. */
+  private target(width: number, height: number, bytes = false, mipmap = false): Target {
     const gl = this.gl!;
     const texture = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmap ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    if (bytes) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    if (mipmap) gl.generateMipmap(gl.TEXTURE_2D);
     const framebuffer = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
@@ -616,6 +693,10 @@ export class FluidSpeckle {
     }
     this.drop([before.velocity?.read, before.velocity?.write, before.dye?.read, before.dye?.write]);
     this.drop([this.pressure?.read, this.pressure?.write, this.divergence, this.curlField, this.mask, this.glow]);
+    this.drop([this.picture, this.picture2, this.densityMap]);
+    this.picture = this.target(width, height, true);
+    this.picture2 = this.target(width, height, true, true);
+    this.densityMap = this.target(width, height, true);
     this.velocity = velocity;
     this.dye = dye;
     this.pressure = this.double(mw, mh);
@@ -744,7 +825,7 @@ export class FluidSpeckle {
     const { base, ink, ink2 } = this.colours;
     // the smoke at the motion's cells: the haze's blur
     this.run('scale', this.glow, { uTexture: this.dye!.read, uValue: 1 });
-    this.run('display', null, {
+    this.run('display', this.picture, {
       uDye: this.dye!.read,
       uGlow: this.glow!,
       uGlowTexel: [1 / this.glow!.width, 1 / this.glow!.height],
@@ -753,8 +834,6 @@ export class FluidSpeckle {
       uInk: ink,
       uInk2: ink2,
       uCut: look.cut,
-      uGrain: look.grain,
-      uEdge: look.edge,
       uLights: { vec4s: this.blobLights },
       uDensity: Math.max(0, this.density()),
       uBezel: Math.max(1, this.glass()?.bezel ?? 1),
@@ -762,6 +841,30 @@ export class FluidSpeckle {
       uProfile: { floats: this.bending().shifts },
       uSaturation: this.glass()?.saturation ?? 1,
     });
+    // the frame: the smoke and the scene's picture; its light and contrast; its grain made from them
+    const scene = this.readScene();
+    this.run('compose', this.picture2, { uPicture: this.picture!, uScene: scene ?? this.picture!, uWithScene: scene ? 1 : 0 });
+    gl.bindTexture(gl.TEXTURE_2D, this.picture2!.texture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    this.run('density', this.densityMap, { uFrame: this.picture2!, uBase: base, uLod: 4, uContrast: this.contrast() });
+    this.run('dither', null, { uDensity: this.densityMap!, uFrame: this.picture2!, uBase: base, uKeep: Math.max(0, this.keep()) });
+  }
+
+  /** The scene's picture now, as a texture (its canvas copied, y up), or none when there is no scene or no canvas. */
+  private readScene(): Target | null {
+    const gl = this.gl!;
+    const canvas = this.scenePicture()?.querySelector('canvas');
+    if (!canvas || !canvas.width || !canvas.height) return null;
+    if (!this.sceneTexture) this.sceneTexture = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, this.sceneTexture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    return { texture: this.sceneTexture, framebuffer: null as unknown as WebGLFramebuffer, width: canvas.width, height: canvas.height };
   }
 
   private clear(): void {

@@ -136,10 +136,11 @@
       <!-- the blobs under the liquid; the liquid lightens them only where its ink is lighter, and flows round them -->
       @if (fluidWith() === 'blobs') {
         <div
+          #fluidSceneLayer
           class="layer lenzi-backdrop"
           aria-hidden="true"
           [class.soft-blobs]="proposal().soft && blur() === 'both'"
-          [class.grainy-blobs]="grainOn() === 'both'"
+          [class.through-smoke]="grainOn() === 'both'"
         >
           <lenzi-scene #fluidScene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
         </div>
@@ -150,6 +151,7 @@
           [lights]="fluidLights()"
           [under]="fluidUnder()"
           [glass]="fluidGlass()"
+          [scenePicture]="fluidFrame()"
           [sources]="fluid.sources"
           [base]="fluid.base"
           [ink]="fluid.ink"
@@ -158,7 +160,6 @@
           [fade]="fluid.fade"
           [curl]="fluid.curl"
           [cut]="fluid.cut"
-          [grain]="fluid.grain"
         />
       </div>
     } @else if (proposal().speckle; as speckle) {

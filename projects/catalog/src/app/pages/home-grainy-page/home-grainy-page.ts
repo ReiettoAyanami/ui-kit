@@ -104,7 +104,6 @@ export interface HomeFluid {
   fade: number;
   curl: number;
   cut: readonly [number, number];
-  grain: number;
 }
 
 /** Teal's smoke: much of it, in the theme's cyan; Soft's too, blurred. */
@@ -121,7 +120,6 @@ const TEAL_SMOKE: HomeFluid = {
   fade: 0.12,
   curl: 24,
   cut: [0.05, 1.6],
-  grain: 0.035,
 };
 
 /** One way of bringing the grainy gradients into the home. */
@@ -201,7 +199,6 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       fade: 0.3,
       curl: 22,
       cut: [0.05, 1.1],
-      grain: 0.035,
     },
   },
   {
@@ -228,7 +225,6 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       fade: 0.45,
       curl: 16,
       cut: [0.05, 1.3],
-      grain: 0.03,
     },
   },
   {
@@ -253,7 +249,6 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       fade: 0.25,
       curl: 40,
       cut: [0.04, 0.9],
-      grain: 0.035,
     },
   },
   {
@@ -648,10 +643,7 @@ export class HomeGrainyPage {
   protected readonly arrange = computed(() => this.proposal().blobs?.arrange ?? null);
   /** The filter that makes the blobs grainy, with every number it needs (null: another set). */
   protected readonly filter = computed(() => {
-    // Fluid, Grain "Smoke and blobs": the blobs made grainy as Dust makes them (lenzi, 2026-12-07, with a picture of
-    // Dust: "più così il grain su entrambi però", "non come quello che hai fatto che è tutto noisy")
-    const dust = this.proposal().fluid && this.fluidWith() === 'blobs' && this.grainOn() === 'both';
-    const f = this.proposal().filter ?? (dust ? HOME_GRAINY_PROPOSALS.find((p) => p.id === 'dust')?.filter : undefined);
+    const f = this.proposal().filter;
     if (!f) return null;
     const spread = f.spread ?? 0.5;
     const gain = f.gain ?? 12;
@@ -724,6 +716,9 @@ export class HomeGrainyPage {
   protected readonly blur = signal<HomeBlur | null>(this.query.get('blur') === 'both' ? 'both' : 'smoke');
   /** The scene under the liquid, whose blobs it flows round (none: the liquid alone). */
   protected readonly fluidScene = viewChild<LenziSceneBackground>('fluidScene');
+  /** Grain "Smoke and blobs": the scene's layer, whose picture the smoke makes grainy with its own (made from the frame). */
+  private readonly fluidSceneLayer = viewChild<ElementRef<HTMLElement>>('fluidSceneLayer');
+  protected readonly fluidFrame = computed(() => (this.grainOn() === 'both' ? (this.fluidSceneLayer()?.nativeElement ?? null) : null));
   /** The blobs the smoke passes under, in the scene's order: the glass (lenzi, 2026-12-07: "Fai che passi sotto il
    *  blob di vetro"). */
   protected readonly fluidUnder = computed(() =>
