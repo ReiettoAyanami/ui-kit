@@ -86,6 +86,16 @@
   height: 0;
 }
 
+/* Melt: the scene a little larger than the screen, bent, blurred and speckled */
+.melt {
+  inset: -12%;
+  filter: url(#home-grainy-melt);
+}
+
+.page-colour {
+  flood-color: var(--mat-sys-surface);
+}
+
 /* the blobs made grainy: the filter over the scene's picture */
 .grainy-blobs {
   filter: url(#home-grainy-blobs);

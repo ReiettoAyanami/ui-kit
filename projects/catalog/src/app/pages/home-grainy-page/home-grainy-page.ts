@@ -8,6 +8,7 @@ import { LenziBento, LenziBentoTile, LenziFigure, LenziFigureGrid, lenziPhone } 
 import { LenziGlassOption, LenziGlassSegmented, LenziGrainyBackground, LenziGrainyBlend, LenziSceneBackground } from '@lenzi/ui-kit/backgrounds';
 
 import { CATEGORIES, DOCS } from '../../registry';
+import { LiquidSpeckle } from '../../shared/liquid-speckle/liquid-speckle';
 import { OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../../scenes';
 
 /** The grainy gradients of a proposal: LenziGrainyBackground's inputs. */
@@ -72,9 +73,25 @@ export interface HomeGrainFilter {
 /** The page's colour under the blobs (--mat-sys-surface, #1f1f22), as the filter takes it: the light is what is above it. */
 const SCENE_BASE = 0.13;
 
+/**
+ * Liquid speckle (lenzi, 2026-12-07, a poster of blue ink in speckles on white: "Roba simile a questa come sfondo"): the
+ * LiquidSpeckle mockup's inputs. On the kit's dark page the ink is a colour on the dark, never dark on white.
+ */
+export interface HomeSpeckle {
+  base: string;
+  ink: string;
+  ink2?: string;
+  band: readonly [number, number, number];
+  scale: number;
+  cut: readonly [number, number];
+  grain: number;
+  edge: number;
+  warp: number;
+}
+
 /** One way of bringing the grainy gradients into the home. */
 export interface HomeGrainyProposal {
-  id: 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
+  id: 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
   /** The blobs made grainy; the grain with the blobs; the grain alone, in their place. */
   set: HomeGrainySet;
   label: string;
@@ -85,9 +102,13 @@ export interface HomeGrainyProposal {
   blobs?: HomeBlobsWithGrain;
   /** The blobs made grainy: the filter over their picture. */
   filter?: HomeGrainFilter;
+  /** Liquid speckle: flowing ink in its place. */
+  speckle?: HomeSpeckle;
+  /** Liquid speckle made of the hero's blobs: bent by a slow noise, blurred, speckled. */
+  melt?: boolean;
 }
 
-export type HomeGrainySet = 'grainy' | 'blobs' | 'grain';
+export type HomeGrainySet = 'ink' | 'grainy' | 'blobs' | 'grain';
 
 /** The grain of the Tile proposal, in its tile. */
 export const HOME_GRAINY_TILE: HomeGrain = {
@@ -114,6 +135,75 @@ export const HOME_GRAINY_TILE: HomeGrain = {
  * white; the colours are the theme's where it has them, the blobs' own where they are the hero scene's.
  */
 export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
+  // liquid speckle, after lenzi's poster: ink that flows, dissolving into speckles, a still speckle over everything
+  {
+    id: 'ink-violet',
+    set: 'ink',
+    label: 'Violet',
+    words:
+      "The poster's ink in the kit's violet on the dark page: it flows slowly in a column under the name, soft, its " +
+      'edges dissolving into speckles; a still speckle over the whole page. The words on the right stay on the dark.',
+    grainy: null,
+    speckle: {
+      base: '--mat-sys-surface',
+      ink: '#6a1fd6',
+      band: [0.26, 0.17, 0.2],
+      scale: 1.2,
+      cut: [0.45, 0.9],
+      grain: 0.035,
+      edge: 0.75,
+      warp: 2.6,
+    },
+  },
+  {
+    id: 'ink-smoke',
+    set: 'ink',
+    label: 'Smoke',
+    words:
+      'A pale lilac on near black, thinner and more bent, like smoke: less of it, nearly all speckles, whole only ' +
+      'where it is thickest.',
+    grainy: null,
+    speckle: {
+      base: '--mat-sys-surface-container-lowest',
+      ink: '#a98be0',
+      band: [0.2, 0.12, 0.2],
+      scale: 1.5,
+      cut: [0.75, 1.15],
+      grain: 0.03,
+      edge: 0.95,
+      warp: 3.6,
+    },
+  },
+  {
+    id: 'ink-duo',
+    set: 'ink',
+    label: 'Duo',
+    words:
+      'Two inks in one flow: the violet, and a dark cyan where the flow turns the other way; wider, across the middle, ' +
+      'the two meeting in speckles.',
+    grainy: null,
+    speckle: {
+      base: '--mat-sys-surface',
+      ink: '#6a1fd6',
+      ink2: '#0b8a8a',
+      band: [0.4, 0.3, 0.22],
+      scale: 1.3,
+      cut: [0.45, 0.9],
+      grain: 0.035,
+      edge: 0.75,
+      warp: 2.2,
+    },
+  },
+  {
+    id: 'ink-melt',
+    set: 'ink',
+    label: 'Melt',
+    words:
+      "The hero's own blobs, melted into the poster's ink: bent into strokes by a slow noise, their edges dissolving " +
+      'into speckles; they move as the blobs do.',
+    grainy: null,
+    melt: true,
+  },
   // the blobs made grainy: their own colours, where they are
   {
     id: 'dust',
@@ -367,6 +457,7 @@ const DESIGN_WIDTH = 1440;
     LenziGlassSegmented,
     LenziGrainyBackground,
     LenziSceneBackground,
+    LiquidSpeckle,
     MatButtonModule,
     MatIconModule,
     NgTemplateOutlet,
@@ -380,6 +471,7 @@ export class HomeGrainyPage {
 
   protected readonly sets: readonly LenziGlassOption<HomeGrainySet>[] = [
     // one word each: three of them fit a phone's row (the control's room for its capsule reaches past it)
+    { value: 'ink', label: 'Ink' },
     { value: 'grainy', label: 'Grainy' },
     { value: 'blobs', label: 'Beside' },
     { value: 'grain', label: 'Instead' },
@@ -389,19 +481,20 @@ export class HomeGrainyPage {
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly asked = HOME_GRAINY_PROPOSALS.find((p) => p.id === this.query.get('proposal'));
 
-  protected readonly set = signal<HomeGrainySet | null>(this.asked?.set ?? 'grainy');
+  protected readonly set = signal<HomeGrainySet | null>(this.asked?.set ?? 'ink');
   /** The chosen proposal of each set: going to another set and back finds it again. */
   private readonly chosen = signal<Record<HomeGrainySet, HomeGrainyProposal['id']>>({
+    ink: this.asked?.set === 'ink' ? this.asked.id : 'ink-violet',
     grainy: this.asked?.set === 'grainy' ? this.asked.id : 'dust',
     blobs: this.asked?.set === 'blobs' ? this.asked.id : 'glow',
     grain: this.asked?.set === 'grain' ? this.asked.id : 'violet',
   });
   protected readonly proposals = computed<readonly LenziGlassOption<HomeGrainyProposal['id']>[]>(() =>
-    HOME_GRAINY_PROPOSALS.filter((p) => p.set === (this.set() ?? 'grainy')).map((p) => ({ value: p.id, label: p.label })),
+    HOME_GRAINY_PROPOSALS.filter((p) => p.set === (this.set() ?? 'ink')).map((p) => ({ value: p.id, label: p.label })),
   );
-  protected readonly proposalId = computed(() => this.chosen()[this.set() ?? 'grainy']);
+  protected readonly proposalId = computed(() => this.chosen()[this.set() ?? 'ink']);
   protected choose(id: HomeGrainyProposal['id'] | null): void {
-    if (id) this.chosen.update((chosen) => ({ ...chosen, [this.set() ?? 'grainy']: id }));
+    if (id) this.chosen.update((chosen) => ({ ...chosen, [this.set() ?? 'ink']: id }));
   }
   protected readonly proposal = computed(() => HOME_GRAINY_PROPOSALS.find((p) => p.id === this.proposalId()) ?? HOME_GRAINY_PROPOSALS[0]!);
   /** How the grain lies with the blobs (null: the grain alone, or the blobs made grainy). */

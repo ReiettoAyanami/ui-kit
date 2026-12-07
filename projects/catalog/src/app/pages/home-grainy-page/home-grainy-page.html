@@ -3,10 +3,46 @@
      width; the grain at the screen's own pixels, with the hero's blobs or in their place. -->
 <main class="page">
   <p class="lead">
-    The home with the kit's grainy gradients. Grainy: the hero's blobs themselves turn grainy, in their own colours and
-    places. Beside: a grain of its own with the blobs. Instead: the grain in the blobs' place. Scroll the screen to see
-    the tiles go over it, or look at it at the whole window.
+    The home with grain. Ink: liquid speckle, after your poster, ink that flows and dissolves into speckles. Grainy: the
+    hero's blobs themselves turn grainy. Beside: a grain of its own with the blobs. Instead: the grain in the blobs'
+    place. Scroll the screen to see the tiles go over it, or look at it at the whole window.
   </p>
+
+  <!-- Melt: the blobs bent by a slow wide noise, blurred, a still speckle over them -->
+  @if (proposal().melt) {
+    <svg class="filters" aria-hidden="true" focusable="false">
+      <filter id="home-grainy-melt" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <!-- the page's colour under it: what the bending takes from past the edge is the page, never transparent black -->
+        <feFlood class="page-colour" result="page" />
+        <feMerge result="scene"><feMergeNode in="page" /><feMergeNode in="SourceGraphic" /></feMerge>
+        <!-- bent into strokes by a slow noise, longer than high, then a little blurred -->
+        <feTurbulence type="fractalNoise" baseFrequency="0.004 0.009" numOctaves="3" seed="5" result="flow" />
+        <feDisplacementMap in="scene" in2="flow" scale="220" xChannelSelector="R" yChannelSelector="G" result="bent" />
+        <feGaussianBlur in="bent" stdDeviation="6" result="soft" />
+        <!-- the light above the page's colour (#1f1f22, 0.13), dissolving into speckles where it thins, as Veil -->
+        <feComponentTransfer in="soft" result="above">
+          <feFuncR type="linear" slope="1.149" intercept="-0.149" />
+          <feFuncG type="linear" slope="1.149" intercept="-0.149" />
+          <feFuncB type="linear" slope="1.149" intercept="-0.149" />
+        </feComponentTransfer>
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="9" result="noise" />
+        <feColorMatrix in="noise" type="matrix" values="1 1 1 0 -1  1 1 1 0 -1  1 1 1 0 -1  0 0 0 0 1" result="grey" />
+        <feColorMatrix in="above" type="matrix" values="0.33 0.33 0.34 0 0  0.33 0.33 0.34 0 0  0.33 0.33 0.34 0 0  0 0 0 0 1" result="light" />
+        <feComposite in="light" in2="grey" operator="arithmetic" k1="0" k2="1" k3="0.8" k4="-0.4" result="sum" />
+        <feComponentTransfer in="sum" result="mask">
+          <feFuncR type="linear" slope="16" intercept="-3.2" />
+          <feFuncG type="linear" slope="16" intercept="-3.2" />
+          <feFuncB type="linear" slope="16" intercept="-3.2" />
+        </feComponentTransfer>
+        <feComposite in="above" in2="mask" operator="arithmetic" k1="0.75" k2="0.25" k3="0" k4="0" result="done" />
+        <feComponentTransfer in="done">
+          <feFuncR type="linear" slope="0.87" intercept="0.13" />
+          <feFuncG type="linear" slope="0.87" intercept="0.13" />
+          <feFuncB type="linear" slope="0.87" intercept="0.13" />
+        </feComponentTransfer>
+      </filter>
+    </svg>
+  }
 
   <!-- the filter that makes the blobs grainy: the scene's picture in, its light turned to dots (or to a grain) out -->
   @if (filter(); as f) {
@@ -86,7 +122,26 @@
   <section #screen class="screen lenzi-backdrop" [class.full]="full()" aria-label="The home with grainy gradients">
     <!-- the layers behind the page, fixed to the screen (the page scrolls over them as over the home's background);
          both draw an opaque picture, so the upper one is blended into the lower one -->
-    @if (filter()) {
+    @if (proposal().speckle; as speckle) {
+      <div class="layer lenzi-backdrop" aria-hidden="true">
+        <app-liquid-speckle
+          [base]="speckle.base"
+          [ink]="speckle.ink"
+          [ink2]="speckle.ink2 ?? null"
+          [band]="speckle.band"
+          [scale]="speckle.scale"
+          [cut]="speckle.cut"
+          [grain]="speckle.grain"
+          [edge]="speckle.edge"
+          [warp]="speckle.warp"
+        />
+      </div>
+    } @else if (proposal().melt) {
+      <!-- larger than the screen: what the bending takes from past its edge is still the scene -->
+      <div class="layer melt lenzi-backdrop" aria-hidden="true">
+        <lenzi-scene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
+      </div>
+    } @else if (filter()) {
       <div class="layer lenzi-backdrop grainy-blobs" aria-hidden="true">
         <lenzi-scene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
       </div>
@@ -114,7 +169,7 @@
       <!-- what scrolls: the grain that goes with the page, and the page -->
       <div class="content">
       <!-- the grain alone behind the hero only: it scrolls away with it, fading into the page under it -->
-      @if (!blobs && !filter() && place() === 'hero') {
+      @if (set() === 'grain' && place() === 'hero') {
         <div class="hero-grain lenzi-backdrop" aria-hidden="true" [style.height.px]="heroGrainHeight()">
           <ng-container *ngTemplateOutlet="grain; context: { $implicit: grainy }" />
           <div class="fade"></div>

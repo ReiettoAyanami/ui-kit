@@ -28,10 +28,31 @@ describe('HomeGrainyPage', () => {
     return { fixture, element, choose, layers };
   }
 
-  it('shows the home on a screen, its blobs made grainy first: Dust, a filter over the blobs and nothing beside them', async () => {
-    const { element, layers } = await render();
+  it('shows the home on a screen, liquid ink first: Violet, the ink alone behind the page', async () => {
+    const { element } = await render();
     expect(element.querySelector('.screen .display')?.textContent).toBe('Lowk');
     expect(element.querySelectorAll('.screen lenzi-bento-tile').length).toBe(7);
+    expect(element.querySelectorAll('.screen > .layer').length).toBe(1);
+    expect(element.querySelector('.screen > .layer app-liquid-speckle')).not.toBeNull();
+    expect(element.querySelector('.screen lenzi-scene')).toBeNull();
+    expect(element.querySelector('lenzi-glass-segmented[label="Where"]')).toBeNull();
+    expect(element.querySelector('.about-name')?.textContent).toBe('Violet');
+  });
+
+  it('melts the blobs into ink in Melt: the scene under its own filter, no speckle beside it', async () => {
+    const { element, choose } = await render();
+    await choose('Proposal', 'Melt');
+    expect(element.querySelector('.screen > .melt lenzi-scene')).not.toBeNull();
+    expect(element.querySelector('filter#home-grainy-melt feDisplacementMap')).not.toBeNull();
+    expect(element.querySelector('app-liquid-speckle')).toBeNull();
+    await choose('Proposal', 'Duo');
+    expect(element.querySelector('filter#home-grainy-melt')).toBeNull();
+    expect(element.querySelector('app-liquid-speckle')).not.toBeNull();
+  });
+
+  it('makes the blobs grainy with a filter over them and nothing beside them: Dust first', async () => {
+    const { element, choose, layers } = await render();
+    await choose('Set', 'Grainy');
     expect(layers()).toEqual([{ holds: 'blobs', blend: 'normal' }]);
     expect(element.querySelector('.screen > .grainy-blobs lenzi-scene')).not.toBeNull();
     expect(element.querySelector('.screen lenzi-grainy-background')).toBeNull();
@@ -42,6 +63,7 @@ describe('HomeGrainyPage', () => {
 
   it('makes the blobs grainy a different way in each proposal: dots, glitter, a film', async () => {
     const { element, choose } = await render();
+    await choose('Set', 'Grainy');
     // Dust: the light turned to dots, nothing of it kept under them
     expect(element.querySelector('filter#home-grainy-blobs feComposite[result="done"]')?.getAttribute('k2')).toBe('0');
     await choose('Proposal', 'Veil');
@@ -95,9 +117,9 @@ describe('HomeGrainyPage', () => {
     expect(element.querySelector('.hero-grain lenzi-grainy-background')).not.toBeNull();
     expect(element.querySelector('lenzi-scene')).toBeNull();
 
-    // back to the grainy blobs, their proposal as it was
-    await choose('Set', 'Grainy');
-    expect(element.querySelector('.about-name')?.textContent).toBe('Dust');
+    // back to the ink, its proposal as it was
+    await choose('Set', 'Ink');
+    expect(element.querySelector('.about-name')?.textContent).toBe('Violet');
   });
 
   it('opens the screen at the whole window, and Escape brings it back', async () => {
