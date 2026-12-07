@@ -109,7 +109,10 @@
 
   <div class="choices">
     <lenzi-glass-segmented label="Set" [options]="sets" [(value)]="set" />
-    <lenzi-glass-segmented label="Proposal" [options]="proposals()" [value]="proposalId()" (valueChange)="choose($event)" />
+    <!-- wider than a phone's row with six proposals: it scrolls on its own, not the page -->
+    <div class="own-row">
+      <lenzi-glass-segmented label="Proposal" [options]="proposals()" [value]="proposalId()" (valueChange)="choose($event)" />
+    </div>
     @if (set() === 'grain') {
       <lenzi-glass-segmented label="Where" [options]="places" [(value)]="place" />
     }
@@ -140,7 +143,7 @@
           class="layer lenzi-backdrop"
           aria-hidden="true"
           [class.soft-blobs]="proposal().soft && blur() === 'both'"
-          [class.through-smoke]="grainOn() === 'both'"
+          [class.through-smoke]="sceneInSmoke()"
         >
           <lenzi-scene #fluidScene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
         </div>
@@ -152,6 +155,10 @@
           [under]="fluidUnder()"
           [glass]="fluidGlass()"
           [scenePicture]="fluidFrame()"
+          [grainScene]="grainOn() === 'both'"
+          [over]="fluid.inside === true"
+          [inside]="fluidInside()"
+          [cells]="fluid.cells ?? 128"
           [sources]="fluid.sources"
           [base]="fluid.base"
           [ink]="fluid.ink"

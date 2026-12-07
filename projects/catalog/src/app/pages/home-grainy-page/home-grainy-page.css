@@ -27,6 +27,13 @@
   margin-bottom: 16px;
 }
 
+/* a choice wider than the row scrolls by itself, so the page never scrolls sideways */
+.own-row {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
 .whole {
   margin-left: auto;
 }

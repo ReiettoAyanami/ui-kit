@@ -50,6 +50,19 @@ describe('HomeGrainyPage', () => {
     expect(element.querySelector('.about-name')?.textContent).toBe('Teal');
   });
 
+  it('holds the smoke in the glass blob in Orb, over the scene, which its canvas draws', async () => {
+    const { fixture, element, choose } = await render();
+    const fluid = () =>
+      fixture.debugElement.query((d) => d.name === 'app-fluid-speckle')?.componentInstance as { inside(): number; over(): boolean; scenePicture(): HTMLElement | null };
+    expect(fluid().inside()).toBe(-1);
+    await choose('Proposal', 'Orb');
+    // the glass is the hero's second blob
+    expect(fluid().inside()).toBe(1);
+    expect(fluid().over()).toBe(true);
+    expect(element.querySelector('.screen > .through-smoke lenzi-scene')).not.toBeNull();
+    expect(element.querySelector('.about-name')?.textContent).toBe('Orb');
+  });
+
   it('puts the grain on the smoke only, or on the blobs too', async () => {
     const { element, choose } = await render();
     const fluid = () => element.querySelector('app-fluid-speckle')!;

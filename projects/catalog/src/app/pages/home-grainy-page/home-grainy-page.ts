@@ -104,6 +104,9 @@ export interface HomeFluid {
   fade: number;
   curl: number;
   cut: readonly [number, number];
+  /** Held in the glass blob, as a ball of smoke (the motion finer there: \`cells\`). */
+  inside?: boolean;
+  cells?: number;
 }
 
 /** Teal's smoke: much of it, in the theme's cyan; Soft's too, blurred. */
@@ -124,7 +127,7 @@ const TEAL_SMOKE: HomeFluid = {
 
 /** One way of bringing the grainy gradients into the home. */
 export interface HomeGrainyProposal {
-  id: 'fluid-plume' | 'fluid-haze' | 'fluid-threads' | 'fluid-teal' | 'fluid-soft' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
+  id: 'fluid-plume' | 'fluid-haze' | 'fluid-threads' | 'fluid-teal' | 'fluid-soft' | 'fluid-orb' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
   /** The blobs made grainy; the grain with the blobs; the grain alone, in their place. */
   set: HomeGrainySet;
   label: string;
@@ -272,6 +275,27 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
     grainy: null,
     fluid: TEAL_SMOKE,
     soft: true,
+  },
+  {
+    id: 'fluid-orb',
+    set: 'fluid',
+    label: 'Orb',
+    words:
+      'The smoke held in the glass blob, a ball with smoke inside: breathed in at its foot, it rises, rolls against the ' +
+      "dome and falls back, swirling; the ball's edge bends it, and it moves and turns with the ball.",
+    grainy: null,
+    fluid: {
+      sources: [{ x: 0.5, width: 0.16, amount: 0.5 }],
+      base: '--mat-sys-surface',
+      ink: '#d9c8ff',
+      ink2: '#9fe3ff',
+      rise: 160,
+      fade: 0.45,
+      curl: 30,
+      cut: [0.03, 2.6],
+      inside: true,
+      cells: 320,
+    },
   },
   // liquid speckle, after lenzi's poster: ink that flows, dissolving into speckles, a still speckle over everything
   {
@@ -718,7 +742,13 @@ export class HomeGrainyPage {
   protected readonly fluidScene = viewChild<LenziSceneBackground>('fluidScene');
   /** Grain "Smoke and blobs": the scene's layer, whose picture the smoke makes grainy with its own (made from the frame). */
   private readonly fluidSceneLayer = viewChild<ElementRef<HTMLElement>>('fluidSceneLayer');
-  protected readonly fluidFrame = computed(() => (this.grainOn() === 'both' ? (this.fluidSceneLayer()?.nativeElement ?? null) : null));
+  /** The scene drawn by the smoke's canvas (its own layer unseen): its grain from the whole frame, or the smoke held in its glass. */
+  protected readonly sceneInSmoke = computed(() => this.grainOn() === 'both' || this.proposal().fluid?.inside === true);
+  protected readonly fluidFrame = computed(() => (this.sceneInSmoke() ? (this.fluidSceneLayer()?.nativeElement ?? null) : null));
+  /** Orb: the glass blob's index in the scene, which holds the smoke; -1 none. */
+  protected readonly fluidInside = computed(() =>
+    this.proposal().fluid?.inside ? (this.phone() ? this.heroPhoneScene : this.heroScene).blobs.findIndex((blob) => blob.material === 'glass') : -1,
+  );
   /** The blobs the smoke passes under, in the scene's order: the glass (lenzi, 2026-12-07: "Fai che passi sotto il
    *  blob di vetro"). */
   protected readonly fluidUnder = computed(() =>
