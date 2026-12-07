@@ -74,6 +74,8 @@ describe('HomeGrainyPage', () => {
     expect(fluid().blobs()).not.toBeNull();
     // the two lamps light the ink, the glass does not
     expect(fluid().lights()).toEqual(['#5f00c0', null, '#9d6bff']);
+    // it passes under the glass, round the lamps
+    expect((fluid() as unknown as { under(): readonly boolean[] }).under()).toEqual([false, true, false]);
 
     await choose('With', 'Liquid only');
     expect(element.querySelectorAll('.screen > .layer').length).toBe(1);

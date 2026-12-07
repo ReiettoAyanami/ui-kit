@@ -708,6 +708,11 @@ export class HomeGrainyPage {
   protected readonly blur = signal<HomeBlur | null>(this.query.get('blur') === 'both' ? 'both' : 'smoke');
   /** The scene under the liquid, whose blobs it flows round (none: the liquid alone). */
   protected readonly fluidScene = viewChild<LenziSceneBackground>('fluidScene');
+  /** The blobs the smoke passes under, in the scene's order: the glass (lenzi, 2026-12-07: "Fai che passi sotto il
+   *  blob di vetro"). */
+  protected readonly fluidUnder = computed(() =>
+    (this.phone() ? this.heroPhoneScene : this.heroScene).blobs.map((blob) => blob.material === 'glass'),
+  );
   /** Each blob's light, in the scene's order: a lamp's colour lights the ink near it; the glass lights nothing. */
   protected readonly fluidLights = computed(() =>
     (this.phone() ? this.heroPhoneScene : this.heroScene).blobs.map((blob) => (blob.material === 'lamp' ? (blob.colour ?? null) : null)),

@@ -51,7 +51,7 @@ in vec2 vT;
 in vec2 vB;
 out vec4 o;
 uniform vec2 uBox;                       // the box, CSS px
-uniform vec4 uBlobs[${MAX_BLOBS}];       // where (0..1 from the bottom), its radius (px), 1 if there is one
+uniform vec4 uBlobs[${MAX_BLOBS}];       // where (0..1 from the bottom), its radius (px), 1 a solid one, 2 one it passes under, 0 none
 uniform vec4 uTurn[${MAX_BLOBS}];        // its rotation, how far from one shape to the other
 uniform vec4 uFromA[${MAX_BLOBS}];       // the shape it is leaving: m, n1, n2, its reach
 uniform vec4 uFromB[${MAX_BLOBS}];       // and its lobes, depth, sharpness
@@ -68,8 +68,8 @@ float shapeRadius(vec4 a, vec4 b, float angle) {
   if (b.x > 0.0 && b.y > 0.0) radius *= 1.0 - b.y * pow(0.5 - 0.5 * cos(b.x * angle), b.z);
   return radius;
 }
-// how solid blob i is at uv: 1 inside, 0 outside, over \`soft\` px at its edge
-float solidOf(int i, vec2 uv, float soft) {
+// how far inside blob i a point is, whatever the blob: 1 inside, 0 outside, over \`soft\` px at its edge
+float insideOf(int i, vec2 uv, float soft) {
   vec4 blob = uBlobs[i];
   if (blob.w < 0.5) return 0.0;
   // in px, y down, as the scene measures its angles
@@ -79,6 +79,10 @@ float solidOf(int i, vec2 uv, float soft) {
   float angle = atan(d.y, d.x) + uTurn[i].x;
   float reach = mix(shapeRadius(uFromA[i], uFromB[i], angle), shapeRadius(uToA[i], uToB[i], angle), uTurn[i].y) * blob.z;
   return 1.0 - smoothstep(reach - soft, reach, far);
+}
+// a solid blob (a lamp): the smoke flows round it; one it passes under (the glass) is not solid
+float solidOf(int i, vec2 uv, float soft) {
+  return uBlobs[i].w > 0.5 && uBlobs[i].w < 1.5 ? insideOf(i, uv, soft) : 0.0;
 }
 float solid(vec2 uv, float soft) {
   float s = 0.0;
@@ -223,13 +227,26 @@ const PASSES = {
       return v;
     }
     void main() {
-      float amount = texture(uDye, vUv).a * (1.0 - solid(vUv, 1.0));
+      // under the glass the smoke is seen through a lens: drawn from nearer the glass's middle (larger there), a little
+      // dimmer
+      vec2 at = vUv;
+      float under = 0.0;
+      for (int i = 0; i < ${MAX_BLOBS}; i++) {
+        if (uBlobs[i].w < 1.5) continue;
+        float g = insideOf(i, vUv, 1.5);
+        if (g <= 0.0) continue;
+        vec2 d = vUv - uBlobs[i].xy;
+        float r = clamp(length(d * uBox) / max(uBlobs[i].z, 1.0), 0.0, 1.0);
+        at = mix(at, uBlobs[i].xy + d * mix(0.62, 1.0, r * r), g);
+        under = max(under, g);
+      }
+      float amount = texture(uDye, at).a * (1.0 - solid(vUv, 1.0)) * (1.0 - 0.2 * under);
       vec3 ink = mix(uInk, uInk2, smoothstep(0.1, 0.9, vUv.y));
       for (int i = 0; i < ${MAX_BLOBS}; i++) {
         vec4 b = uBlobs[i];
         vec2 d = vec2((vUv.x - b.x) * uBox.x, (vUv.y - b.y) * uBox.y);
         float off = length(d) / max(b.z, 1.0) - 1.0;
-        ink += uLights[i].rgb * uLights[i].a * b.w * exp(-max(off, 0.0) * 4.0);
+        ink += uLights[i].rgb * uLights[i].a * min(b.w, 1.0) * exp(-max(off, 0.0) * 4.0);
       }
       ink = clamp(ink, 0.0, 1.0);
       float thick = smoothstep(uCut.x, uCut.y, amount);
@@ -237,7 +254,7 @@ const PASSES = {
       // the haze: the smoke blurred wide (its copy at the motion's cells, nine taps), a soft cloud round the speckles
       float glow = 0.0;
       for (int gx = -1; gx <= 1; gx++) {
-        for (int gy = -1; gy <= 1; gy++) glow += texture(uGlow, vUv + vec2(gx, gy) * uGlowTexel * 1.5).a;
+        for (int gy = -1; gy <= 1; gy++) glow += texture(uGlow, at + vec2(gx, gy) * uGlowTexel * 1.5).a;
       }
       glow = glow / 9.0 * (1.0 - solid(vUv, 1.0));
       // rising quickly from nothing, so thin smoke has its veil too
@@ -322,6 +339,11 @@ export class FluidSpeckle {
   readonly haze = input(0.5, { transform: numberAttribute });
   /** The blobs it flows round: a scene behind or over it, of the same box. */
   readonly blobs = input<FluidBlobSource | null>(null);
+  /**
+   * Which blobs the smoke passes under, in the order of the scene's blobs (lenzi, 2026-12-07: "Fai che passi sotto il
+   * blob di vetro"): not solid to it; under them it is drawn as through a lens. The others it flows round.
+   */
+  readonly under = input<readonly boolean[]>([]);
   /** Each blob's light, in the order of the scene's blobs: a colour lights the smoke near it (a lamp), null none. */
   readonly lights = input<readonly (string | null)[]>([]);
   readonly animate = input(true, { transform: booleanAttribute });
@@ -742,7 +764,7 @@ export class FluidSpeckle {
     const now = blobs.map((blob) => ({ x: blob.x / width, y: 1 - blob.y / height }));
     blobs.forEach((blob, i) => {
       const at = now[i]!;
-      this.blobPlaces.set([at.x, at.y, blob.radius, 1], i * 4);
+      this.blobPlaces.set([at.x, at.y, blob.radius, this.under()[i] ? 2 : 1], i * 4);
       this.blobTurns.set([blob.rotation, blob.mix, 0, 0], i * 4);
       this.fromA.set(shapeA(blob.from), i * 4);
       this.fromB.set(shapeB(blob.from), i * 4);
