@@ -42,10 +42,40 @@ export interface HomeBlobsWithGrain {
   blend: 'normal' | 'screen' | 'overlay' | 'soft-light';
 }
 
+/**
+ * The blobs themselves made grainy (lenzi, 2026-12-07, of the proposals with a grain beside the blobs: "Non mi piacciono":
+ * the colours and their places, and the two not mixing): no colour of the grain's own, the blobs' light turned to grain
+ * where it is, following them, by a filter over the scene's picture.
+ * The light is measured above the page's colour (the scene's base), so the page stays clean and the deep violet counts as
+ * light.
+ * - `dither`: where the light falls off it turns to dots, more and more sparse (the grainy gradients' way): a noise added
+ *   to the light's brightness, then a sharp threshold. `spread` is how wide the band of light that turns to dots,
+ *   `threshold` where it lies, `gain` how sharp the dots, `keep` how much of the smooth light stays under them, `blur`
+ *   how soft the dots (the kit's grainBlur);
+ * - `sparkle`: the light as it is, and where the noise passes the threshold a dot of it `boost` times brighter;
+ * - `texture`: a grain over the light only, its brightness changed by `amount` of the noise.
+ */
+export interface HomeGrainFilter {
+  kind: 'dither' | 'sparkle' | 'texture';
+  /** feTurbulence's baseFrequency (smaller: larger dots) and octaves. */
+  frequency: number;
+  octaves: number;
+  spread?: number;
+  threshold?: number;
+  gain?: number;
+  keep?: number;
+  blur?: number;
+  boost?: number;
+  amount?: number;
+}
+
+/** The page's colour under the blobs (--mat-sys-surface, #1f1f22), as the filter takes it: the light is what is above it. */
+const SCENE_BASE = 0.13;
+
 /** One way of bringing the grainy gradients into the home. */
 export interface HomeGrainyProposal {
-  id: 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
-  /** The grain alone, in place of the blobs; or with them. */
+  id: 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
+  /** The blobs made grainy; the grain with the blobs; the grain alone, in their place. */
   set: HomeGrainySet;
   label: string;
   /** What it is, in a sentence or two, under the screen. */
@@ -53,9 +83,11 @@ export interface HomeGrainyProposal {
   grainy: HomeGrain | null;
   /** With the blobs: how the two lie together. */
   blobs?: HomeBlobsWithGrain;
+  /** The blobs made grainy: the filter over their picture. */
+  filter?: HomeGrainFilter;
 }
 
-export type HomeGrainySet = 'grain' | 'blobs';
+export type HomeGrainySet = 'grainy' | 'blobs' | 'grain';
 
 /** The grain of the Tile proposal, in its tile. */
 export const HOME_GRAINY_TILE: HomeGrain = {
@@ -82,6 +114,47 @@ export const HOME_GRAINY_TILE: HomeGrain = {
  * white; the colours are the theme's where it has them, the blobs' own where they are the hero scene's.
  */
 export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
+  // the blobs made grainy: their own colours, where they are
+  {
+    id: 'dust',
+    set: 'grainy',
+    label: 'Dust',
+    words:
+      "Each blob's glow turns to dust as it falls off: dense near the blob, sparser and sparser into the dark; the " +
+      "blobs' middles stay whole. Their own colours, where they are, moving with them.",
+    grainy: null,
+    filter: { kind: 'dither', frequency: 0.75, octaves: 2, spread: 0.4, threshold: 0.18, gain: 14, keep: 0, blur: 0.35 },
+  },
+  {
+    id: 'sparkle',
+    set: 'grainy',
+    label: 'Sparkle',
+    words:
+      'The blobs smooth as they are, and in their light a dust of brighter dots of their own colour, thicker where the ' +
+      'light is: it glitters as they move.',
+    grainy: null,
+    filter: { kind: 'sparkle', frequency: 0.9, octaves: 2, spread: 0.6, threshold: 0.62, gain: 20, blur: 0.3, boost: 0.7 },
+  },
+  {
+    id: 'veil',
+    set: 'grainy',
+    label: 'Veil',
+    words:
+      'Half of the light as it is, half of it dust: the blobs keep their soft glow, a fine grain lies along it and ' +
+      'spills a little past it.',
+    grainy: null,
+    filter: { kind: 'dither', frequency: 0.75, octaves: 2, spread: 0.9, threshold: 0.32, gain: 14, keep: 0.35, blur: 0.4 },
+  },
+  {
+    id: 'texture',
+    set: 'grainy',
+    label: 'Texture',
+    words:
+      'No dots: the light of the blobs takes a grain, as a photograph on film, stronger where they are brighter; the dark ' +
+      'page round them stays clean.',
+    grainy: null,
+    filter: { kind: 'texture', frequency: 0.85, octaves: 3, amount: 0.9 },
+  },
   // with the blobs: the hero's scene as it is, and the grain with it
   {
     id: 'glow',
@@ -306,30 +379,61 @@ export class HomeGrainyPage {
   private readonly phone = lenziPhone();
 
   protected readonly sets: readonly LenziGlassOption<HomeGrainySet>[] = [
-    { value: 'blobs', label: 'With the blobs' },
-    { value: 'grain', label: 'Grain alone' },
+    // one word each: three of them fit a phone's row (the control's room for its capsule reaches past it)
+    { value: 'grainy', label: 'Grainy' },
+    { value: 'blobs', label: 'Beside' },
+    { value: 'grain', label: 'Instead' },
   ];
 
   /** The address may choose them (`?proposal=aurora&where=hero`), so a proposal can be sent as a link. */
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly asked = HOME_GRAINY_PROPOSALS.find((p) => p.id === this.query.get('proposal'));
 
-  protected readonly set = signal<HomeGrainySet | null>(this.asked?.set ?? 'blobs');
-  /** The chosen proposal of each set: going to the other set and back finds it again. */
+  protected readonly set = signal<HomeGrainySet | null>(this.asked?.set ?? 'grainy');
+  /** The chosen proposal of each set: going to another set and back finds it again. */
   private readonly chosen = signal<Record<HomeGrainySet, HomeGrainyProposal['id']>>({
+    grainy: this.asked?.set === 'grainy' ? this.asked.id : 'dust',
     blobs: this.asked?.set === 'blobs' ? this.asked.id : 'glow',
     grain: this.asked?.set === 'grain' ? this.asked.id : 'violet',
   });
   protected readonly proposals = computed<readonly LenziGlassOption<HomeGrainyProposal['id']>[]>(() =>
-    HOME_GRAINY_PROPOSALS.filter((p) => p.set === (this.set() ?? 'blobs')).map((p) => ({ value: p.id, label: p.label })),
+    HOME_GRAINY_PROPOSALS.filter((p) => p.set === (this.set() ?? 'grainy')).map((p) => ({ value: p.id, label: p.label })),
   );
-  protected readonly proposalId = computed(() => this.chosen()[this.set() ?? 'blobs']);
+  protected readonly proposalId = computed(() => this.chosen()[this.set() ?? 'grainy']);
   protected choose(id: HomeGrainyProposal['id'] | null): void {
-    if (id) this.chosen.update((chosen) => ({ ...chosen, [this.set() ?? 'blobs']: id }));
+    if (id) this.chosen.update((chosen) => ({ ...chosen, [this.set() ?? 'grainy']: id }));
   }
   protected readonly proposal = computed(() => HOME_GRAINY_PROPOSALS.find((p) => p.id === this.proposalId()) ?? HOME_GRAINY_PROPOSALS[0]!);
-  /** How the grain lies with the blobs (null: the grain alone). */
+  /** How the grain lies with the blobs (null: the grain alone, or the blobs made grainy). */
   protected readonly arrange = computed(() => this.proposal().blobs?.arrange ?? null);
+  /** The filter that makes the blobs grainy, with every number it needs (null: another set). */
+  protected readonly filter = computed(() => {
+    const f = this.proposal().filter;
+    if (!f) return null;
+    const spread = f.spread ?? 0.5;
+    const gain = f.gain ?? 12;
+    const amount = f.amount ?? 0.8;
+    const keep = f.keep ?? 0;
+    return {
+      ...f,
+      // the light above the page's colour, 0..1, and back
+      above: { slope: 1 / (1 - SCENE_BASE), intercept: -SCENE_BASE / (1 - SCENE_BASE) },
+      back: { slope: 1 - SCENE_BASE, intercept: SCENE_BASE },
+      spread,
+      // the noise centred on the light: sum = light + spread × (noise − ½)
+      offset: -spread / 2,
+      gain,
+      // the threshold: mask = gain × (sum − threshold)
+      intercept: -gain * (f.threshold ?? 0.2),
+      blur: f.blur ?? 0,
+      dots: 1 - keep,
+      keep,
+      boost: f.boost ?? 1,
+      // texture: light × (amount × noise + 1 − amount ⁄ 2), the same light on average
+      amount,
+      rest: 1 - amount / 2,
+    };
+  });
   /** Where the chosen grain's colours are: on a phone where the blobs are there. */
   protected readonly grainAt = computed(() => {
     const grain = this.proposal().grainy;

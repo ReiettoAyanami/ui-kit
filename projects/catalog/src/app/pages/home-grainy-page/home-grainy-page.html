@@ -3,10 +3,53 @@
      width; the grain at the screen's own pixels, with the hero's blobs or in their place. -->
 <main class="page">
   <p class="lead">
-    The home with the kit's grainy gradients. With the blobs, the two make one picture in a different way in each
-    proposal; alone, the grain takes the blobs' place, behind the whole page or only behind the hero. Scroll the screen
-    to see the tiles go over it, or look at it at the whole window.
+    The home with the kit's grainy gradients. Grainy: the hero's blobs themselves turn grainy, in their own colours and
+    places. Beside: a grain of its own with the blobs. Instead: the grain in the blobs' place. Scroll the screen to see
+    the tiles go over it, or look at it at the whole window.
   </p>
+
+  <!-- the filter that makes the blobs grainy: the scene's picture in, its light turned to dots (or to a grain) out -->
+  @if (filter(); as f) {
+    <svg class="filters" aria-hidden="true" focusable="false">
+      <filter id="home-grainy-blobs" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" [attr.baseFrequency]="f.frequency" [attr.numOctaves]="f.octaves" seed="3" result="noise" />
+        <!-- grey, its contrast ×3 as the kit's grain (grainContrast 3) -->
+        <feColorMatrix in="noise" type="matrix" values="1 1 1 0 -1  1 1 1 0 -1  1 1 1 0 -1  0 0 0 0 1" result="grey" />
+        <!-- the light above the page's colour: the page 0, so it stays clean whatever is done to the light -->
+        <feComponentTransfer in="SourceGraphic" result="above">
+          <feFuncR type="linear" [attr.slope]="f.above.slope" [attr.intercept]="f.above.intercept" />
+          <feFuncG type="linear" [attr.slope]="f.above.slope" [attr.intercept]="f.above.intercept" />
+          <feFuncB type="linear" [attr.slope]="f.above.slope" [attr.intercept]="f.above.intercept" />
+        </feComponentTransfer>
+        @if (f.kind === 'texture') {
+          <feComposite in="above" in2="grey" operator="arithmetic" [attr.k1]="f.amount" [attr.k2]="f.rest" k3="0" k4="0" result="done" />
+        } @else {
+          <!-- its brightness, the noise added round it, a sharp threshold: dots where the light falls off -->
+          <feColorMatrix in="above" type="matrix" values="0.33 0.33 0.34 0 0  0.33 0.33 0.34 0 0  0.33 0.33 0.34 0 0  0 0 0 0 1" result="light" />
+          <feComposite in="light" in2="grey" operator="arithmetic" k1="0" k2="1" [attr.k3]="f.spread" [attr.k4]="f.offset" result="sum" />
+          <feComponentTransfer in="sum" result="mask">
+            <feFuncR type="linear" [attr.slope]="f.gain" [attr.intercept]="f.intercept" />
+            <feFuncG type="linear" [attr.slope]="f.gain" [attr.intercept]="f.intercept" />
+            <feFuncB type="linear" [attr.slope]="f.gain" [attr.intercept]="f.intercept" />
+          </feComponentTransfer>
+          <feGaussianBlur in="mask" [attr.stdDeviation]="f.blur" result="soft" />
+          @if (f.kind === 'sparkle') {
+            <!-- the light, and a brighter dot of it where the mask is -->
+            <feComposite in="above" in2="soft" operator="arithmetic" [attr.k1]="f.boost" k2="1" k3="0" k4="0" result="done" />
+          } @else {
+            <!-- the light where the dots are (and `keep` of it everywhere) -->
+            <feComposite in="above" in2="soft" operator="arithmetic" [attr.k1]="f.dots" [attr.k2]="f.keep" k3="0" k4="0" result="done" />
+          }
+        }
+        <!-- back onto the page's colour -->
+        <feComponentTransfer in="done">
+          <feFuncR type="linear" [attr.slope]="f.back.slope" [attr.intercept]="f.back.intercept" />
+          <feFuncG type="linear" [attr.slope]="f.back.slope" [attr.intercept]="f.back.intercept" />
+          <feFuncB type="linear" [attr.slope]="f.back.slope" [attr.intercept]="f.back.intercept" />
+        </feComponentTransfer>
+      </filter>
+    </svg>
+  }
 
   <!-- the grainy gradients of a proposal, wherever a layer needs them -->
   <ng-template #grain let-g>
@@ -30,7 +73,7 @@
   <div class="choices">
     <lenzi-glass-segmented label="Set" [options]="sets" [(value)]="set" />
     <lenzi-glass-segmented label="Proposal" [options]="proposals()" [value]="proposalId()" (valueChange)="choose($event)" />
-    @if (!arrange()) {
+    @if (set() === 'grain') {
       <lenzi-glass-segmented label="Where" [options]="places" [(value)]="place" />
     }
     <button mat-button type="button" class="whole" (click)="full.set(true)">
@@ -43,7 +86,11 @@
   <section #screen class="screen lenzi-backdrop" [class.full]="full()" aria-label="The home with grainy gradients">
     <!-- the layers behind the page, fixed to the screen (the page scrolls over them as over the home's background);
          both draw an opaque picture, so the upper one is blended into the lower one -->
-    @if (!blobs) {
+    @if (filter()) {
+      <div class="layer lenzi-backdrop grainy-blobs" aria-hidden="true">
+        <lenzi-scene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
+      </div>
+    } @else if (!blobs) {
       @if (place() === 'page') {
         <div class="layer lenzi-backdrop" aria-hidden="true"><ng-container *ngTemplateOutlet="grain; context: { $implicit: grainy }" /></div>
       }
@@ -67,7 +114,7 @@
       <!-- what scrolls: the grain that goes with the page, and the page -->
       <div class="content">
       <!-- the grain alone behind the hero only: it scrolls away with it, fading into the page under it -->
-      @if (!blobs && place() === 'hero') {
+      @if (!blobs && !filter() && place() === 'hero') {
         <div class="hero-grain lenzi-backdrop" aria-hidden="true" [style.height.px]="heroGrainHeight()">
           <ng-container *ngTemplateOutlet="grain; context: { $implicit: grainy }" />
           <div class="fade"></div>

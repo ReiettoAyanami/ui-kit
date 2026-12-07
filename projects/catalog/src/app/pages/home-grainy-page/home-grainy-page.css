@@ -79,6 +79,18 @@
   position: relative;
 }
 
+/* the filter's definition takes no room */
+.filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* the blobs made grainy: the filter over the scene's picture */
+.grainy-blobs {
+  filter: url(#home-grainy-blobs);
+}
+
 /* a picture behind the page, fixed to the screen; the upper one blended into the lower one (its mix-blend-mode) */
 .layer {
   position: absolute;
