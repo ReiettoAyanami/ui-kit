@@ -11,12 +11,15 @@ describe('FluidSpeckle', () => {
     expect(host.querySelectorAll('canvas').length).toBe(1);
   });
 
-  it('takes every mode without breaking where there is no WebGL 2', async () => {
+  it('takes several sources and blobs without breaking where there is no WebGL 2', async () => {
     const fixture = TestBed.createComponent(FluidSpeckle);
-    for (const mode of ['stir', 'pour', 'rise'] as const) {
-      fixture.componentRef.setInput('mode', mode);
-      await fixture.whenStable();
-      expect(fixture.componentInstance.mode()).toBe(mode);
-    }
+    fixture.componentRef.setInput('sources', [
+      { x: 0.2, width: 0.05, amount: 1 },
+      { x: 0.8, width: 0.05, amount: 0.5 },
+    ]);
+    fixture.componentRef.setInput('blobs', { blobsDrawn: () => [] });
+    fixture.componentRef.setInput('lights', ['#5f00c0', null]);
+    await fixture.whenStable();
+    expect(fixture.componentInstance.sources().length).toBe(2);
   });
 });

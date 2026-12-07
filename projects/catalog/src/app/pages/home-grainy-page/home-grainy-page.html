@@ -3,7 +3,7 @@
      width; the grain at the screen's own pixels, with the hero's blobs or in their place. -->
 <main class="page">
   <p class="lead">
-    The home with grain. Fluid: a grainy liquid, move the pointer over the screen to stir it. Ink: liquid speckle,
+    The home with grain. Fluid: grainy smoke rising round the blobs, move the pointer over the screen to blow it. Ink: liquid speckle,
     after your poster, ink that flows and dissolves into speckles. Blobs: the hero's blobs themselves turn grainy.
     Both: the blobs and a grain of its own. Alone: the grain in the blobs'
     place. Scroll the screen to see the tiles go over it, or look at it at the whole window.
@@ -137,15 +137,15 @@
         <app-fluid-speckle
           [blobs]="fluidScene() ?? null"
           [lights]="fluidLights()"
-          [mode]="fluid.mode"
+          [sources]="fluid.sources"
           [base]="fluid.base"
           [ink]="fluid.ink"
-          [ink2]="fluid.ink2 ?? null"
-          [band]="fluid.band"
+          [ink2]="fluid.ink2"
+          [rise]="fluid.rise"
+          [fade]="fluid.fade"
+          [curl]="fluid.curl"
           [cut]="fluid.cut"
           [grain]="fluid.grain"
-          [edge]="fluid.edge"
-          [curl]="fluid.curl"
         />
       </div>
     } @else if (proposal().speckle; as speckle) {

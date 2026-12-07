@@ -1,32 +1,24 @@
 import { Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, booleanAttribute, computed, effect, inject, input, numberAttribute } from '@angular/core';
 
-import type { BlobState } from '@lenzi/ui-kit/backgrounds';
+import { type BlobShape, type BlobState, superReach } from '@lenzi/ui-kit/backgrounds';
 
 import { Rgb, resolveColour } from '../liquid-speckle/liquid-speckle';
 
-/** What draws blobs the liquid flows round: a scene (`<lenzi-scene>`), its blobs as drawn in its last picture. */
+/** What draws blobs the smoke flows round: a scene (`<lenzi-scene>`), its blobs as drawn in its last picture. */
 export interface FluidBlobSource {
   blobsDrawn(): readonly BlobState[];
 }
 
-/** The most blobs the liquid knows of. */
+/** Where smoke comes from, on the box's foot: its middle (0..1 of the width), how wide (0..1), how much (1: plenty). */
+export interface FluidSource {
+  x: number;
+  width: number;
+  amount: number;
+}
+
+/** The most blobs the smoke knows of, and the most sources. */
 const MAX_BLOBS = 4;
-
-/**
- * How the liquid behaves:
- * - `stir`: a column of ink that the pointer stirs; it slowly settles back into its column;
- * - `pour`: the pointer pours ink, its colour turning from one ink to the other; it fades slowly;
- * - `rise`: ink rises like smoke from the column's foot; the pointer blows it about and adds puffs.
- */
-export type FluidMode = 'stir' | 'pour' | 'rise';
-
-/** What each mode takes: how fast the motion and the ink fade (per second), how fast the column comes back, how
- *  strongly the ink rises, how often something stirs it on its own (seconds), and what the pointer pours. */
-const MODES: Record<FluidMode, { motionFade: number; inkFade: number; settle: number; rise: number; every: number; pour: number }> = {
-  stir: { motionFade: 0.8, inkFade: 0, settle: 0.35, rise: 0, every: 1.4, pour: 0 },
-  pour: { motionFade: 0.5, inkFade: 0.3, settle: 0, rise: 0, every: 2.2, pour: 0.18 },
-  rise: { motionFade: 0.5, inkFade: 0.45, settle: 0, rise: 70, every: 0.35, pour: 0.15 },
-};
+const MAX_SOURCES = 8;
 
 const VERTEX = `#version 300 es
 in vec2 aPosition;
@@ -45,6 +37,10 @@ void main() {
   gl_Position = vec4(aPosition, 0.0, 1.0);
 }`;
 
+/**
+ * What every pass shares: the blobs, as solid as they are drawn. Their outline is the kit's (shapes.ts, the blobs'
+ * shader): the superformula (rounded corners) times a scallop (lobes), turned, half way between two shapes.
+ */
 const HEAD = `#version 300 es
 precision highp float;
 precision highp sampler2D;
@@ -54,46 +50,90 @@ in vec2 vR;
 in vec2 vT;
 in vec2 vB;
 out vec4 o;
-// the blobs: where (0..1), how large (on the box's height), 0 or 1 for whether there is one; the box's width on its
-// height
-uniform vec4 uBlobs[${MAX_BLOBS}];
-uniform float uBoxAspect;
-// how far inside a blob a point is: 1 inside, 0 outside, soft over its edge
-float inside(int i) {
-  vec4 b = uBlobs[i];
-  vec2 d = (vUv - b.xy) * vec2(uBoxAspect, 1.0);
-  return b.w * (1.0 - smoothstep(0.82, 1.0, length(d) / max(b.z, 0.0001)));
+uniform vec2 uBox;                       // the box, CSS px
+uniform vec4 uBlobs[${MAX_BLOBS}];       // where (0..1 from the bottom), its radius (px), 1 if there is one
+uniform vec4 uTurn[${MAX_BLOBS}];        // its rotation, how far from one shape to the other
+uniform vec4 uFromA[${MAX_BLOBS}];       // the shape it is leaving: m, n1, n2, its reach
+uniform vec4 uFromB[${MAX_BLOBS}];       // and its lobes, depth, sharpness
+uniform vec4 uToA[${MAX_BLOBS}];
+uniform vec4 uToB[${MAX_BLOBS}];
+const float TAU = 6.2831853;
+float shapeRadius(vec4 a, vec4 b, float angle) {
+  float radius = 1.0;
+  if (a.x > 0.0) {
+    float t = a.x * angle / 4.0;
+    float sum = pow(abs(cos(t)), a.z) + pow(abs(sin(t)), a.z);
+    radius = pow(max(sum, 1e-6), -1.0 / a.y) / a.w;
+  }
+  if (b.x > 0.0 && b.y > 0.0) radius *= 1.0 - b.y * pow(0.5 - 0.5 * cos(b.x * angle), b.z);
+  return radius;
+}
+// how solid blob i is at uv: 1 inside, 0 outside, over \`soft\` px at its edge
+float solidOf(int i, vec2 uv, float soft) {
+  vec4 blob = uBlobs[i];
+  if (blob.w < 0.5) return 0.0;
+  // in px, y down, as the scene measures its angles
+  vec2 d = vec2((uv.x - blob.x) * uBox.x, (blob.y - uv.y) * uBox.y);
+  float far = length(d);
+  if (far > blob.z * 1.05 + soft) return 0.0;
+  float angle = atan(d.y, d.x) + uTurn[i].x;
+  float reach = mix(shapeRadius(uFromA[i], uFromB[i], angle), shapeRadius(uToA[i], uToB[i], angle), uTurn[i].y) * blob.z;
+  return 1.0 - smoothstep(reach - soft, reach, far);
+}
+float solid(vec2 uv, float soft) {
+  float s = 0.0;
+  for (int i = 0; i < ${MAX_BLOBS}; i++) s = max(s, solidOf(i, uv, soft));
+  return s;
 }
 `;
 
-/** The passes of the simulation (Jos Stam's "stable fluids"): a pressure solve keeps the liquid from piling up. */
+/**
+ * The passes (Jos Stam's "stable fluids", with solid obstacles and an open top): the blobs are walls the smoke
+ * cannot enter, the pressure keeps it from piling against them, so it parts and flows round.
+ */
 const PASSES = {
-  // the blobs are solid: inside them the liquid moves as they do, so it flows round them and they push it as they go
-  obstacles: `uniform sampler2D uVelocity; uniform vec2 uBlobVelocity[${MAX_BLOBS}];
+  // the blobs at the motion's cells: solid or not, and how fast the one there moves
+  mask: `uniform vec2 uBlobVelocity[${MAX_BLOBS}]; uniform float uCell;
+    void main() {
+      float best = 0.0;
+      vec2 v = vec2(0.0);
+      for (int i = 0; i < ${MAX_BLOBS}; i++) {
+        float s = solidOf(i, vUv, uCell);
+        if (s > best) { best = s; v = uBlobVelocity[i]; }
+      }
+      o = vec4(step(0.5, best), v, 0.0);
+    }`,
+  // smoke breathed in at the foot: a little more of it, and a push upward with a sway
+  emit: `uniform sampler2D uTarget; uniform vec4 uSources[${MAX_SOURCES}]; uniform float uMotion; uniform float uDt;
+    void main() {
+      vec4 here = texture(uTarget, vUv);
+      for (int i = 0; i < ${MAX_SOURCES}; i++) {
+        vec4 s = uSources[i];   // x, width, how much now, its sway
+        if (s.z <= 0.0) continue;
+        float g = exp(-pow((vUv.x - s.x) / s.y, 2.0)) * exp(-pow((vUv.y - 0.02) / 0.035, 2.0));
+        if (uMotion > 0.5) here.xy = mix(here.xy, vec2(s.w, 55.0 * s.z), clamp(g, 0.0, 1.0));
+        else here.a = min(here.a + s.z * 7.0 * uDt * g, 1.6);
+      }
+      o = here;
+    }`,
+  // smoke rises, the thicker the faster
+  rise: `uniform sampler2D uVelocity; uniform sampler2D uDye; uniform float uRise; uniform float uDt;
     void main() {
       vec2 v = texture(uVelocity, vUv).xy;
-      for (int i = 0; i < ${MAX_BLOBS}; i++) v = mix(v, uBlobVelocity[i], inside(i));
+      v.y += uRise * texture(uDye, vUv).a * uDt;
       o = vec4(v, 0.0, 1.0);
     }`,
-  // and no ink stays inside them: what is carried or poured in fades there
-  clear: `uniform sampler2D uDye; uniform float uRate;
+  // a dab of motion: the pointer blowing
+  splat: `uniform sampler2D uTarget; uniform vec2 uPoint; uniform vec4 uValue; uniform float uRadius;
     void main() {
-      float solid = 0.0;
-      for (int i = 0; i < ${MAX_BLOBS}; i++) solid = max(solid, inside(i));
-      o = texture(uDye, vUv) * (1.0 - solid * clamp(uRate, 0.0, 1.0));
-    }`,
-  // a soft round dab added to a field: motion (xy) or ink (its colour times its amount, and the amount)
-  splat: `uniform sampler2D uTarget; uniform float uAspect; uniform vec2 uPoint; uniform vec4 uValue; uniform float uRadius;
-    void main() {
-      vec2 d = vUv - uPoint;
-      d.x *= uAspect;
+      vec2 d = (vUv - uPoint) * vec2(uBox.x / uBox.y, 1.0);
       o = texture(uTarget, vUv) + uValue * exp(-dot(d, d) / uRadius);
     }`,
-  // a field carried along by the motion, fading
-  advect: `uniform sampler2D uVelocity; uniform sampler2D uSource; uniform vec2 uSimTexel; uniform float uDt; uniform float uFade;
+  // carried along by the motion, fading; nothing comes out of a blob
+  advect: `uniform sampler2D uVelocity; uniform sampler2D uSource; uniform sampler2D uMask; uniform vec2 uSimTexel; uniform float uDt; uniform float uFade;
     void main() {
       vec2 from = vUv - uDt * texture(uVelocity, vUv).xy * uSimTexel;
-      o = texture(uSource, from) / (1.0 + uFade * uDt);
+      o = texture(uSource, from) / (1.0 + uFade * uDt) * (1.0 - texture(uMask, vUv).x);
     }`,
   curl: `uniform sampler2D uVelocity;
     void main() {
@@ -103,7 +143,7 @@ const PASSES = {
       float B = texture(uVelocity, vB).x;
       o = vec4(0.5 * (R - L - T + B), 0.0, 0.0, 1.0);
     }`,
-  // the swirls kept alive (vorticity confinement): what makes it curl like ink rather than smear
+  // the swirls kept alive (vorticity confinement): wisps rather than a smear
   vorticity: `uniform sampler2D uVelocity; uniform sampler2D uCurl; uniform float uCurlStrength; uniform float uDt;
     void main() {
       float L = texture(uCurl, vL).x;
@@ -118,71 +158,68 @@ const PASSES = {
       vec2 v = texture(uVelocity, vUv).xy + force * uDt;
       o = vec4(clamp(v, -1000.0, 1000.0), 0.0, 1.0);
     }`,
-  // the ink rises where there is more of it
-  rise: `uniform sampler2D uVelocity; uniform sampler2D uDye; uniform float uRise; uniform float uDt;
+  // how much flows out of a cell: a blob next to it gives its own motion, the sides and the foot are walls, the top is
+  // open (what reaches it leaves)
+  divergence: `uniform sampler2D uVelocity; uniform sampler2D uMask;
+    vec2 at(vec2 uv) {
+      vec4 m = texture(uMask, uv);
+      return m.x > 0.5 ? m.yz : texture(uVelocity, uv).xy;
+    }
     void main() {
-      vec2 v = texture(uVelocity, vUv).xy;
-      v.y += uRise * texture(uDye, vUv).a * uDt;
-      o = vec4(v, 0.0, 1.0);
-    }`,
-  divergence: `uniform sampler2D uVelocity;
-    void main() {
-      float L = texture(uVelocity, vL).x;
-      float R = texture(uVelocity, vR).x;
-      float T = texture(uVelocity, vT).y;
-      float B = texture(uVelocity, vB).y;
       vec2 C = texture(uVelocity, vUv).xy;
-      // the edges are walls: what flows at them comes back
+      float L = at(vL).x;
+      float R = at(vR).x;
+      float T = at(vT).y;
+      float B = at(vB).y;
       if (vL.x < 0.0) L = -C.x;
       if (vR.x > 1.0) R = -C.x;
-      if (vT.y > 1.0) T = -C.y;
       if (vB.y < 0.0) B = -C.y;
+      if (vT.y > 1.0) T = C.y;
       o = vec4(0.5 * (R - L + T - B), 0.0, 0.0, 1.0);
     }`,
   scale: `uniform sampler2D uTexture; uniform float uValue;
     void main() { o = uValue * texture(uTexture, vUv); }`,
-  pressure: `uniform sampler2D uPressure; uniform sampler2D uDivergence;
+  // a blob's or a wall's pressure is the cell's own (nothing pushes through it); the open top's is none
+  pressure: `uniform sampler2D uPressure; uniform sampler2D uDivergence; uniform sampler2D uMask;
+    float at(vec2 uv, float c) { return texture(uMask, uv).x > 0.5 ? c : texture(uPressure, uv).x; }
     void main() {
-      float L = texture(uPressure, vL).x;
-      float R = texture(uPressure, vR).x;
-      float T = texture(uPressure, vT).x;
-      float B = texture(uPressure, vB).x;
+      float C = texture(uPressure, vUv).x;
+      float L = at(vL, C);
+      float R = at(vR, C);
+      float T = vT.y > 1.0 ? 0.0 : at(vT, C);
+      float B = at(vB, C);
       o = vec4((L + R + B + T - texture(uDivergence, vUv).x) * 0.25, 0.0, 0.0, 1.0);
     }`,
-  gradient: `uniform sampler2D uPressure; uniform sampler2D uVelocity;
+  gradient: `uniform sampler2D uPressure; uniform sampler2D uVelocity; uniform sampler2D uMask;
+    float at(vec2 uv, float c) { return texture(uMask, uv).x > 0.5 ? c : texture(uPressure, uv).x; }
     void main() {
-      float L = texture(uPressure, vL).x;
-      float R = texture(uPressure, vR).x;
-      float T = texture(uPressure, vT).x;
-      float B = texture(uPressure, vB).x;
-      o = vec4(texture(uVelocity, vUv).xy - vec2(R - L, T - B), 0.0, 1.0);
+      vec4 m = texture(uMask, vUv);
+      float C = texture(uPressure, vUv).x;
+      float L = at(vL, C);
+      float R = at(vR, C);
+      float T = vT.y > 1.0 ? 0.0 : at(vT, C);
+      float B = at(vB, C);
+      vec2 v = texture(uVelocity, vUv).xy - 0.5 * vec2(R - L, T - B);
+      // inside a blob the smoke moves as the blob does
+      o = vec4(m.x > 0.5 ? m.yz : v, 0.0, 1.0);
     }`,
-  // Stir: the ink drawn slowly back to its column, which sways a little
-  settle: `uniform sampler2D uDye; uniform vec3 uBand; uniform vec3 uInk; uniform float uRate; uniform float uTime;
-    void main() {
-      float bend = 0.05 * sin(vUv.y * 5.0 + uTime * 0.25) + 0.03 * sin(vUv.y * 13.0 - uTime * 0.4);
-      float band = 1.0 - smoothstep(uBand.y, uBand.y + uBand.z, abs(vUv.x + bend - uBand.x));
-      // the column round the blobs, never inside them
-      for (int i = 0; i < ${MAX_BLOBS}; i++) band *= 1.0 - inside(i);
-      o = mix(texture(uDye, vUv), vec4(uInk * band, band), clamp(uRate, 0.0, 1.0));
-    }`,
-  // the picture: the ink whole where it is thick, speckles where it thins, a still speckle over everything (as
-  // LiquidSpeckle)
-  display: `uniform sampler2D uDye; uniform float uDpr; uniform vec3 uBase; uniform vec2 uCut; uniform float uGrain; uniform float uEdge;
-    uniform vec4 uLights[${MAX_BLOBS}];
+  // the picture: as many speckles as there is smoke, fewer and fewer as it thins; its colour turning as it rises;
+  // a lamp lighting the smoke near it; none on a blob (at the blob's own edge, to the px); a still speckle over
+  // everything (as LiquidSpeckle)
+  display: `uniform sampler2D uDye; uniform float uDpr; uniform vec3 uBase; uniform vec3 uInk; uniform vec3 uInk2;
+    uniform vec2 uCut; uniform float uGrain; uniform float uEdge; uniform vec4 uLights[${MAX_BLOBS}];
     float hash(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
       p += dot(p, p + 45.32);
       return fract(p.x * p.y);
     }
     void main() {
-      vec4 dye = texture(uDye, vUv);
-      float amount = dye.a;
-      vec3 ink = clamp(dye.rgb / max(amount, 0.0001), 0.0, 1.0);
-      // a lamp lights the ink near it, in its colour, less and less further off
+      float amount = texture(uDye, vUv).a * (1.0 - solid(vUv, 1.0));
+      vec3 ink = mix(uInk, uInk2, smoothstep(0.1, 0.9, vUv.y));
       for (int i = 0; i < ${MAX_BLOBS}; i++) {
         vec4 b = uBlobs[i];
-        float off = length((vUv - b.xy) * vec2(uBoxAspect, 1.0)) / max(b.z, 0.0001) - 1.0;
+        vec2 d = vec2((vUv.x - b.x) * uBox.x, (vUv.y - b.y) * uBox.y);
+        float off = length(d) / max(b.z, 1.0) - 1.0;
         ink += uLights[i].rgb * uLights[i].a * b.w * exp(-max(off, 0.0) * 4.0);
       }
       ink = clamp(ink, 0.0, 1.0);
@@ -190,7 +227,7 @@ const PASSES = {
       vec2 cell = floor(gl_FragCoord.xy / uDpr);
       float n1 = hash(cell * 0.731 + 3.1);
       float n2 = hash(cell * 1.317 + 7.7);
-      float a = mix(thick, step(n1, thick), uEdge * smoothstep(0.95, 0.35, thick));
+      float a = mix(thick, step(n1, thick), uEdge * smoothstep(0.98, 0.3, thick));
       o = vec4(mix(uBase, ink, a) + (n2 - 0.5) * uGrain, 1.0);
     }`,
 } as const;
@@ -212,29 +249,34 @@ interface Double {
   read: Target;
   write: Target;
 }
-interface Splat {
+interface Push {
   x: number;
   y: number;
   dx: number;
   dy: number;
-  ink: number;
 }
 
-/** How hard the pointer pushes: its move across the box's shorter side, per second, in cells. */
-const PUSH = 3000;
-
-/** The simulation's motion on the box's shorter side, in cells; the ink's, finer. */
+/** How hard the pointer blows: its move across the box's shorter side, per second, in cells. */
+const PUSH = 2400;
+/** The motion on the box's shorter side, in cells; the smoke's, finer. */
 const MOTION_CELLS = 128;
-const INK_CELLS = 512;
+const SMOKE_CELLS = 512;
+/** Seconds of smoke run at once when it starts, so it is already rising when first seen. */
+const WARM_UP = 4;
+
+/** A shape as the passes take it: (m, n1, n2, its reach) and (lobes, depth, sharpness, 0). */
+const shapeA = (shape: BlobShape) => [shape.m, shape.n1, shape.n2, superReach(shape)];
+const shapeB = (shape: BlobShape) => [shape.lobes, shape.depth, shape.sharp, 0];
 
 /**
- * An interactive liquid, grainy (lenzi, 2026-12-07, of the liquid speckle: "sarebbe carino averlo interagibile,
- * riusciamo a farlo tipo simulazione di liquido? sempre grainy"): a fluid simulation on the GPU (stable fluids, its
- * swirls kept alive), drawn as LiquidSpeckle draws its ink. The pointer moving over the box (over what lies on it
- * too) pushes the liquid; in `pour` and `rise` it adds ink. Something stirs it on its own now and then, so it never
- * lies dead. Behind the box it is in (`.lenzi-backdrop`). WebGL 2 with colour buffers of half floats; nothing where
- * there is none. Stops out of view and in a hidden tab; with reduced motion nothing moves it but the pointer. A mockup,
- * not in the kit.
+ * Grainy smoke to play with (lenzi, 2026-12-07: "una simulazione più per far sembrare che sia tipo fumo ... meno e
+ * meno popolato, poi voglio che si veda che va dal basso verso l'alto"): smoke breathed in at the box's foot, rising,
+ * curling, thinning into fewer and fewer speckles until it leaves at the top. A fluid simulation on the GPU (stable
+ * fluids, swirls kept alive). The blobs of a scene (`blobs`) are solid to it at their exact outline, as the scene
+ * draws them ("le collisioni sono tutte fottute": a circle round each was not enough): it parts and flows round them,
+ * and they push it as they move. The pointer moving over the box (over what lies on it too) blows it. Behind the box it
+ * is in (`.lenzi-backdrop`). WebGL 2 with colour buffers of half floats; nothing where there is none. Stops out of view
+ * and in a hidden tab; with reduced motion, still smoke (as it is after a few seconds). A mockup, not in the kit.
  */
 @Component({
   selector: 'app-fluid-speckle',
@@ -244,27 +286,24 @@ const INK_CELLS = 512;
   host: { 'aria-hidden': 'true' },
 })
 export class FluidSpeckle {
-  readonly mode = input<FluidMode>('stir');
-  /** The colour under the ink, the ink's, and a second ink (`pour` turns from one to the other). */
+  /** Where the smoke comes from, on the foot. */
+  readonly sources = input<readonly FluidSource[]>([{ x: 0.3, width: 0.04, amount: 1 }]);
+  /** The colour under the smoke, the smoke's at the foot, and at the top. */
   readonly base = input('--mat-sys-surface');
-  readonly ink = input('#6a1fd6');
+  readonly ink = input('#7a3cf0');
   readonly ink2 = input<string | null>(null);
-  /** The ink's column: its middle (0..1 of the width), its half width, how softly it ends. */
-  readonly band = input<readonly [number, number, number]>([0.26, 0.16, 0.12]);
-  /** Where the ink starts to show and where it is whole, on its amount. */
-  readonly cut = input<readonly [number, number]>([0.08, 0.6]);
-  /** The speckle over everything, and how much the ink's edge dissolves into it. */
+  /** How fast it rises (the thicker the faster), how fast it thins (a second), how strongly it curls. */
+  readonly rise = input(50, { transform: numberAttribute });
+  readonly fade = input(0.3, { transform: numberAttribute });
+  readonly curl = input(25, { transform: numberAttribute });
+  /** Where it starts to show and where it is whole, on its amount. */
+  readonly cut = input<readonly [number, number]>([0.02, 1]);
+  /** The speckle over everything, and how much of the smoke is speckles rather than whole. */
   readonly grain = input(0.035, { transform: numberAttribute });
-  readonly edge = input(0.75, { transform: numberAttribute });
-  /** How strongly it curls. */
-  readonly curl = input(20, { transform: numberAttribute });
-  /**
-   * The blobs it flows round (lenzi, 2026-12-07: "Falla interagire con i blob"): a scene behind or over it, of the
-   * same box. Inside them the liquid moves as they do, so it parts round them and they push it as they wander (or
-   * follow the pointer); no ink stays inside them.
-   */
+  readonly edge = input(1, { transform: numberAttribute });
+  /** The blobs it flows round: a scene behind or over it, of the same box. */
   readonly blobs = input<FluidBlobSource | null>(null);
-  /** Each blob's light, in the order of the scene's blobs: a colour lights the ink near it (a lamp), null none. */
+  /** Each blob's light, in the order of the scene's blobs: a colour lights the smoke near it (a lamp), null none. */
   readonly lights = input<readonly (string | null)[]>([]);
   readonly animate = input(true, { transform: booleanAttribute });
 
@@ -277,41 +316,49 @@ export class FluidSpeckle {
   private pressure: Double | null = null;
   private divergence: Target | null = null;
   private curlField: Target | null = null;
-  private size = { width: 0, height: 0 };
+  private mask: Target | null = null;
+  private size = { width: 0, height: 0, dpr: 1 };
   private time = 0;
-  private sinceStir = 0;
   private last: number | null = null;
   private frame: number | null = null;
   private visible = true;
   private reducedMotion = false;
   private fresh = true;
-  private splats: Splat[] = [];
+  private pushes: Push[] = [];
   private pointer: { x: number; y: number; at: number } | null = null;
   private colours: { key: string; base: Rgb; ink: Rgb; ink2: Rgb; lights: (Rgb | null)[] } | null = null;
-  /** The blobs as the passes take them, and where they were in the frame before (to know how they move). */
+  /** The blobs as the passes take them, and where they were the frame before (to know how they move). */
   private readonly blobPlaces = new Float32Array(MAX_BLOBS * 4);
+  private readonly blobTurns = new Float32Array(MAX_BLOBS * 4);
+  private readonly fromA = new Float32Array(MAX_BLOBS * 4);
+  private readonly fromB = new Float32Array(MAX_BLOBS * 4);
+  private readonly toA = new Float32Array(MAX_BLOBS * 4);
+  private readonly toB = new Float32Array(MAX_BLOBS * 4);
   private readonly blobVelocities = new Float32Array(MAX_BLOBS * 2);
   private readonly blobLights = new Float32Array(MAX_BLOBS * 4);
+  private readonly sourcesNow = new Float32Array(MAX_SOURCES * 4);
   private blobsBefore: readonly { x: number; y: number }[] = [];
 
   private readonly look = computed(() => ({
-    mode: this.mode(),
+    sources: this.sources(),
     base: this.base(),
     ink: this.ink(),
     ink2: this.ink2(),
-    band: this.band(),
+    rise: this.rise(),
+    fade: this.fade(),
+    curl: this.curl(),
     cut: this.cut(),
     grain: this.grain(),
     edge: this.edge(),
-    curl: this.curl(),
     lights: this.lights(),
   }));
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-    // another look starts the liquid again, from its first state
+    // another look starts the smoke again
     effect(() => {
       this.look();
+      this.blobs();
       this.fresh = true;
       this.loop();
     });
@@ -323,9 +370,12 @@ export class FluidSpeckle {
       if (!this.gl) return;
       const motion = view.matchMedia?.('(prefers-reduced-motion: reduce)');
       this.reducedMotion = motion?.matches ?? false;
-      const onMotion = (event: MediaQueryListEvent) => (this.reducedMotion = event.matches);
+      const onMotion = (event: MediaQueryListEvent) => {
+        this.reducedMotion = event.matches;
+        this.loop();
+      };
       motion?.addEventListener?.('change', onMotion);
-      const resized = new ResizeObserver(() => this.loop());
+      const resized = new ResizeObserver(() => this.loop(true));
       resized.observe(this.host);
       const seen = new IntersectionObserver((entries) => {
         this.visible = entries.some((entry) => entry.isIntersecting);
@@ -334,7 +384,7 @@ export class FluidSpeckle {
       seen.observe(this.host);
       const onVisibility = () => this.loop();
       this.document.addEventListener('visibilitychange', onVisibility);
-      // on the window: the page lies over the liquid, and the pointer moves over the page
+      // on the window: the page lies over the smoke, and the pointer moves over the page
       const onMove = (event: PointerEvent) => this.move(event);
       view.addEventListener('pointermove', onMove, { passive: true });
       this.loop();
@@ -351,7 +401,7 @@ export class FluidSpeckle {
     });
   }
 
-  /** The pointer over the box: a push along its way, and ink where the mode pours it. */
+  /** The pointer over the box: it blows the smoke along its way. */
   private move(event: PointerEvent): void {
     const box = this.host.getBoundingClientRect();
     const x = (event.clientX - box.left) / box.width;
@@ -367,15 +417,10 @@ export class FluidSpeckle {
     const dx = x - before.x;
     const dy = y - before.y;
     if (!dx && !dy) return;
-    // as strong a push across a wide box as up a tall one: the move measured on the shorter side
+    // as strong across a wide box as up a tall one: the move measured on the shorter side
     const aspect = box.width / box.height;
-    this.splats.push({
-      x,
-      y,
-      dx: dx * PUSH * Math.max(1, aspect),
-      dy: dy * PUSH * Math.max(1, 1 / aspect),
-      ink: MODES[this.mode()].pour,
-    });
+    this.pushes.push({ x, y, dx: dx * PUSH * Math.max(1, aspect), dy: dy * PUSH * Math.max(1, 1 / aspect) });
+    this.loop();
   }
 
   private setUp(canvas: HTMLCanvasElement): void {
@@ -455,16 +500,16 @@ export class FluidSpeckle {
     }
   }
 
-  /** The fields at the box's proportions; when the box changes its size, the liquid as it was, stretched to it. */
+  /** The fields at the box's proportions; when the box changes its size, the smoke as it was, stretched to it. */
   private allocate(width: number, height: number): void {
     const aspect = width / height;
     const cells = (count: number): [number, number] =>
       aspect >= 1 ? [Math.round(count * aspect), count] : [count, Math.round(count / aspect)];
     const [mw, mh] = cells(MOTION_CELLS);
-    const [iw, ih] = cells(Math.min(INK_CELLS, Math.min(width, height)));
+    const [sw, sh] = cells(Math.min(SMOKE_CELLS, Math.min(width, height)));
     const before = { velocity: this.velocity, dye: this.dye };
     const velocity = this.double(mw, mh);
-    const dye = this.double(iw, ih);
+    const dye = this.double(sw, sh);
     if (before.velocity && before.dye) {
       this.run('scale', velocity.read, { uTexture: before.velocity.read, uValue: 1 });
       this.run('scale', dye.read, { uTexture: before.dye.read, uValue: 1 });
@@ -472,26 +517,35 @@ export class FluidSpeckle {
       this.fresh = true;
     }
     this.drop([before.velocity?.read, before.velocity?.write, before.dye?.read, before.dye?.write]);
-    this.drop([this.pressure?.read, this.pressure?.write, this.divergence, this.curlField]);
+    this.drop([this.pressure?.read, this.pressure?.write, this.divergence, this.curlField, this.mask]);
     this.velocity = velocity;
     this.dye = dye;
     this.pressure = this.double(mw, mh);
     this.divergence = this.target(mw, mh);
     this.curlField = this.target(mw, mh);
-    this.size = { width, height };
+    this.mask = this.target(mw, mh);
   }
 
-  /** One pass drawn into `into` (the screen when null), its uniforms and textures given by name; `uTexel` is the
-   *  cell of `texel` (of `into` when not given). */
-  private run(name: PassName, into: Target | null, values: Record<string, Value>, texel?: Target): void {
+  /** One pass drawn into `into` (the screen when null), its uniforms and textures given by name; `uTexel` is the cell
+   *  of `into`. The blobs and the box go to every pass. */
+  private run(name: PassName, into: Target | null, values: Record<string, Value>): void {
     const gl = this.gl!;
     const pass = this.passes![name];
     gl.useProgram(pass.program);
-    const size = texel ?? into;
     const texelAt = pass.uniforms.get('uTexel');
-    if (texelAt && size) gl.uniform2f(texelAt, 1 / size.width, 1 / size.height);
+    if (texelAt && into) gl.uniform2f(texelAt, 1 / into.width, 1 / into.height);
+    const all: Record<string, Value> = {
+      uBox: [this.size.width / this.size.dpr, this.size.height / this.size.dpr],
+      uBlobs: { vec4s: this.blobPlaces },
+      uTurn: { vec4s: this.blobTurns },
+      uFromA: { vec4s: this.fromA },
+      uFromB: { vec4s: this.fromB },
+      uToA: { vec4s: this.toA },
+      uToB: { vec4s: this.toB },
+      ...values,
+    };
     let unit = 0;
-    for (const [key, value] of Object.entries(values)) {
+    for (const [key, value] of Object.entries(all)) {
       // an array's uniform is named after its first item
       const location = pass.uniforms.get(key) ?? pass.uniforms.get(`${key}[0]`);
       if (!location) continue;
@@ -515,17 +569,18 @@ export class FluidSpeckle {
   }
 
   /** Into the write side, which then becomes the read side. */
-  private flip(field: Double, name: PassName, values: Record<string, Value>, texel?: Target): void {
-    this.run(name, field.write, values, texel);
+  private flip(field: Double, name: PassName, values: Record<string, Value>): void {
+    this.run(name, field.write, values);
     [field.read, field.write] = [field.write, field.read];
   }
 
-  /** Flowing while it is seen and its tab shown. */
-  private loop(): void {
+  /** Rising while it is seen, its tab shown and motion allowed; otherwise one picture now (`force`: even then). */
+  private loop(force = false): void {
     const view = this.document.defaultView;
     if (!view || !this.gl) return;
     const shown = this.visible && this.document.visibilityState !== 'hidden';
-    if (shown) {
+    const moving = this.animate() && !this.reducedMotion;
+    if (shown && (moving || this.fresh || force)) {
       if (this.frame === null) this.frame = view.requestAnimationFrame((now) => this.tick(now));
       return;
     }
@@ -538,11 +593,12 @@ export class FluidSpeckle {
     this.frame = null;
     const dt = this.last === null ? 1 / 60 : Math.min(1 / 30, (now - this.last) / 1000);
     this.last = now;
-    this.step(dt);
+    this.frameAt(dt);
     this.loop();
   }
 
-  private step(dt: number): void {
+  /** One frame: the box measured, the blobs read, the smoke moved on (warmed up first when new), drawn. */
+  private frameAt(dt: number): void {
     const view = this.document.defaultView;
     const gl = this.gl;
     if (!view || !gl) return;
@@ -555,13 +611,14 @@ export class FluidSpeckle {
       canvas.width = width;
       canvas.height = height;
     }
-    if (!this.velocity || width !== this.size.width || height !== this.size.height) this.allocate(width, height);
+    const resized = width !== this.size.width || height !== this.size.height;
+    this.size = { width, height, dpr };
+    if (!this.velocity || resized) this.allocate(width, height);
     const look = this.look();
-    const mode = MODES[look.mode];
     // the colours resolved once per look, not at every frame
     const key = [look.base, look.ink, look.ink2, ...look.lights].join('|');
     if (this.colours?.key !== key) {
-      const ink = resolveColour(this.document, this.host, look.ink) ?? ([0.42, 0.12, 0.84] as const);
+      const ink = resolveColour(this.document, this.host, look.ink) ?? ([0.48, 0.24, 0.94] as const);
       this.colours = {
         key,
         base: resolveColour(this.document, this.host, look.base) ?? [0.12, 0.12, 0.13],
@@ -570,93 +627,36 @@ export class FluidSpeckle {
         lights: look.lights.map((light) => (light ? resolveColour(this.document, this.host, light) : null)),
       };
     }
-    this.readBlobs(dt);
+    const blobs = this.blobs();
+    const drawn = blobs?.blobsDrawn() ?? [];
+    // its blobs not drawn yet: wait for them, so the smoke never starts inside one
+    if (blobs && !drawn.length) return;
+    this.readBlobs(drawn, dt);
     const moving = this.animate() && !this.reducedMotion;
-    if (this.fresh) this.begin(look.mode, look.band, moving);
-    this.time += dt;
-
-    // something stirs it on its own now and then, so it never lies dead
-    this.sinceStir += dt;
-    if (moving && this.sinceStir > mode.every) {
-      this.sinceStir = 0;
-      this.stirOnItsOwn(look.mode, look.band);
+    if (this.fresh) {
+      this.fresh = false;
+      this.clear();
+      this.time = 0;
+      for (let i = 0; i < WARM_UP * 60; i++) this.step(1 / 60);
+    } else if (moving) {
+      this.step(dt);
     }
-
-    const velocity = this.velocity!;
-    const dye = this.dye!;
-    const pressure = this.pressure!;
-    const aspect = width / height;
-    for (const splat of this.splats.splice(0)) this.splat(splat, aspect);
-
-    const blobs = { uBlobs: { vec4s: this.blobPlaces }, uBoxAspect: aspect };
-    // slowly: ink poured over a blob is drunk by it, not gone at once
-    this.flip(dye, 'clear', { ...blobs, uDye: dye.read, uRate: 2.5 * dt });
-    if (look.mode === 'stir') {
-      this.flip(dye, 'settle', { ...blobs, uDye: dye.read, uBand: look.band, uInk: this.colours.ink, uRate: mode.settle * dt, uTime: this.time });
-    }
-    this.run('curl', this.curlField, { uVelocity: velocity.read });
-    this.flip(velocity, 'vorticity', { uVelocity: velocity.read, uCurl: this.curlField!, uCurlStrength: look.curl, uDt: dt });
-    if (mode.rise && moving) this.flip(velocity, 'rise', { uVelocity: velocity.read, uDye: dye.read, uRise: mode.rise, uDt: dt });
-    this.flip(velocity, 'obstacles', { ...blobs, uVelocity: velocity.read, uBlobVelocity: { vec2s: this.blobVelocities } });
-    this.run('divergence', this.divergence, { uVelocity: velocity.read });
-    this.flip(pressure, 'scale', { uTexture: pressure.read, uValue: 0.8 });
-    for (let i = 0; i < 20; i++) this.flip(pressure, 'pressure', { uPressure: pressure.read, uDivergence: this.divergence! });
-    this.flip(velocity, 'gradient', { uPressure: pressure.read, uVelocity: velocity.read });
-    this.flip(velocity, 'obstacles', { ...blobs, uVelocity: velocity.read, uBlobVelocity: { vec2s: this.blobVelocities } });
-    const simTexel = [1 / velocity.read.width, 1 / velocity.read.height] as const;
-    this.flip(velocity, 'advect', { uVelocity: velocity.read, uSource: velocity.read, uSimTexel: simTexel, uDt: dt, uFade: mode.motionFade });
-    this.flip(dye, 'advect', { uVelocity: velocity.read, uSource: dye.read, uSimTexel: simTexel, uDt: dt, uFade: mode.inkFade });
-
-    this.run('display', null, { ...blobs, uLights: { vec4s: this.blobLights }, uDye: dye.read, uDpr: dpr, uBase: this.colours.base, uCut: look.cut, uGrain: look.grain, uEdge: look.edge });
-  }
-
-  /** The blobs as their scene drew them last, in the box's 0..1 (from the bottom, as the passes count), how fast they
-   *  move (in the motion's cells a second), and the light of each. */
-  private readBlobs(dt: number): void {
-    const width = this.host.clientWidth;
-    const height = this.host.clientHeight;
-    const drawn = (this.blobs()?.blobsDrawn() ?? []).slice(0, MAX_BLOBS);
-    const cells = this.velocity ? [this.velocity.read.width, this.velocity.read.height] : [0, 0];
-    this.blobPlaces.fill(0);
-    this.blobVelocities.fill(0);
-    this.blobLights.fill(0);
-    const now = drawn.map((blob) => ({ x: blob.x / width, y: 1 - blob.y / height }));
-    drawn.forEach((blob, i) => {
-      const at = now[i]!;
-      this.blobPlaces.set([at.x, at.y, blob.radius / height, 1], i * 4);
-      const before = this.blobsBefore[i];
-      if (before && dt > 0) {
-        // a jump (another scene, a resize) is not a motion
-        const vx = ((at.x - before.x) * cells[0]!) / dt;
-        const vy = ((at.y - before.y) * cells[1]!) / dt;
-        if (Math.hypot(vx, vy) < 400) this.blobVelocities.set([vx, vy], i * 2);
-      }
-      const light = this.colours?.lights[i];
-      if (light) this.blobLights.set([light[0], light[1], light[2], 0.35], i * 4);
+    const { base, ink, ink2 } = this.colours;
+    this.run('display', null, {
+      uDye: this.dye!.read,
+      uDpr: dpr,
+      uBase: base,
+      uInk: ink,
+      uInk2: ink2,
+      uCut: look.cut,
+      uGrain: look.grain,
+      uEdge: look.edge,
+      uLights: { vec4s: this.blobLights },
     });
-    this.blobsBefore = now;
   }
 
-  /** A dab of motion, and of ink when it carries some, in the ink of the moment. */
-  private splat(splat: Splat, aspect: number): void {
-    const velocity = this.velocity!;
-    const dye = this.dye!;
-    this.flip(velocity, 'splat', { uTarget: velocity.read, uAspect: aspect, uPoint: [splat.x, splat.y], uValue: [splat.dx, splat.dy, 0, 0], uRadius: 0.0025 });
-    if (splat.ink <= 0) return;
-    const { ink, ink2 } = this.colours!;
-    // from the first ink to the second and back, slowly
-    const turn = 0.5 - 0.5 * Math.cos(this.time * 0.5);
-    const colour = [0, 1, 2].map((i) => (ink[i]! * (1 - turn) + ink2[i]! * turn) * splat.ink);
-    this.flip(dye, 'splat', { uTarget: dye.read, uAspect: aspect, uPoint: [splat.x, splat.y], uValue: [...colour, splat.ink], uRadius: splat.ink < 0.5 ? 0.0015 : 0.003 });
-  }
-
-  /** Its first state: Stir, the column whole; Pour, a few dabs down the column; Rise, puffs at its foot. */
-  private begin(mode: FluidMode, band: readonly [number, number, number], moving: boolean): void {
+  private clear(): void {
     const gl = this.gl!;
-    this.fresh = false;
-    this.time = 0;
-    this.sinceStir = 0;
-    this.splats = [];
     for (const field of [this.velocity!, this.pressure!, this.dye!]) {
       for (const target of [field.read, field.write]) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
@@ -664,44 +664,71 @@ export class FluidSpeckle {
         gl.clear(gl.COLOR_BUFFER_BIT);
       }
     }
-    const [middle, half] = band;
-    if (mode === 'stir') {
-      this.flip(this.dye!, 'settle', {
-        uBlobs: { vec4s: this.blobPlaces },
-        uBoxAspect: this.size.width / this.size.height,
-        uDye: this.dye!.read,
-        uBand: band,
-        uInk: this.colours!.ink,
-        uRate: 1,
-        uTime: 0,
-      });
-      return;
-    }
-    const count = mode === 'pour' ? 7 : 4;
-    for (let i = 0; i < count; i++) {
-      const y = mode === 'pour' ? 0.12 + (0.76 * i) / (count - 1) : 0.06 + 0.04 * i;
-      const angle = Math.random() * Math.PI * 2;
-      const push = moving ? 220 : 0;
-      this.splats.push({ x: middle + (Math.random() - 0.5) * half * 1.4, y, dx: Math.cos(angle) * push, dy: Math.sin(angle) * push, ink: 1.2 });
-    }
+    this.pushes = [];
   }
 
-  /** A push somewhere in the column, now and then; in Pour and Rise with ink. */
-  private stirOnItsOwn(mode: FluidMode, band: readonly [number, number, number]): void {
-    const [middle, half] = band;
-    const x = middle + (Math.random() - 0.5) * half * 1.6;
-    if (mode === 'rise') {
-      this.splats.push({ x, y: 0.04, dx: (Math.random() - 0.5) * 160, dy: 120, ink: 0.7 });
-      return;
-    }
-    const angle = Math.random() * Math.PI * 2;
-    const push = mode === 'stir' ? 380 : 260;
-    this.splats.push({
-      x,
-      y: 0.15 + Math.random() * 0.7,
-      dx: Math.cos(angle) * push,
-      dy: Math.sin(angle) * push,
-      ink: mode === 'pour' ? 0.8 : 0,
+  /** The smoke moved on by `dt`: breathed in, blown, risen, curled, kept from the blobs, carried. */
+  private step(dt: number): void {
+    const look = this.look();
+    const velocity = this.velocity!;
+    const dye = this.dye!;
+    const pressure = this.pressure!;
+    this.time += dt;
+    const cell = Math.max(this.size.width, this.size.height) / this.size.dpr / Math.max(velocity.read.width, velocity.read.height);
+    this.run('mask', this.mask, { uBlobVelocity: { vec2s: this.blobVelocities }, uCell: cell });
+
+    // each source breathes unevenly, and sways
+    this.sourcesNow.fill(0);
+    look.sources.slice(0, MAX_SOURCES).forEach((source, i) => {
+      const t = this.time;
+      const puff = 0.55 + 0.25 * Math.sin(t * 1.7 + i * 2.3) + 0.2 * Math.sin(t * 4.1 + i * 5.1);
+      const sway = 14 * Math.sin(t * 0.6 + i * 1.9) + 6 * Math.sin(t * 2.3 + i);
+      this.sourcesNow.set([source.x, source.width, source.amount * Math.max(0, puff), sway], i * 4);
     });
+    this.flip(velocity, 'emit', { uTarget: velocity.read, uSources: { vec4s: this.sourcesNow }, uMotion: 1, uDt: dt });
+    this.flip(dye, 'emit', { uTarget: dye.read, uSources: { vec4s: this.sourcesNow }, uMotion: 0, uDt: dt });
+    for (const push of this.pushes.splice(0)) {
+      this.flip(velocity, 'splat', { uTarget: velocity.read, uPoint: [push.x, push.y], uValue: [push.dx, push.dy, 0, 0], uRadius: 0.003 });
+    }
+    this.flip(velocity, 'rise', { uVelocity: velocity.read, uDye: dye.read, uRise: look.rise, uDt: dt });
+    this.run('curl', this.curlField, { uVelocity: velocity.read });
+    this.flip(velocity, 'vorticity', { uVelocity: velocity.read, uCurl: this.curlField!, uCurlStrength: look.curl, uDt: dt });
+    this.run('divergence', this.divergence, { uVelocity: velocity.read, uMask: this.mask! });
+    this.flip(pressure, 'scale', { uTexture: pressure.read, uValue: 0.8 });
+    for (let i = 0; i < 24; i++) this.flip(pressure, 'pressure', { uPressure: pressure.read, uDivergence: this.divergence!, uMask: this.mask! });
+    this.flip(velocity, 'gradient', { uPressure: pressure.read, uVelocity: velocity.read, uMask: this.mask! });
+    const simTexel = [1 / velocity.read.width, 1 / velocity.read.height] as const;
+    this.flip(velocity, 'advect', { uVelocity: velocity.read, uSource: velocity.read, uMask: this.mask!, uSimTexel: simTexel, uDt: dt, uFade: 0.2 });
+    this.flip(dye, 'advect', { uVelocity: velocity.read, uSource: dye.read, uMask: this.mask!, uSimTexel: simTexel, uDt: dt, uFade: look.fade });
+  }
+
+  /** The blobs as their scene drew them last: where (0..1 from the bottom), how large (px), turned, of which shapes,
+   *  how fast they move (in the motion's cells a second), and the light of each. */
+  private readBlobs(drawn: readonly BlobState[], dt: number): void {
+    const width = this.host.clientWidth;
+    const height = this.host.clientHeight;
+    const cells = this.velocity ? [this.velocity.read.width, this.velocity.read.height] : [0, 0];
+    for (const field of [this.blobPlaces, this.blobTurns, this.blobVelocities, this.blobLights]) field.fill(0);
+    const blobs = drawn.slice(0, MAX_BLOBS);
+    const now = blobs.map((blob) => ({ x: blob.x / width, y: 1 - blob.y / height }));
+    blobs.forEach((blob, i) => {
+      const at = now[i]!;
+      this.blobPlaces.set([at.x, at.y, blob.radius, 1], i * 4);
+      this.blobTurns.set([blob.rotation, blob.mix, 0, 0], i * 4);
+      this.fromA.set(shapeA(blob.from), i * 4);
+      this.fromB.set(shapeB(blob.from), i * 4);
+      this.toA.set(shapeA(blob.to), i * 4);
+      this.toB.set(shapeB(blob.to), i * 4);
+      const before = this.blobsBefore[i];
+      if (before && dt > 0) {
+        // a jump (another scene, a resize) is not a motion
+        const vx = ((at.x - before.x) * cells[0]!) / dt;
+        const vy = ((at.y - before.y) * cells[1]!) / dt;
+        if (Math.hypot(vx, vy) < 300) this.blobVelocities.set([vx, vy], i * 2);
+      }
+      const light = this.colours?.lights[i];
+      if (light) this.blobLights.set([light[0], light[1], light[2], 0.3], i * 4);
+    });
+    this.blobsBefore = now;
   }
 }

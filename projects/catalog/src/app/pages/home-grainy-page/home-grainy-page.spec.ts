@@ -28,23 +28,24 @@ describe('HomeGrainyPage', () => {
     return { fixture, element, choose, layers };
   }
 
-  it('shows the home on a screen, a liquid to stir first: Stir, with the hero\'s blobs in it', async () => {
+  it('shows the home on a screen, smoke first: Plume, with the hero\'s blobs in it', async () => {
     const { element } = await render();
     expect(element.querySelector('.screen .display')?.textContent).toBe('Lowk');
     expect(element.querySelectorAll('.screen lenzi-bento-tile').length).toBe(7);
     expect(element.querySelector('.screen > .layer app-fluid-speckle')).not.toBeNull();
-    expect(element.querySelector('.about-name')?.textContent).toBe('Stir');
+    expect(element.querySelector('.about-name')?.textContent).toBe('Plume');
   });
 
-  it('keeps three liquids, each its own way of moving', async () => {
+  it('keeps three smokes, each breathed in at the foot its own way', async () => {
     const { fixture, element, choose } = await render();
-    const mode = () => (fixture.debugElement.query((d) => d.name === 'app-fluid-speckle')?.componentInstance as { mode(): string }).mode();
-    expect(mode()).toBe('stir');
-    await choose('Proposal', 'Pour');
-    expect(mode()).toBe('pour');
-    await choose('Proposal', 'Rise');
-    expect(mode()).toBe('rise');
-    expect(element.querySelector('.about-name')?.textContent).toBe('Rise');
+    const sources = () =>
+      (fixture.debugElement.query((d) => d.name === 'app-fluid-speckle')?.componentInstance as { sources(): readonly unknown[] }).sources().length;
+    expect(sources()).toBe(1);
+    await choose('Proposal', 'Haze');
+    expect(sources()).toBe(6);
+    await choose('Proposal', 'Threads');
+    expect(sources()).toBe(3);
+    expect(element.querySelector('.about-name')?.textContent).toBe('Threads');
   });
 
   it('puts the hero\'s blobs in the liquid: the scene under it, the liquid told of them; or the liquid alone', async () => {
@@ -159,7 +160,7 @@ describe('HomeGrainyPage', () => {
 
     // back to the liquid, its proposal as it was
     await choose('Set', 'Fluid');
-    expect(element.querySelector('.about-name')?.textContent).toBe('Stir');
+    expect(element.querySelector('.about-name')?.textContent).toBe('Plume');
   });
 
   it('opens the screen at the whole window, and Escape brings it back', async () => {

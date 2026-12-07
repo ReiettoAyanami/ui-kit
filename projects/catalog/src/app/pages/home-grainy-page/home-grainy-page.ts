@@ -8,7 +8,7 @@ import { LenziBento, LenziBentoTile, LenziFigure, LenziFigureGrid, lenziPhone } 
 import { LenziGlassOption, LenziGlassSegmented, LenziGrainyBackground, LenziGrainyBlend, LenziSceneBackground } from '@lenzi/ui-kit/backgrounds';
 
 import { CATEGORIES, DOCS } from '../../registry';
-import { FluidMode, FluidSpeckle } from '../../shared/fluid-speckle/fluid-speckle';
+import { FluidSource, FluidSpeckle } from '../../shared/fluid-speckle/fluid-speckle';
 import { LiquidSpeckle } from '../../shared/liquid-speckle/liquid-speckle';
 import { OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../../scenes';
 
@@ -91,24 +91,25 @@ export interface HomeSpeckle {
 }
 
 /**
- * A liquid to play with (lenzi, 2026-12-07: "sarebbe carino averlo interagibile, riusciamo a farlo tipo simulazione di
- * liquido? sempre grainy"): the FluidSpeckle mockup's inputs.
+ * Grainy smoke to play with (lenzi, 2026-12-07: "sarebbe carino averlo interagibile ... sempre grainy", then "più per
+ * far sembrare che sia tipo fumo ... meno e meno popolato ... dal basso verso l'alto"): the FluidSpeckle mockup's
+ * inputs. The smoke's colour at the foot (`ink`) and at the top (`ink2`).
  */
 export interface HomeFluid {
-  mode: FluidMode;
+  sources: readonly FluidSource[];
   base: string;
   ink: string;
-  ink2?: string;
-  band: readonly [number, number, number];
+  ink2: string;
+  rise: number;
+  fade: number;
+  curl: number;
   cut: readonly [number, number];
   grain: number;
-  edge: number;
-  curl: number;
 }
 
 /** One way of bringing the grainy gradients into the home. */
 export interface HomeGrainyProposal {
-  id: 'fluid-stir' | 'fluid-pour' | 'fluid-rise' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
+  id: 'fluid-plume' | 'fluid-haze' | 'fluid-threads' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
   /** The blobs made grainy; the grain with the blobs; the grain alone, in their place. */
   set: HomeGrainySet;
   label: string;
@@ -157,63 +158,76 @@ export const HOME_GRAINY_TILE: HomeGrain = {
  * white; the colours are the theme's where it has them, the blobs' own where they are the hero scene's.
  */
 export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
-  // a grainy liquid to play with: move the pointer over the screen
+  // grainy smoke rising from the foot, round the blobs: move the pointer over the screen to blow it
   {
-    id: 'fluid-stir',
+    id: 'fluid-plume',
     set: 'fluid',
-    label: 'Stir',
+    label: 'Plume',
     words:
-      'The poster\'s column of violet ink, liquid: move the pointer over it and it stirs, curling and dissolving into ' +
-      'speckles; left alone it settles slowly back into its column, a slow swirl stirring it now and then.',
+      'One plume of violet smoke rising from under the name: it meets the large blob, parts round it and curls on up, ' +
+      'thinning into fewer and fewer speckles until it leaves at the top. The pointer blows it.',
     grainy: null,
     fluid: {
-      mode: 'stir',
+      sources: [{ x: 0.3, width: 0.045, amount: 1 }],
       base: '--mat-sys-surface',
-      ink: '#6a1fd6',
-      band: [0.26, 0.15, 0.12],
-      cut: [0.1, 0.65],
-      grain: 0.035,
-      edge: 0.75,
+      ink: '#7b3cf2',
+      ink2: '#b89cf0',
+      rise: 45,
+      fade: 0.3,
       curl: 22,
-    },
-  },
-  {
-    id: 'fluid-pour',
-    set: 'fluid',
-    label: 'Pour',
-    words:
-      'The pointer pours ink as it moves, turning slowly from violet to dark cyan and back; it swirls and fades over ' +
-      'some seconds, a few drops falling on their own down the column.',
-    grainy: null,
-    fluid: {
-      mode: 'pour',
-      base: '--mat-sys-surface',
-      ink: '#6a1fd6',
-      ink2: '#0b8a8a',
-      band: [0.3, 0.2, 0.12],
-      cut: [0.06, 0.55],
+      cut: [0.015, 1.1],
       grain: 0.035,
-      edge: 0.8,
-      curl: 28,
     },
   },
   {
-    id: 'fluid-rise',
+    id: 'fluid-haze',
     set: 'fluid',
-    label: 'Rise',
+    label: 'Haze',
     words:
-      'A pale lilac smoke rising from the foot of the column, nearly all speckles; the pointer blows it about and adds ' +
-      'puffs of its own.',
+      'A haze breathed in along the whole foot of the screen, unevenly, rising slowly between the blobs: dense ' +
+      'speckles low down, only a few high up.',
     grainy: null,
     fluid: {
-      mode: 'rise',
+      sources: [
+        { x: 0.06, width: 0.05, amount: 0.6 },
+        { x: 0.22, width: 0.05, amount: 0.8 },
+        { x: 0.4, width: 0.05, amount: 0.5 },
+        { x: 0.58, width: 0.05, amount: 0.7 },
+        { x: 0.76, width: 0.05, amount: 0.5 },
+        { x: 0.94, width: 0.05, amount: 0.6 },
+      ],
       base: '--mat-sys-surface-container-lowest',
-      ink: '#a98be0',
-      band: [0.24, 0.12, 0.1],
-      cut: [0.05, 0.7],
+      ink: '#6a3ad0',
+      ink2: '#8f7cc0',
+      rise: 30,
+      fade: 0.45,
+      curl: 16,
+      cut: [0.015, 1.3],
       grain: 0.03,
-      edge: 0.95,
-      curl: 34,
+    },
+  },
+  {
+    id: 'fluid-threads',
+    set: 'fluid',
+    label: 'Threads',
+    words:
+      'Three thin threads, as of incense, rising straight, then wavering and breaking into curls of lilac speckles ' +
+      'as they go up and round the blobs.',
+    grainy: null,
+    fluid: {
+      sources: [
+        { x: 0.12, width: 0.012, amount: 1 },
+        { x: 0.47, width: 0.012, amount: 0.9 },
+        { x: 0.82, width: 0.012, amount: 1 },
+      ],
+      base: '--mat-sys-surface',
+      ink: '#c4a8ff',
+      ink2: '#8a6ad8',
+      rise: 60,
+      fade: 0.25,
+      curl: 40,
+      cut: [0.01, 0.9],
+      grain: 0.035,
     },
   },
   // liquid speckle, after lenzi's poster: ink that flows, dissolving into speckles, a still speckle over everything
@@ -568,7 +582,7 @@ export class HomeGrainyPage {
   protected readonly set = signal<HomeGrainySet | null>(this.asked?.set ?? 'fluid');
   /** The chosen proposal of each set: going to another set and back finds it again. */
   private readonly chosen = signal<Record<HomeGrainySet, HomeGrainyProposal['id']>>({
-    fluid: this.asked?.set === 'fluid' ? this.asked.id : 'fluid-stir',
+    fluid: this.asked?.set === 'fluid' ? this.asked.id : 'fluid-plume',
     ink: this.asked?.set === 'ink' ? this.asked.id : 'ink-violet',
     grainy: this.asked?.set === 'grainy' ? this.asked.id : 'dust',
     blobs: this.asked?.set === 'blobs' ? this.asked.id : 'glow',
