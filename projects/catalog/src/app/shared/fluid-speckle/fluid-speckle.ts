@@ -99,6 +99,22 @@ float insideOf(int i, vec2 uv, float soft) {
   float reach = mix(shapeRadius(uFromA[i], uFromB[i], angle), shapeRadius(uToA[i], uToB[i], angle), uTurn[i].y) * blob.z;
   return 1.0 - smoothstep(reach - soft, reach, far);
 }
+// how far outside blob i a point is, px (negative inside): the distance from the centre less the edge's there
+float outside(int i, vec2 uv) {
+  vec4 blob = uBlobs[i];
+  vec2 d = vec2((uv.x - blob.x) * uBox.x, (blob.y - uv.y) * uBox.y);
+  float angle = atan(d.y, d.x) + uTurn[i].x;
+  return length(d) - mix(shapeRadius(uFromA[i], uFromB[i], angle), shapeRadius(uToA[i], uToB[i], angle), uTurn[i].y) * blob.z;
+}
+// how far inside blob i a point is, px, and the way out of it there (its edge's normal, y up as the box's uv)
+vec3 wallOf(int i, vec2 uv) {
+  vec2 px = 1.0 / uBox;
+  float f = outside(i, uv);
+  vec2 slope = 0.5 * vec2(outside(i, uv + vec2(px.x, 0.0)) - outside(i, uv - vec2(px.x, 0.0)),
+                          outside(i, uv - vec2(0.0, px.y)) - outside(i, uv + vec2(0.0, px.y)));
+  float rate = max(length(slope), 1e-4);
+  return vec3(-f / rate, slope / rate * vec2(1.0, -1.0));
+}
 // a solid blob (a lamp): the smoke flows round it; one it passes under (the glass) is not solid
 float solidOf(int i, vec2 uv, float soft) {
   return uBlobs[i].w > 0.5 && uBlobs[i].w < 1.5 ? insideOf(i, uv, soft) : 0.0;
@@ -168,6 +184,24 @@ const PASSES = {
         vec2 slosh = vec2(cos(uTime * 0.55), 0.7 * sin(uTime * 0.83));
         vec2 swirl = vec2(-d.y, d.x) * sin(uTime * 0.31);
         v += (slosh + swirl) * uStir * uDt;
+      }
+      o = vec4(v, 0.0, 1.0);
+    }`,
+  // held in a blob, its walls throw the smoke back (lenzi, 2026-12-07: "quando lo spingo non rimbalza sui bordi del
+  // vetro", "deve proprio essere uno spazio chiuso dove viaggia il fumo non una cosa dove è una mask"): within \`uBand\` px
+  // of the glass, what goes into it turns back (\`uBounce\` of it kept), and the smoke is pushed off it, more the
+  // nearer, so a cloud flattens against the glass and rolls back instead of running into its outline
+  bounce: `uniform sampler2D uVelocity; uniform float uBand; uniform float uBounce; uniform float uRepel; uniform float uDt;
+    void main() {
+      vec2 v = texture(uVelocity, vUv).xy;
+      if (uInside > -0.5) {
+        vec3 wall = wallOf(int(uInside + 0.5), place(vUv));
+        if (wall.x > 0.0 && wall.x < uBand) {
+          float near = 1.0 - wall.x / uBand;
+          float into = dot(v, wall.yz);
+          if (into > 0.0) v -= (1.0 + uBounce) * into * wall.yz * smoothstep(0.0, 0.6, near);
+          v -= wall.yz * uRepel * near * near * uDt;
+        }
       }
       o = vec4(v, 0.0, 1.0);
     }`,
@@ -287,13 +321,6 @@ const PASSES = {
     // the glass's bending, the scene's own liquid glass (the kit's blob-materials, "bendAt"): its bezel and largest
     // shift (CSS px), the shift over the bezel from the edge in, how saturated what is seen through it is
     uniform float uBezel; uniform float uLift; uniform float uProfile[${LIQUID_STEPS + 1}]; uniform float uSaturation;
-    // how far outside blob i a point is, px (negative inside): the distance from the centre less the edge's there
-    float outside(int i, vec2 uv) {
-      vec4 blob = uBlobs[i];
-      vec2 d = vec2((uv.x - blob.x) * uBox.x, (blob.y - uv.y) * uBox.y);
-      float angle = atan(d.y, d.x) + uTurn[i].x;
-      return length(d) - mix(shapeRadius(uFromA[i], uFromB[i], angle), shapeRadius(uToA[i], uToB[i], angle), uTurn[i].y) * blob.z;
-    }
     float bendAt(float inside) {
       if (inside <= 0.0 || inside >= uBezel) return 0.0;
       float at = inside / uBezel * ${LIQUID_STEPS.toFixed(1)};
@@ -315,24 +342,23 @@ const PASSES = {
       // fumo"): bent near its edge by its curved bezel, from inwards, the middle flat; a little more saturated
       vec2 at = vUv;
       float under = 0.0;
+      // held in the glass: how far in from its inner wall (px); the smoke keeps off the last few, the glass's own
+      // thickness, so it lies in the glass rather than cut by its outline
+      float heldIn = 1e4;
       for (int i = 0; i < ${MAX_BLOBS}; i++) {
         if (uBlobs[i].w < 1.5) continue;
-        float f = outside(i, vUv);
-        if (f > 1.0) continue;
-        // the edge's normal (outwards) and the distance from it, from the slope of \`outside\` (px a px)
-        vec2 px = 1.0 / uBox;
-        vec2 slope = 0.5 * vec2(outside(i, vUv + vec2(px.x, 0.0)) - outside(i, vUv - vec2(px.x, 0.0)),
-                                outside(i, vUv - vec2(0.0, px.y)) - outside(i, vUv + vec2(0.0, px.y)));
-        float rate = max(length(slope), 1e-4);
-        float inside = -f / rate;
-        // y down, as \`outside\` measures; the picture's y is up
-        vec2 out_ = slope / rate * vec2(1.0, -1.0);
-        at -= out_ * bendAt(inside) * px;
+        if (outside(i, vUv) > 1.0) continue;
+        // the edge's normal (outwards) and the distance from it (px)
+        vec3 wall = wallOf(i, vUv);
+        float inside = wall.x;
+        vec2 out_ = wall.yz;
+        at -= out_ * bendAt(inside) / uBox;
+        if (float(i) == uInside) heldIn = inside;
         under = max(under, clamp(inside + 0.5, 0.0, 1.0));
       }
       vec2 field = local(at);
       float within = step(0.0, field.x) * step(field.x, 1.0) * step(0.0, field.y) * step(field.y, 1.0);
-      float amount = texture(uDye, field).a * within * (1.0 - solid(vUv, 1.0)) * uDensity;
+      float amount = texture(uDye, field).a * within * (1.0 - solid(vUv, 1.0)) * uDensity * smoothstep(2.0, 9.0, heldIn);
       vec3 ink = mix(uInk, uInk2, smoothstep(0.1, 0.9, vUv.y));
       for (int i = 0; i < ${MAX_BLOBS}; i++) {
         vec4 b = uBlobs[i];
@@ -696,7 +722,9 @@ export class FluidSpeckle {
     const aspect = box.width / box.height;
     // as strong a blow however slow the smoke goes
     const push = PUSH / Math.max(0.1, this.speed());
-    this.pushes.push({ x, y, dx: dx * push * Math.max(1, aspect), dy: dy * push * Math.max(1, 1 / aspect) });
+    // in the fields' cells: held in a blob they are finer than the box's, and a push as strong on the screen is more of them
+    const fine = this.velocity ? Math.min(box.width, box.height) / Math.max(1, this.cellsNow) / ((this.domain[2] * box.width) / this.velocity.read.width) : 1;
+    this.pushes.push({ x, y, dx: dx * push * fine * Math.max(1, aspect), dy: dy * push * fine * Math.max(1, 1 / aspect) });
     this.loop();
   }
 
@@ -1063,6 +1091,7 @@ export class FluidSpeckle {
       this.flip(velocity, 'splat', { uTarget: velocity.read, uPoint: [push.x, push.y], uValue: [push.dx, push.dy, 0, 0], uRadius: 0.003 });
     }
     this.flip(velocity, 'rise', { uVelocity: velocity.read, uDye: dye.read, uRise: look.rise, uDt: dt, uStir: this.stir(), uTime: this.time, uHold: hold });
+    if (hold[2]! > 0) this.flip(velocity, 'bounce', { uVelocity: velocity.read, uBand: 22, uBounce: 0.75, uRepel: 900, uDt: dt });
     this.run('curl', this.curlField, { uVelocity: velocity.read });
     this.flip(velocity, 'vorticity', { uVelocity: velocity.read, uCurl: this.curlField!, uCurlStrength: look.curl, uDt: dt });
     this.run('divergence', this.divergence, { uVelocity: velocity.read, uMask: this.mask! });
