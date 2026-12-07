@@ -150,6 +150,9 @@ export interface HomeGrainyProposal {
 /** The liquid with the hero's blobs in it, or alone. */
 export type HomeFluidWith = 'blobs' | 'alone';
 
+/** Fluid: the grain on the smoke only, or on the blobs too. */
+export type HomeGrainOn = 'smoke' | 'both';
+
 /** Soft: the smoke blurred, or the smoke and the blobs. */
 export type HomeBlur = 'smoke' | 'both';
 
@@ -699,6 +702,16 @@ export class HomeGrainyPage {
     { value: 'alone', label: 'Liquid only' },
   ];
   protected readonly fluidWith = signal<HomeFluidWith | null>(this.query.get('with') === 'alone' ? 'alone' : 'blobs');
+
+  /**
+   * Fluid: the grain on the smoke only, or on the blobs too (lenzi, 2026-12-07: "farmi una versione se mettere il grain
+   * anche su i blob o solo su questo").
+   */
+  protected readonly grainOns: readonly LenziGlassOption<HomeGrainOn>[] = [
+    { value: 'smoke', label: 'Smoke only' },
+    { value: 'both', label: 'Smoke and blobs' },
+  ];
+  protected readonly grainOn = signal<HomeGrainOn | null>(this.query.get('grain') === 'both' ? 'both' : 'smoke');
 
   /** Soft: what is blurred (lenzi, 2026-12-07: "vedo se tenere solo il fumo è sfocato o anche i blob"). */
   protected readonly blurs: readonly LenziGlassOption<HomeBlur>[] = [

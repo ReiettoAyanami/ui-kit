@@ -50,6 +50,17 @@ describe('HomeGrainyPage', () => {
     expect(element.querySelector('.about-name')?.textContent).toBe('Teal');
   });
 
+  it('puts the grain on the smoke only, or on the blobs too', async () => {
+    const { element, choose } = await render();
+    expect(element.querySelector('.screen > .grain-blobs')).toBeNull();
+    expect(element.querySelector('filter#home-fluid-grain')).toBeNull();
+    await choose('Grain', 'Smoke and blobs');
+    expect(element.querySelector('.screen > .grain-blobs lenzi-scene')).not.toBeNull();
+    expect(element.querySelector('filter#home-fluid-grain feTurbulence')).not.toBeNull();
+    await choose('Grain', 'Smoke only');
+    expect(element.querySelector('.screen > .grain-blobs')).toBeNull();
+  });
+
   it('blurs the smoke in Soft, and the blobs too when chosen', async () => {
     const { element, choose } = await render();
     expect(element.querySelector('lenzi-glass-segmented[label="Blur"]')).toBeNull();

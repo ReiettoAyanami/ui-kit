@@ -95,6 +95,15 @@
   filter: blur(14px);
 }
 
+/* Fluid, Grain "Smoke and blobs": the blobs grainy as the smoke (and blurred after, in Soft) */
+.grain-blobs {
+  filter: url(#home-fluid-grain);
+}
+
+.grain-blobs.soft-blobs {
+  filter: url(#home-fluid-grain) blur(14px);
+}
+
 /* the liquid over the blobs: each pixel the lighter of the two, so the blobs show where the liquid is dark */
 .over-blobs {
   mix-blend-mode: lighten;
