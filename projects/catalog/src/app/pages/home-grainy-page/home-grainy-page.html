@@ -1,15 +1,36 @@
 <!-- A mockup of the home with grainy gradients (lenzi, 2026-12-07: "Fammi un mockup per introdurre dei grainy gradients
-     nella home"): the overview's hero and tiles on a screen, shrunk from a window's width; the grain behind them at the
-     screen's own pixels. -->
+     nella home", then "Qualcosa con ANCHE i blob"): the overview's hero and tiles on a screen, shrunk from a window's
+     width; the grain at the screen's own pixels, with the hero's blobs or in their place. -->
 <main class="page">
   <p class="lead">
-    The home with the kit's grainy gradients behind it. Choose a proposal, and whether the grain lies behind the whole
-    page or only behind the hero; scroll the screen to see the tiles go over it, or look at it at the whole window.
+    The home with the kit's grainy gradients. With the blobs, the two make one picture in a different way in each
+    proposal; alone, the grain takes the blobs' place, behind the whole page or only behind the hero. Scroll the screen
+    to see the tiles go over it, or look at it at the whole window.
   </p>
 
+  <!-- the grainy gradients of a proposal, wherever a layer needs them -->
+  <ng-template #grain let-g>
+    <lenzi-grainy-background
+      fill="box"
+      [base]="g.base"
+      [colors]="g.colors"
+      [at]="g === proposal().grainy ? grainAt() : g.at"
+      [radius]="g.radius"
+      [inner]="g.inner"
+      [full]="g.full"
+      [blend]="g.blend"
+      [blendOpacity]="g.blendOpacity"
+      [grain]="g.grain"
+      [grainContrast]="g.grainContrast ?? 3"
+      [lumpy]="g.lumpy ?? 0.8"
+      [travel]="g.travel"
+    />
+  </ng-template>
+
   <div class="choices">
-    <lenzi-glass-segmented label="Proposal" [options]="proposals" [(value)]="proposalId" />
-    @if (proposal().grainy) {
+    <lenzi-glass-segmented label="Set" [options]="sets" [(value)]="set" />
+    <lenzi-glass-segmented label="Proposal" [options]="proposals()" [value]="proposalId()" (valueChange)="choose($event)" />
+    @if (!arrange()) {
       <lenzi-glass-segmented label="Where" [options]="places" [(value)]="place" />
     }
     <button mat-button type="button" class="whole" (click)="full.set(true)">
@@ -18,45 +39,44 @@
   </div>
 
   @let grainy = proposal().grainy;
+  @let blobs = proposal().blobs;
   <section #screen class="screen lenzi-backdrop" [class.full]="full()" aria-label="The home with grainy gradients">
-    <!-- behind the whole page: fixed to the screen, the page scrolls over it as over the home's background -->
-    @if (grainy && place() === 'page') {
-      <lenzi-grainy-background
-        fill="box"
-        [base]="grainy.base"
-        [colors]="grainy.colors"
-        [at]="grainy.at"
-        [radius]="grainy.radius"
-        [inner]="grainy.inner"
-        [full]="grainy.full"
-        [blend]="grainy.blend"
-        [blendOpacity]="grainy.blendOpacity"
-        [grain]="grainy.grain"
-        [travel]="grainy.travel"
-      />
-    }
-    @if (!grainy) {
-      <lenzi-scene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
+    <!-- the layers behind the page, fixed to the screen (the page scrolls over them as over the home's background);
+         both draw an opaque picture, so the upper one is blended into the lower one -->
+    @if (!blobs) {
+      @if (place() === 'page') {
+        <div class="layer lenzi-backdrop" aria-hidden="true"><ng-container *ngTemplateOutlet="grain; context: { $implicit: grainy }" /></div>
+      }
+    } @else if (blobs.arrange === 'under') {
+      <div class="layer lenzi-backdrop" aria-hidden="true"><ng-container *ngTemplateOutlet="grain; context: { $implicit: grainy }" /></div>
+      <div class="layer lenzi-backdrop" aria-hidden="true" [style.mix-blend-mode]="blobs.blend">
+        <lenzi-scene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
+      </div>
+    } @else {
+      <div class="layer lenzi-backdrop" aria-hidden="true">
+        <lenzi-scene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
+      </div>
+      @if (blobs.arrange === 'over') {
+        <div class="layer lenzi-backdrop" aria-hidden="true" [style.mix-blend-mode]="blobs.blend">
+          <ng-container *ngTemplateOutlet="grain; context: { $implicit: grainy }" />
+        </div>
+      }
     }
 
     <div class="scroller">
-      <!-- behind the hero only: it scrolls away with it, fading into the page under it -->
-      @if (grainy && place() === 'hero') {
+      <!-- what scrolls: the grain that goes with the page, and the page -->
+      <div class="content">
+      <!-- the grain alone behind the hero only: it scrolls away with it, fading into the page under it -->
+      @if (!blobs && place() === 'hero') {
         <div class="hero-grain lenzi-backdrop" aria-hidden="true" [style.height.px]="heroGrainHeight()">
-          <lenzi-grainy-background
-            fill="box"
-            [base]="grainy.base"
-            [colors]="grainy.colors"
-            [at]="grainy.at"
-            [radius]="grainy.radius"
-            [inner]="grainy.inner"
-            [full]="grainy.full"
-            [blend]="grainy.blend"
-            [blendOpacity]="grainy.blendOpacity"
-            [grain]="grainy.grain"
-            [travel]="grainy.travel"
-          />
+          <ng-container *ngTemplateOutlet="grain; context: { $implicit: grainy }" />
           <div class="fade"></div>
+        </div>
+      }
+      <!-- Below: the grain behind the tiles, from a little above the hero's foot to the page's end, fading in -->
+      @if (blobs?.arrange === 'below') {
+        <div class="below-grain lenzi-backdrop" aria-hidden="true" [style.top.px]="belowTop()">
+          <ng-container *ngTemplateOutlet="grain; context: { $implicit: grainy }" />
         </div>
       }
 
@@ -99,20 +119,10 @@
             </lenzi-figure-grid>
             <span class="words">These are the kit's own controls, live: try them.</span>
           </lenzi-bento-tile>
-          @if (!grainy) {
+          @if (blobs?.arrange === 'tile') {
             <!-- the proposal "Tile": the grainy gradients in a tile of their own, alive, opening their page -->
             <lenzi-bento-tile class="tile grainy-tile lenzi-backdrop" [span]="6">
-              <lenzi-grainy-background
-                fill="box"
-                base="--mat-sys-surface-container-lowest"
-                [colors]="['--mat-sys-primary-container', '#4a2a9e', '--mat-sys-tertiary-container']"
-                [at]="[[0.12, 0.9], [0.55, 0.2], [0.98, 0.85]]"
-                [radius]="1.1"
-                [inner]="0.04"
-                [full]="1.2"
-                blend="screen"
-                [grain]="0.45"
-              />
+              <ng-container *ngTemplateOutlet="grain; context: { $implicit: grainy }" />
               <span class="head over"><mat-icon class="icon" aria-hidden="true">grain</mat-icon><span class="name">Grainy gradients</span></span>
               <span class="words over">Colours that drift under a still grain, their dots in lumps and dust.</span>
             </lenzi-bento-tile>
@@ -138,6 +148,7 @@
             <span class="words">Every library the apps use, its version and its rules.</span>
           </lenzi-bento-tile>
         </lenzi-bento>
+      </div>
       </div>
     </div>
 

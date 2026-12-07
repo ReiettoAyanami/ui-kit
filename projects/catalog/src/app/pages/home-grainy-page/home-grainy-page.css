@@ -74,6 +74,26 @@
   overflow-y: auto;
 }
 
+/* as tall as the page on the screen: the grain that scrolls is laid against it */
+.content {
+  position: relative;
+}
+
+/* a picture behind the page, fixed to the screen; the upper one blended into the lower one (its mix-blend-mode) */
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* Below: the grain behind the tiles, to the page's end, its top fading in under the hero */
+.below-grain {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  mask-image: linear-gradient(transparent, #000 30%);
+}
+
 /* the grain behind the hero only, at the screen's pixels; its foot fades into the page */
 .hero-grain {
   position: absolute;

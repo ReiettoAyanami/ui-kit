@@ -1,5 +1,6 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute } from '@angular/router';
 
@@ -9,36 +10,197 @@ import { LenziGlassOption, LenziGlassSegmented, LenziGrainyBackground, LenziGrai
 import { CATEGORIES, DOCS } from '../../registry';
 import { OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../../scenes';
 
-/** One way of bringing the grainy gradients into the home. */
-export interface HomeGrainyProposal {
-  id: 'violet' | 'aurora' | 'teal' | 'tile';
-  label: string;
-  /** What it is, in a sentence or two, under the screen. */
-  words: string;
-  /** The grainy gradients behind the page (none: the hero keeps its blobs, the grain is a tile of its own). */
-  grainy: {
-    base: string;
-    colors: readonly string[];
-    at: readonly (readonly [number, number])[];
-    radius: number;
-    /** Full up to this share of the reach, then falling along `full` (low: a soft light, never a disc). */
-    inner: number;
-    full: number;
-    blend: LenziGrainyBlend;
-    blendOpacity: number;
-    grain: number;
-    travel: number;
-  } | null;
+/** The grainy gradients of a proposal: LenziGrainyBackground's inputs. */
+export interface HomeGrain {
+  base: string;
+  colors: readonly string[];
+  at: readonly (readonly [number, number])[];
+  /** Where the colours are on a phone, if not where they are on a computer (the hero's blobs move there). */
+  phoneAt?: readonly (readonly [number, number])[];
+  radius: number;
+  /** Full up to this share of the reach, then falling along `full` (low: a soft light, never a disc). */
+  inner: number;
+  full: number;
+  blend: LenziGrainyBlend;
+  blendOpacity: number;
+  grain: number;
+  grainContrast?: number;
+  lumpy?: number;
+  travel: number;
 }
 
 /**
- * The proposals (lenzi, 2026-12-07: "Fammi un mockup per introdurre dei grainy gradients nella home"). On the kit's
- * dark page the dots are screened in (multiply, the kit's default for white, darkens them away) and the grain is lighter
- * than on white; the colours are the theme's where it has them, the small blob's violet the hero scene's own.
+ * How the grain and the hero's blobs make one picture (lenzi, 2026-12-07: "Qualcosa con ANCHE i blob ecc non togliere
+ * lavoro già fatto"). Both draw an opaque picture, so one lies over the other through a CSS blend:
+ * - `over`: the grain over the blobs, blended (`blend`);
+ * - `under`: the blobs over the grain, blended;
+ * - `below`: the blobs behind the page as now, the grain in a band behind the tiles, fading in under the hero;
+ * - `tile`: the blobs as now, the grain in a tile of its own.
+ */
+export interface HomeBlobsWithGrain {
+  arrange: 'over' | 'under' | 'below' | 'tile';
+  blend: 'normal' | 'screen' | 'overlay' | 'soft-light';
+}
+
+/** One way of bringing the grainy gradients into the home. */
+export interface HomeGrainyProposal {
+  id: 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
+  /** The grain alone, in place of the blobs; or with them. */
+  set: HomeGrainySet;
+  label: string;
+  /** What it is, in a sentence or two, under the screen. */
+  words: string;
+  grainy: HomeGrain | null;
+  /** With the blobs: how the two lie together. */
+  blobs?: HomeBlobsWithGrain;
+}
+
+export type HomeGrainySet = 'grain' | 'blobs';
+
+/** The grain of the Tile proposal, in its tile. */
+export const HOME_GRAINY_TILE: HomeGrain = {
+  base: '--mat-sys-surface-container-lowest',
+  colors: ['--mat-sys-primary-container', '#4a2a9e', '--mat-sys-tertiary-container'],
+  at: [
+    [0.12, 0.9],
+    [0.55, 0.2],
+    [0.98, 0.85],
+  ],
+  radius: 1.1,
+  inner: 0.04,
+  full: 1.2,
+  blend: 'screen',
+  blendOpacity: 0.5,
+  grain: 0.45,
+  travel: 1,
+};
+
+/**
+ * The proposals (lenzi, 2026-12-07: "Fammi un mockup per introdurre dei grainy gradients nella home", then "Qualcosa con
+ * ANCHE i blob ecc non togliere lavoro già fatto, come al solito diverse proposte tutte diverse"). On the kit's dark page
+ * the dots are screened in (multiply, the kit's default for white, darkens them away) and the grain is lighter than on
+ * white; the colours are the theme's where it has them, the blobs' own where they are the hero scene's.
  */
 export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
+  // with the blobs: the hero's scene as it is, and the grain with it
+  {
+    id: 'glow',
+    set: 'blobs',
+    label: 'Glow',
+    words:
+      'The blobs shed grainy light: round each one a dim glow of its violet, its dots spilling out as dust, screened ' +
+      'over the scene, so the blobs stay as they are and the dark round them takes a grain of their light.',
+    grainy: {
+      base: '#000000',
+      colors: ['#3a0a7a', '#3d2a80'],
+      at: [
+        [0.19, 0.46],
+        [0.42, 0.26],
+      ],
+      phoneAt: [
+        [0.45, 0.26],
+        [0.8, 0.38],
+      ],
+      radius: 0.5,
+      inner: 0.04,
+      full: 1.2,
+      blend: 'screen',
+      blendOpacity: 0.5,
+      grain: 0.5,
+      lumpy: 0.9,
+      travel: 0.3,
+    },
+    blobs: { arrange: 'over', blend: 'screen' },
+  },
+  {
+    id: 'halo',
+    set: 'blobs',
+    label: 'Halo',
+    words:
+      'The blobs on the left as they are; on the right, behind the words, a grainy dusk of the dark cyan and the deep ' +
+      'violet. The blobs are screened over it, so where they meet it the two lights add up.',
+    grainy: {
+      base: '#000000',
+      colors: ['--mat-sys-tertiary-container', '--mat-sys-primary-container'],
+      at: [
+        [0.92, 0.1],
+        [0.78, 0.92],
+      ],
+      phoneAt: [
+        [0.1, 0.7],
+        [0.9, 0.95],
+      ],
+      radius: 0.62,
+      inner: 0.04,
+      full: 1.2,
+      blend: 'screen',
+      blendOpacity: 0.5,
+      grain: 0.45,
+      travel: 0.8,
+    },
+    blobs: { arrange: 'under', blend: 'screen' },
+  },
+  {
+    id: 'film',
+    set: 'blobs',
+    label: 'Film',
+    words:
+      'Nothing moves differently: a film of grain over the whole page, blended as overlay on a neutral grey, so the ' +
+      "blobs' light takes its texture and the dark stays dark. The quietest way to have both.",
+    grainy: {
+      base: '#808080',
+      colors: ['#808080'],
+      at: [[0.5, 0.5]],
+      radius: 1,
+      inner: 0.5,
+      full: 1,
+      blend: 'normal',
+      blendOpacity: 0.25,
+      grain: 0.9,
+      grainContrast: 3,
+      travel: 0,
+    },
+    blobs: { arrange: 'over', blend: 'overlay' },
+  },
+  {
+    id: 'below',
+    set: 'blobs',
+    label: 'Below',
+    words:
+      "The hero is the blobs' as now; scrolling down, the tiles come in over a grainy dusk of violet and cyan that fades " +
+      'in under the hero: the blobs for the welcome, the grain for the rest of the page.',
+    grainy: {
+      base: '--mat-sys-surface',
+      colors: ['--mat-sys-primary-container', '--mat-sys-tertiary-container', '#2a1f6e'],
+      at: [
+        [0.08, 0.7],
+        [0.95, 0.3],
+        [0.5, 0.95],
+      ],
+      radius: 0.7,
+      inner: 0.04,
+      full: 1.2,
+      blend: 'screen',
+      blendOpacity: 0.45,
+      grain: 0.4,
+      travel: 0.8,
+    },
+    blobs: { arrange: 'below', blend: 'normal' },
+  },
+  {
+    id: 'tile',
+    set: 'blobs',
+    label: 'Tile',
+    words:
+      "The hero keeps its blobs; the grainy gradients come in as a tile of their own beside Scenes, alive, the kit's " +
+      'newest background, opening its page.',
+    grainy: HOME_GRAINY_TILE,
+    blobs: { arrange: 'tile', blend: 'normal' },
+  },
+  // the grain alone, in place of the blobs (the first mockup)
   {
     id: 'violet',
+    set: 'grain',
     label: 'Violet',
     words:
       "The hero's blobs become grainy gradients: the kit's deep violet where the large blob is, a duskier violet above " +
@@ -61,6 +223,7 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
   },
   {
     id: 'aurora',
+    set: 'grain',
     label: 'Aurora',
     words:
       "Deep violet low on the left, the tertiary's dark cyan high on the right, an indigo between them: a wider, quieter " +
@@ -84,10 +247,11 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
   },
   {
     id: 'teal',
+    set: 'grain',
     label: 'Teal',
     words:
       "The grainy page's dark teal (its demo's palette): two teals on near black, low on the left and high on the " +
-      'right, the quietest of the four; the violet stays in the words and the buttons.',
+      'right, the quietest of the three; the violet stays in the words and the buttons.',
     grainy: {
       base: '#08090a',
       colors: ['#074b57', '#074b57'],
@@ -104,14 +268,6 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       travel: 0.6,
     },
   },
-  {
-    id: 'tile',
-    label: 'Tile',
-    words:
-      "The hero keeps its blobs; the grainy gradients come in as a tile of their own beside Scenes, alive, the kit's " +
-      'newest background, opening its page.',
-    grainy: null,
-  },
 ];
 
 /** Where the grain lies: behind the whole page, or behind the hero only, fading into the page under it. */
@@ -123,8 +279,9 @@ const DESIGN_WIDTH = 1440;
 /**
  * A mockup of the home with grainy gradients (lenzi, 2026-12-07: "Fammi un mockup per introdurre dei grainy gradients
  * nella home"): the overview's hero and its tiles on a screen, laid out at a window's width and shrunk to it, the
- * kit's LenziGrainyBackground behind them at the screen's own pixels (the grain and the dots at their real size). Four
- * proposals, the grain behind the whole page or the hero only, and the screen at the whole window. Not the home yet:
+ * kit's LenziGrainyBackground behind them at the screen's own pixels (the grain and the dots at their real size). Two
+ * sets of proposals: with the hero's blobs (the grain over them, under them, below the hero, in a tile), and the grain
+ * alone in their place (behind the whole page or the hero only). The screen at the whole window too. Not the home yet:
  * tried here first.
  */
 @Component({
@@ -139,6 +296,7 @@ const DESIGN_WIDTH = 1440;
     LenziSceneBackground,
     MatButtonModule,
     MatIconModule,
+    NgTemplateOutlet,
   ],
   templateUrl: './home-grainy-page.html',
   styleUrl: './home-grainy-page.css',
@@ -147,16 +305,36 @@ const DESIGN_WIDTH = 1440;
 export class HomeGrainyPage {
   private readonly phone = lenziPhone();
 
-  protected readonly proposals: readonly LenziGlassOption<HomeGrainyProposal['id']>[] = HOME_GRAINY_PROPOSALS.map((p) => ({
-    value: p.id,
-    label: p.label,
-  }));
+  protected readonly sets: readonly LenziGlassOption<HomeGrainySet>[] = [
+    { value: 'blobs', label: 'With the blobs' },
+    { value: 'grain', label: 'Grain alone' },
+  ];
+
   /** The address may choose them (`?proposal=aurora&where=hero`), so a proposal can be sent as a link. */
   private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
-  protected readonly proposalId = signal<HomeGrainyProposal['id'] | null>(
-    HOME_GRAINY_PROPOSALS.find((p) => p.id === this.query.get('proposal'))?.id ?? 'violet',
+  private readonly asked = HOME_GRAINY_PROPOSALS.find((p) => p.id === this.query.get('proposal'));
+
+  protected readonly set = signal<HomeGrainySet | null>(this.asked?.set ?? 'blobs');
+  /** The chosen proposal of each set: going to the other set and back finds it again. */
+  private readonly chosen = signal<Record<HomeGrainySet, HomeGrainyProposal['id']>>({
+    blobs: this.asked?.set === 'blobs' ? this.asked.id : 'glow',
+    grain: this.asked?.set === 'grain' ? this.asked.id : 'violet',
+  });
+  protected readonly proposals = computed<readonly LenziGlassOption<HomeGrainyProposal['id']>[]>(() =>
+    HOME_GRAINY_PROPOSALS.filter((p) => p.set === (this.set() ?? 'blobs')).map((p) => ({ value: p.id, label: p.label })),
   );
+  protected readonly proposalId = computed(() => this.chosen()[this.set() ?? 'blobs']);
+  protected choose(id: HomeGrainyProposal['id'] | null): void {
+    if (id) this.chosen.update((chosen) => ({ ...chosen, [this.set() ?? 'blobs']: id }));
+  }
   protected readonly proposal = computed(() => HOME_GRAINY_PROPOSALS.find((p) => p.id === this.proposalId()) ?? HOME_GRAINY_PROPOSALS[0]!);
+  /** How the grain lies with the blobs (null: the grain alone). */
+  protected readonly arrange = computed(() => this.proposal().blobs?.arrange ?? null);
+  /** Where the chosen grain's colours are: on a phone where the blobs are there. */
+  protected readonly grainAt = computed(() => {
+    const grain = this.proposal().grainy;
+    return grain ? (this.phone() && grain.phoneAt ? grain.phoneAt : grain.at) : [];
+  });
 
   protected readonly places: readonly LenziGlassOption<HomeGrainyPlace>[] = [
     { value: 'page', label: 'Whole page' },
@@ -186,6 +364,8 @@ export class HomeGrainyPage {
   protected readonly heroHeight = computed(() => Math.max(420, this.stage().height - 112));
   /** The grain behind the hero only: its height on the screen, past the hero by the fade. */
   protected readonly heroGrainHeight = computed(() => (this.heroHeight() + 160) * this.stage().scale);
+  /** The grain below the hero (Below): where it starts on the screen, a little before the hero's foot, to fade in. */
+  protected readonly belowTop = computed(() => (this.heroHeight() - 200) * this.stage().scale);
 
   private readonly screen = viewChild.required('screen', { read: ElementRef });
 
