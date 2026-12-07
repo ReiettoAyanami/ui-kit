@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute } from '@angular/router';
 
 import { LenziBento, LenziBentoTile, LenziFigure, LenziFigureGrid, lenziPhone } from '@lenzi/ui-kit';
-import { LenziGlassOption, LenziGlassSegmented, LenziGrainyBackground, LenziGrainyBlend, LenziSceneBackground } from '@lenzi/ui-kit/backgrounds';
+import { LenziGlassOption, LenziGlassSegmented, LenziGrainyBackground, LenziGrainyBlend, LenziSceneBackground, liquidLookOf } from '@lenzi/ui-kit/backgrounds';
 
 import { CATEGORIES, DOCS } from '../../registry';
 import { FluidSource, FluidSpeckle } from '../../shared/fluid-speckle/fluid-speckle';
@@ -648,7 +648,10 @@ export class HomeGrainyPage {
   protected readonly arrange = computed(() => this.proposal().blobs?.arrange ?? null);
   /** The filter that makes the blobs grainy, with every number it needs (null: another set). */
   protected readonly filter = computed(() => {
-    const f = this.proposal().filter;
+    // Fluid, Grain "Smoke and blobs": the blobs made grainy as Dust makes them (lenzi, 2026-12-07, with a picture of
+    // Dust: "più così il grain su entrambi però", "non come quello che hai fatto che è tutto noisy")
+    const dust = this.proposal().fluid && this.fluidWith() === 'blobs' && this.grainOn() === 'both';
+    const f = this.proposal().filter ?? (dust ? HOME_GRAINY_PROPOSALS.find((p) => p.id === 'dust')?.filter : undefined);
     if (!f) return null;
     const spread = f.spread ?? 0.5;
     const gain = f.gain ?? 12;
@@ -726,6 +729,11 @@ export class HomeGrainyPage {
   protected readonly fluidUnder = computed(() =>
     (this.phone() ? this.heroPhoneScene : this.heroScene).blobs.map((blob) => blob.material === 'glass'),
   );
+  /** The scene's liquid glass, whose bending the smoke under it shows (lenzi, 2026-12-07: "Il vetro ignora il fumo"). */
+  protected readonly fluidGlass = computed(() => {
+    const scene = this.phone() ? this.heroPhoneScene : this.heroScene;
+    return liquidLookOf(scene.glass, scene.liquid);
+  });
   /** Each blob's light, in the scene's order: a lamp's colour lights the ink near it; the glass lights nothing. */
   protected readonly fluidLights = computed(() =>
     (this.phone() ? this.heroPhoneScene : this.heroScene).blobs.map((blob) => (blob.material === 'lamp' ? (blob.colour ?? null) : null)),

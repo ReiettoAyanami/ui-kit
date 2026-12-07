@@ -1,6 +1,13 @@
 import { Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, booleanAttribute, computed, effect, inject, input, numberAttribute } from '@angular/core';
 
-import { type BlobShape, type BlobState, superReach } from '@lenzi/ui-kit/backgrounds';
+import {
+  type BlobShape,
+  type BlobState,
+  LIQUID_GLASS,
+  type LenziLiquidBlobGlass,
+  liquidProfile,
+  superReach,
+} from '@lenzi/ui-kit/backgrounds';
 
 import { Rgb, resolveColour } from '../liquid-speckle/liquid-speckle';
 
@@ -36,6 +43,9 @@ void main() {
   vB = vUv - vec2(0.0, uTexel.y);
   gl_Position = vec4(aPosition, 0.0, 1.0);
 }`;
+
+/** How many steps the kit's liquid glass profile has (its shifts, less one). */
+const LIQUID_STEPS = liquidProfile(LIQUID_GLASS).shifts.length - 1;
 
 /**
  * What every pass shares: the blobs, as solid as they are drawn. Their outline is the kit's (shapes.ts, the blobs'
@@ -219,6 +229,33 @@ const PASSES = {
   // bello")
   display: `uniform sampler2D uDye; uniform sampler2D uGlow; uniform vec2 uGlowTexel; uniform vec3 uBase; uniform vec3 uInk; uniform vec3 uInk2;
     uniform vec2 uCut; uniform float uGrain; uniform float uEdge; uniform float uHaze; uniform vec4 uLights[${MAX_BLOBS}];
+    uniform float uDensity;
+    // the glass's bending, the scene's own liquid glass (the kit's blob-materials, "bendAt"): its bezel and largest
+    // shift (CSS px), the shift over the bezel from the edge in, how saturated what is seen through it is
+    uniform float uBezel; uniform float uLift; uniform float uProfile[${LIQUID_STEPS + 1}]; uniform float uSaturation;
+    // how far outside blob i a point is, px (negative inside): the distance from the centre less the edge's there
+    float outside(int i, vec2 uv) {
+      vec4 blob = uBlobs[i];
+      vec2 d = vec2((uv.x - blob.x) * uBox.x, (blob.y - uv.y) * uBox.y);
+      float angle = atan(d.y, d.x) + uTurn[i].x;
+      return length(d) - mix(shapeRadius(uFromA[i], uFromB[i], angle), shapeRadius(uToA[i], uToB[i], angle), uTurn[i].y) * blob.z;
+    }
+    float bendAt(float inside) {
+      if (inside <= 0.0 || inside >= uBezel) return 0.0;
+      float at = inside / uBezel * ${LIQUID_STEPS.toFixed(1)};
+      int i = min(int(at), ${LIQUID_STEPS - 1});
+      return mix(uProfile[i], uProfile[i + 1], at - float(i)) * uLift;
+    }
+    vec3 saturated(vec3 c, float amount) {
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      vec3 away = c - l;
+      float most = amount;
+      for (int i = 0; i < 3; i++) {
+        if (away[i] > 1e-5) most = min(most, (1.0 - l) / away[i]);
+        else if (away[i] < -1e-5) most = min(most, l / -away[i]);
+      }
+      return l + away * max(1.0, most);
+    }
     uvec3 pcg(uvec3 v) {
       v = v * 1664525u + 1013904223u;
       v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
@@ -227,20 +264,26 @@ const PASSES = {
       return v;
     }
     void main() {
-      // under the glass the smoke is seen through a lens: drawn from nearer the glass's middle (larger there), a little
-      // dimmer
+      // under the glass the smoke is seen as the glass sees what is behind it (lenzi, 2026-12-07: "Il vetro ignora il
+      // fumo"): bent near its edge by its curved bezel, from inwards, the middle flat; a little more saturated
       vec2 at = vUv;
       float under = 0.0;
       for (int i = 0; i < ${MAX_BLOBS}; i++) {
         if (uBlobs[i].w < 1.5) continue;
-        float g = insideOf(i, vUv, 1.5);
-        if (g <= 0.0) continue;
-        vec2 d = vUv - uBlobs[i].xy;
-        float r = clamp(length(d * uBox) / max(uBlobs[i].z, 1.0), 0.0, 1.0);
-        at = mix(at, uBlobs[i].xy + d * mix(0.62, 1.0, r * r), g);
-        under = max(under, g);
+        float f = outside(i, vUv);
+        if (f > 1.0) continue;
+        // the edge's normal (outwards) and the distance from it, from the slope of \`outside\` (px a px)
+        vec2 px = 1.0 / uBox;
+        vec2 slope = 0.5 * vec2(outside(i, vUv + vec2(px.x, 0.0)) - outside(i, vUv - vec2(px.x, 0.0)),
+                                outside(i, vUv - vec2(0.0, px.y)) - outside(i, vUv + vec2(0.0, px.y)));
+        float rate = max(length(slope), 1e-4);
+        float inside = -f / rate;
+        // y down, as \`outside\` measures; the picture's y is up
+        vec2 out_ = slope / rate * vec2(1.0, -1.0);
+        at -= out_ * bendAt(inside) * px;
+        under = max(under, clamp(inside + 0.5, 0.0, 1.0));
       }
-      float amount = texture(uDye, at).a * (1.0 - solid(vUv, 1.0)) * (1.0 - 0.2 * under);
+      float amount = texture(uDye, at).a * (1.0 - solid(vUv, 1.0)) * uDensity;
       vec3 ink = mix(uInk, uInk2, smoothstep(0.1, 0.9, vUv.y));
       for (int i = 0; i < ${MAX_BLOBS}; i++) {
         vec4 b = uBlobs[i];
@@ -249,6 +292,7 @@ const PASSES = {
         ink += uLights[i].rgb * uLights[i].a * min(b.w, 1.0) * exp(-max(off, 0.0) * 4.0);
       }
       ink = clamp(ink, 0.0, 1.0);
+      ink = mix(ink, saturated(ink, uSaturation), under);
       float thick = smoothstep(uCut.x, uCut.y, amount);
       vec3 draw = vec3(pcg(uvec3(uvec2(gl_FragCoord.xy), 7u))) / 4294967295.0;
       // the haze: the smoke blurred wide (its copy at the motion's cells, nine taps), a soft cloud round the speckles
@@ -256,7 +300,7 @@ const PASSES = {
       for (int gx = -1; gx <= 1; gx++) {
         for (int gy = -1; gy <= 1; gy++) glow += texture(uGlow, at + vec2(gx, gy) * uGlowTexel * 1.5).a;
       }
-      glow = glow / 9.0 * (1.0 - solid(vUv, 1.0));
+      glow = glow / 9.0 * (1.0 - solid(vUv, 1.0)) * uDensity;
       // rising quickly from nothing, so thin smoke has its veil too
       float haze = uHaze * pow(clamp(glow / (uCut.y * 0.7), 0.0, 1.0), 0.6);
       // a speckle where the draw is under the smoke's amount (strictly: none where there is none), of its own brightness
@@ -268,7 +312,7 @@ const PASSES = {
 
 type PassName = keyof typeof PASSES;
 /** A uniform's value: a number, a vector, a texture, or an array of vectors (`vec2s` or `vec4s`). */
-type Value = number | readonly number[] | Target | { vec2s: Float32Array } | { vec4s: Float32Array };
+type Value = number | readonly number[] | Target | { vec2s: Float32Array } | { vec4s: Float32Array } | { floats: Float32Array };
 interface Pass {
   program: WebGLProgram;
   uniforms: Map<string, WebGLUniformLocation>;
@@ -344,6 +388,14 @@ export class FluidSpeckle {
    * blob di vetro"): not solid to it; under them it is drawn as through a lens. The others it flows round.
    */
   readonly under = input<readonly boolean[]>([]);
+  /** The glass it passes under, the scene's liquid glass (liquidLookOf): its bending is drawn on the smoke. */
+  readonly glass = input<LenziLiquidBlobGlass | null>(null);
+  /** How dense the smoke shows, its amount times this (lenzi, 2026-12-07: "fallo più denso"); its motion the same. */
+  readonly density = input(1.8, { transform: numberAttribute });
+  private readonly bending = computed(() => {
+    const glass = this.glass();
+    return glass ? liquidProfile(glass) : { shifts: new Float32Array(LIQUID_STEPS + 1), largest: 0 };
+  });
   /** Each blob's light, in the order of the scene's blobs: a colour lights the smoke near it (a lamp), null none. */
   readonly lights = input<readonly (string | null)[]>([]);
   readonly animate = input(true, { transform: booleanAttribute });
@@ -598,6 +650,7 @@ export class FluidSpeckle {
       if (!location) continue;
       if (typeof value === 'number') gl.uniform1f(location, value);
       else if ('vec2s' in value) gl.uniform2fv(location, value.vec2s);
+      else if ('floats' in value) gl.uniform1fv(location, value.floats);
       else if ('vec4s' in value) gl.uniform4fv(location, value.vec4s);
       else if (Array.isArray(value)) {
         const v = value as readonly number[];
@@ -703,6 +756,11 @@ export class FluidSpeckle {
       uGrain: look.grain,
       uEdge: look.edge,
       uLights: { vec4s: this.blobLights },
+      uDensity: Math.max(0, this.density()),
+      uBezel: Math.max(1, this.glass()?.bezel ?? 1),
+      uLift: this.bending().largest,
+      uProfile: { floats: this.bending().shifts },
+      uSaturation: this.glass()?.saturation ?? 1,
     });
   }
 

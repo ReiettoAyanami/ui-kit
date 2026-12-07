@@ -52,13 +52,14 @@ describe('HomeGrainyPage', () => {
 
   it('puts the grain on the smoke only, or on the blobs too', async () => {
     const { element, choose } = await render();
-    expect(element.querySelector('.screen > .grain-blobs')).toBeNull();
-    expect(element.querySelector('filter#home-fluid-grain')).toBeNull();
+    expect(element.querySelector('.screen > .grainy-blobs')).toBeNull();
+    expect(element.querySelector('filter#home-grainy-blobs')).toBeNull();
+    // as Dust makes them
     await choose('Grain', 'Smoke and blobs');
-    expect(element.querySelector('.screen > .grain-blobs lenzi-scene')).not.toBeNull();
-    expect(element.querySelector('filter#home-fluid-grain feTurbulence')).not.toBeNull();
+    expect(element.querySelector('.screen > .grainy-blobs lenzi-scene')).not.toBeNull();
+    expect(element.querySelector('filter#home-grainy-blobs feTurbulence')?.getAttribute('baseFrequency')).toBe('0.75');
     await choose('Grain', 'Smoke only');
-    expect(element.querySelector('.screen > .grain-blobs')).toBeNull();
+    expect(element.querySelector('.screen > .grainy-blobs')).toBeNull();
   });
 
   it('blurs the smoke in Soft, and the blobs too when chosen', async () => {

@@ -45,37 +45,6 @@
     </svg>
   }
 
-  <!-- Fluid, Grain "Smoke and blobs": the blobs grainy as the smoke is, a veil of their light and brighter speckles in
-       it (the light above the page's colour, the noise added round it, a sharp threshold) -->
-  @if (proposal().fluid && fluidWith() === 'blobs' && grainOn() === 'both') {
-    <svg class="filters" aria-hidden="true" focusable="false">
-      <filter id="home-fluid-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11" result="noise" />
-        <feColorMatrix in="noise" type="matrix" values="1 1 1 0 -1  1 1 1 0 -1  1 1 1 0 -1  0 0 0 0 1" result="grey" />
-        <feComponentTransfer in="SourceGraphic" result="above">
-          <feFuncR type="linear" slope="1.149" intercept="-0.149" />
-          <feFuncG type="linear" slope="1.149" intercept="-0.149" />
-          <feFuncB type="linear" slope="1.149" intercept="-0.149" />
-        </feComponentTransfer>
-        <feColorMatrix in="above" type="matrix" values="0.33 0.33 0.34 0 0  0.33 0.33 0.34 0 0  0.33 0.33 0.34 0 0  0 0 0 0 1" result="light" />
-        <feComposite in="light" in2="grey" operator="arithmetic" k1="0" k2="1" k3="0.9" k4="-0.45" result="sum" />
-        <feComponentTransfer in="sum" result="mask">
-          <feFuncR type="linear" slope="14" intercept="-3.5" />
-          <feFuncG type="linear" slope="14" intercept="-3.5" />
-          <feFuncB type="linear" slope="14" intercept="-3.5" />
-        </feComponentTransfer>
-        <feGaussianBlur in="mask" stdDeviation="0.3" result="soft" />
-        <!-- as the smoke: the light a little dimmed, brighter speckles in it, fewer where it falls off -->
-        <feComposite in="above" in2="soft" operator="arithmetic" k1="0.6" k2="0.6" k3="0" k4="0" result="done" />
-        <feComponentTransfer in="done">
-          <feFuncR type="linear" slope="0.87" intercept="0.13" />
-          <feFuncG type="linear" slope="0.87" intercept="0.13" />
-          <feFuncB type="linear" slope="0.87" intercept="0.13" />
-        </feComponentTransfer>
-      </filter>
-    </svg>
-  }
-
   <!-- the filter that makes the blobs grainy: the scene's picture in, its light turned to dots (or to a grain) out -->
   @if (filter(); as f) {
     <svg class="filters" aria-hidden="true" focusable="false">
@@ -170,7 +139,7 @@
           class="layer lenzi-backdrop"
           aria-hidden="true"
           [class.soft-blobs]="proposal().soft && blur() === 'both'"
-          [class.grain-blobs]="grainOn() === 'both'"
+          [class.grainy-blobs]="grainOn() === 'both'"
         >
           <lenzi-scene #fluidScene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
         </div>
@@ -180,6 +149,7 @@
           [blobs]="fluidScene() ?? null"
           [lights]="fluidLights()"
           [under]="fluidUnder()"
+          [glass]="fluidGlass()"
           [sources]="fluid.sources"
           [base]="fluid.base"
           [ink]="fluid.ink"
