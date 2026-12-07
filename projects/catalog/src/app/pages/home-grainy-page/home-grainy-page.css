@@ -1,0 +1,300 @@
+/* The page: the choices, the screen with the home on it, what the chosen proposal is. */
+.page {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 32px;
+  }
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 24px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.whole {
+  margin-left: auto;
+}
+
+/* The screen: a window of the home, 16:10, the page's colour under the grain; its page scrolls inside it. At the whole
+   window it covers everything, square. */
+.screen {
+  aspect-ratio: 16 / 10;
+  max-height: 78vh;
+  width: 100%;
+  border-radius: var(--lenzi-widget-radius);
+  border: var(--lenzi-border) solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface);
+}
+
+@media (max-width: 599px) {
+  .screen {
+    aspect-ratio: 9 / 16;
+    max-height: 80svh;
+  }
+}
+
+.screen.full {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: auto;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+}
+
+.scroller {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* the grain behind the hero only, at the screen's pixels; its foot fades into the page */
+.hero-grain {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+}
+
+.fade {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 40%;
+  background: linear-gradient(transparent, var(--mat-sys-surface));
+}
+
+/* The home, at a window's width (zoomed to the screen: its layout as the home's, its px smaller) */
+.stage {
+  position: relative;
+  box-sizing: border-box;
+  padding: 8px 48px 48px;
+}
+
+@media (max-width: 599px) {
+  .stage {
+    padding: 8px 12px 32px;
+  }
+}
+
+/* The hero, as the overview's (overview-page.css) on a window 1440 px wide: two halves parted by a hairline, the name
+   at the bottom of the left one, the words, the numbers and the actions low on the right. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-bottom: 48px;
+}
+
+.hero-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 28px;
+  padding: 0 32px 8px 0;
+}
+
+.display {
+  margin: 0;
+  font-family: var(--lenzi-font-display);
+  font-weight: 800;
+  font-size: 158px;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: var(--mat-sys-on-surface);
+}
+
+.catchphrase {
+  position: relative;
+  margin: calc(-28px - 0.72em) 0 0 0.9em;
+  text-shadow: 0 0 0.08em var(--mat-sys-surface), 0 0 0.16em var(--mat-sys-surface);
+  font-family: var(--lenzi-font-accent);
+  font-size: 46px;
+  font-style: italic;
+  line-height: 1.05;
+  color: var(--mat-sys-primary);
+}
+
+.explore {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.explore .rule {
+  width: 32px;
+  height: 1px;
+  background: var(--mat-sys-outline-variant);
+}
+
+.explore mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+
+.hero-side {
+  display: flex;
+  max-width: 640px;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 28px;
+  padding: 0 0 8px 40px;
+  border-left: 1px solid color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+}
+
+.hero-lead {
+  max-width: 56ch;
+  margin: 0;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.hero-figures,
+.numbers {
+  max-width: 360px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 4px;
+}
+
+.command {
+  font: var(--mat-sys-body-medium);
+  font-family: 'Roboto Mono', monospace;
+  color: var(--mat-sys-tertiary);
+  overflow-wrap: anywhere;
+}
+
+/* a phone: one column, the picture on top, the words under it (as the overview's) */
+@media (max-width: 599px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 46svh;
+    gap: 28px;
+  }
+
+  .hero-words {
+    padding: 0;
+  }
+
+  .display {
+    font-size: clamp(72px, 11vw, 200px);
+  }
+
+  .catchphrase {
+    font-size: clamp(28px, 3.2vw, 52px);
+  }
+
+  .hero-side {
+    padding: 0;
+    border-left: 0;
+  }
+}
+
+/* the tiles, as wide as the overview's */
+.tiles {
+  display: block;
+  max-width: 1072px;
+  margin: 0 auto;
+}
+
+.tile {
+  gap: 8px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.icon {
+  flex: none;
+  color: var(--mat-sys-primary);
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.name.large {
+  font: var(--mat-sys-headline-small);
+  font-weight: 700;
+}
+
+.words {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* the proposal "Tile": the grain fills it, its words over it */
+.grainy-tile {
+  justify-content: flex-end;
+  min-height: 160px;
+}
+
+.over {
+  position: relative;
+  z-index: 1;
+}
+
+.grainy-tile .words {
+  color: var(--mat-sys-on-surface);
+}
+
+/* what the chosen proposal is: its name, bold, and its words under it */
+.about {
+  margin-top: 16px;
+}
+
+.about-name {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.about-words {
+  max-width: 80ch;
+  margin: 4px 0 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}

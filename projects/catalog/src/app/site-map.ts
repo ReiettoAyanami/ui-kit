@@ -45,6 +45,9 @@ export const SITE = [
   { path: 'list-lens', title: 'List lens' },
   // the list's entries laid out and spaced in several ways (lenzi, 2026-12-06: "fammi una pagina con diverse impaginazioni")
   { path: 'list-layouts', title: 'List layouts' },
+  // the home with grainy gradients, a mockup (lenzi, 2026-12-07: "Fammi un mockup per introdurre dei grainy gradients nella
+  // home")
+  { path: 'home-grainy', title: 'Home grainy' },
   { path: 'libraries', title: 'Libraries', resources: ['kit-src/libraries.json'] },
   { path: 'history', title: 'History', resources: ['api/history'] },
   { path: 'admin', title: 'Admin', always: true },
