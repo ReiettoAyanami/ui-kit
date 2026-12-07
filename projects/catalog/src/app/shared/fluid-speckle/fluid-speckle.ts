@@ -71,7 +71,12 @@ uniform vec4 uFromB[${MAX_BLOBS}];       // and its lobes, depth, sharpness
 uniform vec4 uToA[${MAX_BLOBS}];
 uniform vec4 uToB[${MAX_BLOBS}];
 uniform float uInside;                   // the blob the smoke is held in (its index), or -1: the box holds it
+uniform vec4 uDomain;                    // where the smoke's fields lie in the box (0..1): their corner and size; held in a
+                                         // blob, the square round it (moving with it), else the whole box
 const float TAU = 6.2831853;
+// a place of the fields in the box, and a place of the box in the fields
+vec2 place(vec2 uv) { return uDomain.xy + uv * uDomain.zw; }
+vec2 local(vec2 uv) { return (uv - uDomain.xy) / uDomain.zw; }
 float shapeRadius(vec4 a, vec4 b, float angle) {
   float radius = 1.0;
   if (a.x > 0.0) {
@@ -117,13 +122,13 @@ const PASSES = {
     void main() {
       if (uInside > -0.5) {
         int k = int(uInside + 0.5);
-        o = vec4(step(0.5, 1.0 - insideOf(k, vUv, uCell)), uBlobVelocity[k], 0.0);
+        o = vec4(step(0.5, 1.0 - insideOf(k, place(vUv), uCell)), uBlobVelocity[k], 0.0);
         return;
       }
       float best = 0.0;
       vec2 v = vec2(0.0);
       for (int i = 0; i < ${MAX_BLOBS}; i++) {
-        float s = solidOf(i, vUv, uCell);
+        float s = solidOf(i, place(vUv), uCell);
         if (s > best) { best = s; v = uBlobVelocity[i]; }
       }
       o = vec4(step(0.5, best), v, 0.0);
@@ -142,7 +147,8 @@ const PASSES = {
         float wide = held ? s.y * 2.0 * uHold.z : s.y;
         float foot = held ? uHold.y - uHold.w * 0.68 : 0.02;
         float tall = held ? uHold.w * 0.14 : 0.035;
-        float g = exp(-pow((vUv.x - x) / wide, 2.0)) * exp(-pow((vUv.y - foot) / tall, 2.0));
+        vec2 at = place(vUv);
+        float g = exp(-pow((at.x - x) / wide, 2.0)) * exp(-pow((at.y - foot) / tall, 2.0));
         vec2 push = held ? vec2(s.w * 0.4, 60.0 * s.z) : vec2(s.w, 55.0 * s.z);
         if (uMotion > 0.5) here.xy = mix(here.xy, push, clamp(g, 0.0, 1.0));
         else here.a = min(here.a + s.z * 7.0 * uDt * g, 1.6);
@@ -150,27 +156,59 @@ const PASSES = {
       o = here;
     }`,
   // smoke rises, the thicker the faster
-  rise: `uniform sampler2D uVelocity; uniform sampler2D uDye; uniform float uRise; uniform float uDt;
+  // (held in a blob, stirred too: a slow push that turns round, now one way now another, and a swirl that changes its
+  // way, so the smoke is thrown against the glass's sides and back; cells a second, a second)
+  rise: `uniform sampler2D uVelocity; uniform sampler2D uDye; uniform float uRise; uniform float uDt; uniform float uStir; uniform float uTime; uniform vec4 uHold;
     void main() {
       vec2 v = texture(uVelocity, vUv).xy;
-      v.y += uRise * texture(uDye, vUv).a * uDt;
+      float smoke = texture(uDye, vUv).a;
+      v.y += uRise * smoke * uDt;
+      if (uHold.z > 0.0 && uStir > 0.0) {
+        vec2 d = (place(vUv) - uHold.xy) / uHold.zw;
+        vec2 slosh = vec2(cos(uTime * 0.55), 0.7 * sin(uTime * 0.83));
+        vec2 swirl = vec2(-d.y, d.x) * sin(uTime * 0.31);
+        v += (slosh + swirl) * uStir * uDt;
+      }
       o = vec4(v, 0.0, 1.0);
     }`,
   // a dab of motion: the pointer blowing
   splat: `uniform sampler2D uTarget; uniform vec2 uPoint; uniform vec4 uValue; uniform float uRadius;
     void main() {
-      vec2 d = (vUv - uPoint) * vec2(uBox.x / uBox.y, 1.0);
+      vec2 d = (place(vUv) - uPoint) * vec2(uBox.x / uBox.y, 1.0);
       o = texture(uTarget, vUv) + uValue * exp(-dot(d, d) / uRadius);
     }`,
   // carried along by the motion, fading; nothing comes out of a blob
   // (the smoke also loses a little of itself each second, uDrain, so what is left of it goes to nothing instead of
   // lingering everywhere as a trace that lit a speckle here and there)
+  // (held in a blob, its walls lose nothing: what would come from inside a wall stays where it is, so the smoke piles
+  // against the glass and turns back instead of going into it, lenzi 2026-12-07: "il fumo deve rimbalzare sui lati e non
+  // disperdersi così")
   advect: `uniform sampler2D uVelocity; uniform sampler2D uSource; uniform sampler2D uMask; uniform vec2 uSimTexel; uniform float uDt; uniform float uFade; uniform float uDrain;
     void main() {
       vec2 from = vUv - uDt * texture(uVelocity, vUv).xy * uSimTexel;
-      vec4 carried = texture(uSource, from) / (1.0 + uFade * uDt) * (1.0 - texture(uMask, vUv).x);
+      if (uInside > -0.5 && texture(uMask, from).x > 0.5) from = vUv;
+      // a wall or not, never a share (read between cells the mask was a share, and each step took that much of the smoke
+      // near the walls away: the held smoke was gone in seconds)
+      vec4 carried = texture(uSource, from) / (1.0 + uFade * uDt) * (1.0 - step(0.5, texture(uMask, vUv).x));
       carried.a = max(carried.a - uDrain * uDt, 0.0);
       o = carried;
+    }`,
+  // held in a blob, the smoke kept whole (lenzi, 2026-12-07: "non disperdersi così"): as much of it as when the blob
+  // was filled (its mean over the box, \`uMass\`'s top level, brought towards the one stored then, \`uStored\`), and
+  // gathered: the thick thicker, the thin thinner (\`uGather\` a second), so it stays one body instead of a haze
+  keep: `uniform sampler2D uSource; uniform sampler2D uMass; uniform sampler2D uStored; uniform float uGather; uniform float uDt; uniform float uTop;
+    void main() {
+      vec4 here = texture(uSource, vUv);
+      float mean = textureLod(uMass, vec2(0.5), uTop).a;
+      float stored = texture(uStored, vec2(0.5)).a;
+      float a = here.a * pow(max(here.a, 1e-4), uGather * uDt);
+      if (stored > 0.0 && mean > 1e-6) a *= clamp(stored / mean, 0.97, 1.03);
+      o = vec4(here.rgb, min(a, 1.2));
+    }`,
+  // the smoke's mean now, kept: what the held blob is to keep
+  store: `uniform sampler2D uMass; uniform float uTop;
+    void main() {
+      o = vec4(0.0, 0.0, 0.0, textureLod(uMass, vec2(0.5), uTop).a);
     }`,
   curl: `uniform sampler2D uVelocity;
     void main() {
@@ -292,7 +330,9 @@ const PASSES = {
         at -= out_ * bendAt(inside) * px;
         under = max(under, clamp(inside + 0.5, 0.0, 1.0));
       }
-      float amount = texture(uDye, at).a * (1.0 - solid(vUv, 1.0)) * uDensity;
+      vec2 field = local(at);
+      float within = step(0.0, field.x) * step(field.x, 1.0) * step(0.0, field.y) * step(field.y, 1.0);
+      float amount = texture(uDye, field).a * within * (1.0 - solid(vUv, 1.0)) * uDensity;
       vec3 ink = mix(uInk, uInk2, smoothstep(0.1, 0.9, vUv.y));
       for (int i = 0; i < ${MAX_BLOBS}; i++) {
         vec4 b = uBlobs[i];
@@ -306,9 +346,9 @@ const PASSES = {
       // the haze: the smoke blurred wide (its copy at the motion's cells, nine taps), a soft cloud round the speckles
       float glow = 0.0;
       for (int gx = -1; gx <= 1; gx++) {
-        for (int gy = -1; gy <= 1; gy++) glow += texture(uGlow, at + vec2(gx, gy) * uGlowTexel * 1.5).a;
+        for (int gy = -1; gy <= 1; gy++) glow += texture(uGlow, field + vec2(gx, gy) * uGlowTexel * 1.5).a;
       }
-      glow = glow / 9.0 * (1.0 - solid(vUv, 1.0)) * uDensity;
+      glow = glow / 9.0 * within * (1.0 - solid(vUv, 1.0)) * uDensity;
       // rising quickly from nothing, so thin smoke has its veil too
       float haze = uHaze * pow(clamp(glow / (uCut.y * 0.7), 0.0, 1.0), 0.6);
       float a = clamp(max(thick, haze), 0.0, 1.0);
@@ -442,6 +482,8 @@ const PUSH = 2400;
 /** The motion on the box's shorter side, in cells; the smoke's, finer. */
 const MOTION_CELLS = 128;
 const SMOKE_CELLS = 512;
+/** Held in a blob, the seconds it is filled for; then only a trickle. */
+const FILL = 2.5;
 /** Seconds of smoke run at once when it starts, so it is already rising when first seen. */
 const WARM_UP = 4;
 
@@ -487,7 +529,7 @@ export class FluidSpeckle {
   readonly scenePicture = input<HTMLElement | null>(null);
   /** How much the frame's local contrast adds to its dots (its edges and folds), and how much of it is kept smooth under them. */
   readonly contrast = input(1, { transform: numberAttribute });
-  readonly keep = input(0.12, { transform: numberAttribute });
+  readonly keep = input(0.6, { transform: numberAttribute });
   /** The grain from the whole frame (the scene's picture too), or from the smoke alone, over the scene as it is. */
   readonly grainScene = input(true, { transform: booleanAttribute });
   /** The smoke over the scene's picture (its own colour, as much as there is) rather than each pixel the lighter. */
@@ -498,6 +540,8 @@ export class FluidSpeckle {
    * foot and moving with it. -1: the box holds it, breathed in at the box's foot.
    */
   readonly inside = input(-1, { transform: numberAttribute });
+  /** Held in a blob, how hard it is stirred (cells a second, a second): thrown against its sides and back. */
+  readonly stir = input(0, { transform: numberAttribute });
   /** The motion's cells on the box's shorter side (finer for smoke held in a small blob). */
   readonly cells = input(MOTION_CELLS, { transform: numberAttribute });
   /** How much of the smoke is a soft haze under its speckles (0: speckles alone). */
@@ -539,8 +583,16 @@ export class FluidSpeckle {
   private picture2: Target | null = null;
   private densityMap: Target | null = null;
   private sceneTexture: WebGLTexture | null = null;
+  /** Held in a blob: the smoke at 256² with its mipmap (its mean), the mean stored when the blob was full, and whether it is. */
+  private mass: Target | null = null;
+  private massStored: Target | null = null;
+  private stored = false;
   private size = { width: 0, height: 0, dpr: 1 };
   private cellsNow = 0;
+  /** Where the fields lie in the box (0..1): corner and size. Held in a blob, the square round it. */
+  private domain: [number, number, number, number] = [0, 0, 1, 1];
+  /** Whether the fields were made for smoke held in a blob (square) or for the box. */
+  private heldFields = false;
   private time = 0;
   private last: number | null = null;
   private frame: number | null = null;
@@ -573,6 +625,7 @@ export class FluidSpeckle {
     cut: this.cut(),
     lights: this.lights(),
     inside: this.inside(),
+    stir: this.stir(),
   }));
 
   constructor() {
@@ -732,8 +785,12 @@ export class FluidSpeckle {
     const cells = (count: number): [number, number] =>
       aspect >= 1 ? [Math.round(count * aspect), count] : [count, Math.round(count / aspect)];
     this.cellsNow = Math.max(32, Math.round(this.cells()));
-    const [mw, mh] = cells(this.cellsNow);
-    const [sw, sh] = cells(Math.min(SMOKE_CELLS, Math.min(width, height)));
+    this.heldFields = this.inside() >= 0;
+    // held in a blob: square fields round it, the smoke's twice as fine as the motion
+    const [mw, mh] = this.heldFields ? [this.cellsNow, this.cellsNow] : cells(this.cellsNow);
+    const [sw, sh] = this.heldFields
+      ? [Math.min(SMOKE_CELLS, this.cellsNow * 2), Math.min(SMOKE_CELLS, this.cellsNow * 2)]
+      : cells(Math.min(SMOKE_CELLS, Math.min(width, height)));
     const before = { velocity: this.velocity, dye: this.dye };
     const velocity = this.double(mw, mh);
     const dye = this.double(sw, sh);
@@ -745,7 +802,10 @@ export class FluidSpeckle {
     }
     this.drop([before.velocity?.read, before.velocity?.write, before.dye?.read, before.dye?.write]);
     this.drop([this.pressure?.read, this.pressure?.write, this.divergence, this.curlField, this.mask, this.glow]);
-    this.drop([this.picture, this.picture2, this.densityMap]);
+    this.drop([this.picture, this.picture2, this.densityMap, this.mass, this.massStored]);
+    this.mass = this.target(256, 256, false, true);
+    this.massStored = this.target(1, 1);
+    this.stored = false;
     this.picture = this.target(width, height, true);
     this.picture2 = this.target(width, height, true, true);
     this.densityMap = this.target(width, height, true);
@@ -775,6 +835,7 @@ export class FluidSpeckle {
       uToA: { vec4s: this.toA },
       uToB: { vec4s: this.toB },
       uInside: this.held(),
+      uDomain: this.domain,
       ...values,
     };
     let unit = 0;
@@ -847,7 +908,7 @@ export class FluidSpeckle {
     }
     const resized = width !== this.size.width || height !== this.size.height;
     this.size = { width, height, dpr };
-    if (!this.velocity || resized || Math.round(this.cells()) !== this.cellsNow) this.allocate(width, height);
+    if (!this.velocity || resized || Math.round(this.cells()) !== this.cellsNow || this.inside() >= 0 !== this.heldFields) this.allocate(width, height);
     const look = this.look();
     // the colours resolved once per look, not at every frame
     const key = [look.base, look.ink, look.ink2, ...look.lights].join('|');
@@ -866,6 +927,7 @@ export class FluidSpeckle {
     // its blobs not drawn yet: wait for them, so the smoke never starts inside one
     if (blobs && !drawn.length) return;
     this.readBlobs(drawn, dt);
+    this.domain = this.domainNow();
     const moving = this.animate() && !this.reducedMotion;
     if (this.fresh) {
       this.fresh = false;
@@ -914,6 +976,16 @@ export class FluidSpeckle {
     });
   }
 
+  /** Where the fields lie: held in a blob, the square round it (a little larger than it), else the whole box. */
+  private domainNow(): [number, number, number, number] {
+    const i = this.held();
+    if (i < 0 || !this.heldFields) return [0, 0, 1, 1];
+    const half = this.blobPlaces[i * 4 + 2]! * 1.15;
+    const w = (2 * half) / Math.max(1, this.host.clientWidth);
+    const h = (2 * half) / Math.max(1, this.host.clientHeight);
+    return [this.blobPlaces[i * 4]! - w / 2, this.blobPlaces[i * 4 + 1]! - h / 2, w, h];
+  }
+
   /** The blob the smoke is held in, as the passes take it: its index, or -1 (none, or not drawn). */
   private held(): number {
     const i = Math.round(this.inside());
@@ -955,16 +1027,23 @@ export class FluidSpeckle {
       }
     }
     this.pushes = [];
+    this.stored = false;
+    if (this.massStored) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.massStored.framebuffer);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
   }
 
   /** The smoke moved on by `dt`: breathed in, blown, risen, curled, kept from the blobs, carried. */
   private step(dt: number): void {
+    const gl = this.gl!;
     const look = this.look();
     const velocity = this.velocity!;
     const dye = this.dye!;
     const pressure = this.pressure!;
     this.time += dt;
-    const cell = Math.max(this.size.width, this.size.height) / this.size.dpr / Math.max(velocity.read.width, velocity.read.height);
+    const cell = Math.max((this.size.width * this.domain[2]) / velocity.read.width, (this.size.height * this.domain[3]) / velocity.read.height) / this.size.dpr;
     this.run('mask', this.mask, { uBlobVelocity: { vec2s: this.blobVelocities }, uCell: cell });
 
     // each source breathes unevenly, and sways
@@ -973,7 +1052,9 @@ export class FluidSpeckle {
       const t = this.time;
       const puff = 0.55 + 0.25 * Math.sin(t * 1.7 + i * 2.3) + 0.2 * Math.sin(t * 4.1 + i * 5.1);
       const sway = 14 * Math.sin(t * 0.6 + i * 1.9) + 6 * Math.sin(t * 2.3 + i);
-      this.sourcesNow.set([source.x, source.width, source.amount * Math.max(0, puff), sway], i * 4);
+      // held in a blob: filled at first, then no more (the smoke stays, kept whole: \`keep\`)
+      const fill = this.held() >= 0 ? (t < FILL ? 1 : 0) : 1;
+      this.sourcesNow.set([source.x, source.width, source.amount * fill * Math.max(0, puff), sway], i * 4);
     });
     const hold = this.hold();
     this.flip(velocity, 'emit', { uTarget: velocity.read, uSources: { vec4s: this.sourcesNow }, uMotion: 1, uDt: dt, uHold: hold });
@@ -981,7 +1062,7 @@ export class FluidSpeckle {
     for (const push of this.pushes.splice(0)) {
       this.flip(velocity, 'splat', { uTarget: velocity.read, uPoint: [push.x, push.y], uValue: [push.dx, push.dy, 0, 0], uRadius: 0.003 });
     }
-    this.flip(velocity, 'rise', { uVelocity: velocity.read, uDye: dye.read, uRise: look.rise, uDt: dt });
+    this.flip(velocity, 'rise', { uVelocity: velocity.read, uDye: dye.read, uRise: look.rise, uDt: dt, uStir: this.stir(), uTime: this.time, uHold: hold });
     this.run('curl', this.curlField, { uVelocity: velocity.read });
     this.flip(velocity, 'vorticity', { uVelocity: velocity.read, uCurl: this.curlField!, uCurlStrength: look.curl, uDt: dt });
     this.run('divergence', this.divergence, { uVelocity: velocity.read, uMask: this.mask! });
@@ -990,7 +1071,20 @@ export class FluidSpeckle {
     this.flip(velocity, 'gradient', { uPressure: pressure.read, uVelocity: velocity.read, uMask: this.mask! });
     const simTexel = [1 / velocity.read.width, 1 / velocity.read.height] as const;
     this.flip(velocity, 'advect', { uVelocity: velocity.read, uSource: velocity.read, uMask: this.mask!, uSimTexel: simTexel, uDt: dt, uFade: 0.2, uDrain: 0 });
-    this.flip(dye, 'advect', { uVelocity: velocity.read, uSource: dye.read, uMask: this.mask!, uSimTexel: simTexel, uDt: dt, uFade: look.fade, uDrain: 0.03 });
+    this.flip(dye, 'advect', { uVelocity: velocity.read, uSource: dye.read, uMask: this.mask!, uSimTexel: simTexel, uDt: dt, uFade: look.fade, uDrain: hold[2]! > 0 ? 0 : 0.03 });
+    if (hold[2]! > 0) {
+      // held: its mean over the box (the smoke at 256², its mipmap's top), stored when the blob is full, kept since
+      this.run('scale', this.mass, { uTexture: dye.read, uValue: 1 });
+      gl.bindTexture(gl.TEXTURE_2D, this.mass!.texture);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      if (!this.stored) {
+        if (this.time >= FILL) {
+          this.run('store', this.massStored, { uMass: this.mass!, uTop: 8 });
+          this.stored = true;
+        }
+      }
+      this.flip(dye, 'keep', { uSource: dye.read, uMass: this.mass!, uStored: this.massStored!, uGather: 0.35, uDt: dt, uTop: 8 });
+    }
   }
 
   /** The blobs as their scene drew them last: where (0..1 from the bottom), how large (px), turned, of which shapes,
@@ -1011,7 +1105,8 @@ export class FluidSpeckle {
       this.toA.set(shapeA(blob.to), i * 4);
       this.toB.set(shapeB(blob.to), i * 4);
       const before = this.blobsBefore[i];
-      if (before && dt > 0) {
+      // the blob that holds the smoke: its fields move with it, so to them it is still
+      if (before && dt > 0 && i !== Math.round(this.inside())) {
         // a jump (another scene, a resize) is not a motion
         const vx = ((at.x - before.x) * cells[0]!) / dt;
         const vy = ((at.y - before.y) * cells[1]!) / dt;
