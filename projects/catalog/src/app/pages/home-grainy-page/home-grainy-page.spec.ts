@@ -36,7 +36,7 @@ describe('HomeGrainyPage', () => {
     expect(element.querySelector('.about-name')?.textContent).toBe('Plume');
   });
 
-  it('keeps three smokes, each breathed in at the foot its own way', async () => {
+  it('keeps four smokes, each breathed in at the foot its own way', async () => {
     const { fixture, element, choose } = await render();
     const sources = () =>
       (fixture.debugElement.query((d) => d.name === 'app-fluid-speckle')?.componentInstance as { sources(): readonly unknown[] }).sources().length;
@@ -45,7 +45,9 @@ describe('HomeGrainyPage', () => {
     expect(sources()).toBe(6);
     await choose('Proposal', 'Threads');
     expect(sources()).toBe(3);
-    expect(element.querySelector('.about-name')?.textContent).toBe('Threads');
+    await choose('Proposal', 'Teal');
+    expect(sources()).toBe(2);
+    expect(element.querySelector('.about-name')?.textContent).toBe('Teal');
   });
 
   it('puts the hero\'s blobs in the liquid: the scene under it, the liquid told of them; or the liquid alone', async () => {

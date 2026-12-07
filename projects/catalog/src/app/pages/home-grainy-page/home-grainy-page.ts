@@ -109,7 +109,7 @@ export interface HomeFluid {
 
 /** One way of bringing the grainy gradients into the home. */
 export interface HomeGrainyProposal {
-  id: 'fluid-plume' | 'fluid-haze' | 'fluid-threads' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
+  id: 'fluid-plume' | 'fluid-haze' | 'fluid-threads' | 'fluid-teal' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
   /** The blobs made grainy; the grain with the blobs; the grain alone, in their place. */
   set: HomeGrainySet;
   label: string;
@@ -227,6 +227,31 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       fade: 0.25,
       curl: 40,
       cut: [0.04, 0.9],
+      grain: 0.035,
+    },
+  },
+  {
+    id: 'fluid-teal',
+    set: 'fluid',
+    label: 'Teal',
+    words:
+      'Much more smoke, in the theme\'s cyan (its third colour) so it stands apart from the violet blobs: two broad ' +
+      'plumes, under the name and at the right edge, slow to thin, filling the space round the blobs and lingering ' +
+      'higher up before they leave.',
+    grainy: null,
+    fluid: {
+      sources: [
+        { x: 0.28, width: 0.08, amount: 1.3 },
+        // at the right edge: the hero's words, between the two, stay readable
+        { x: 0.93, width: 0.07, amount: 1.1 },
+      ],
+      base: '--mat-sys-surface',
+      ink: '#00b8bc',
+      ink2: '#6fd8e4',
+      rise: 40,
+      fade: 0.12,
+      curl: 24,
+      cut: [0.05, 1.6],
       grain: 0.035,
     },
   },
