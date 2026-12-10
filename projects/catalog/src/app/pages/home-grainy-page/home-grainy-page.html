@@ -237,11 +237,10 @@
         <section class="hero" [style.min-height.px]="heroHeight()">
           <div class="hero-words">
             <div class="name">
-              <p class="display">Lowk</p>
-              <p class="catchphrase">
-                <span class="cdk-visually-hidden">{{ catchphrase }}</span>
-                @for (letter of catchphraseLetters; track $index) {<span aria-hidden="true">{{ letter === ' ' ? '\u00a0' : letter }}</span>}
-              </p>
+              <!-- lenzi, 2026-12-06: "come catchfrase metti \"lenzi's own webkit\""; 2026-12-10: "prova a mettere le parole
+                   sotto le corrispondenti lettere": Lowk is Lenzi's Own WebKit, each word under its letter -->
+              <p class="display"><span class="cdk-visually-hidden">Lowk</span>@for (part of nameParts; track $index) {<span class="letter" aria-hidden="true">{{ part.letter }}</span>}</p>
+              <p class="catchphrase"><span class="cdk-visually-hidden">{{ catchphrase }}</span>@for (part of nameParts; track $index) {<span class="word" aria-hidden="true">{{ part.word }}</span>}</p>
             </div>
             <span class="explore"><span class="rule" aria-hidden="true"></span>Scroll to explore<mat-icon aria-hidden="true">south</mat-icon></span>
           </div>

@@ -199,19 +199,30 @@
   color: var(--mat-sys-on-surface);
 }
 
-/* the name and its catchphrase, as wide as the name */
+/* the name and its catchphrase on the same four columns, one a letter (lenzi, 2026-12-10: "prova a mettere le parole
+   sotto le corrispondenti lettere"): each letter's width makes its column, the word under it starts where it does and
+   never widens it */
 .name {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
   align-self: flex-start;
-  width: max-content;
 }
 
-/* its letters spread from the name's first letter to its last (lenzi, 2026-12-10: "più piccola e dev'essere larga come
-   la scritta sopra") */
+.name .display,
+.name .catchphrase {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.catchphrase .word {
+  width: 0;
+  /* from the letter's stem, past its side bearing */
+  padding-left: 0.2em;
+  white-space: nowrap;
+}
+
 .catchphrase {
-  display: flex;
-  justify-content: space-between;
   margin: 0.3em 0 0;
   font-family: var(--lenzi-font-accent);
   font-size: 21px;

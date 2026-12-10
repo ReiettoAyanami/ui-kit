@@ -30,7 +30,10 @@ describe('HomeGrainyPage', () => {
 
   it('shows the home on a screen, smoke first: Plume, with the hero\'s blobs in it', async () => {
     const { element } = await render();
-    expect(element.querySelector('.screen .display')?.textContent).toBe('Lowk');
+    // Lowk, each word of its catchphrase under its letter
+    const parts = (selector: string) => [...element.querySelectorAll(selector)].map((part) => part.textContent);
+    expect(parts('.screen .display .letter').join('')).toBe('Lowk');
+    expect(parts('.screen .catchphrase .word')).toEqual(["lenzi's", 'own', 'web', 'kit']);
     expect(element.querySelectorAll('.screen lenzi-bento-tile').length).toBe(7);
     expect(element.querySelector('.screen > .layer app-fluid-speckle')).not.toBeNull();
     expect(element.querySelector('.about-name')?.textContent).toBe('Plume');

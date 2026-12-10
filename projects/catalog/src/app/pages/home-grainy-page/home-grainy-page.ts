@@ -719,9 +719,14 @@ export class HomeGrainyPage {
   protected readonly full = signal(false);
 
   // the hero's numbers, as the overview counts them (every page: the mockup is not hidden from anyone)
-  /** The name's catchphrase, and its letters, spread across the name's width. */
+  /** The name's catchphrase, Lowk spelt out: each of its words under the name's letter it starts with. */
   protected readonly catchphrase = "lenzi's own webkit";
-  protected readonly catchphraseLetters = [...this.catchphrase];
+  protected readonly nameParts = [
+    { letter: 'L', word: "lenzi's" },
+    { letter: 'o', word: 'own' },
+    { letter: 'w', word: 'web' },
+    { letter: 'k', word: 'kit' },
+  ];
   protected readonly components = DOCS.length;
   protected readonly categories = CATEGORIES.filter((category) => DOCS.some((doc) => doc.category === category)).length;
 

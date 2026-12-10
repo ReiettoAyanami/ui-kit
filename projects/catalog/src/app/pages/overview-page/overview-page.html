@@ -11,13 +11,10 @@
       <!-- lenzi, 2026-12-06: "Just lowk is okay enough, change font in another one, more square one", then "no
            catchphrase" -->
       <div class="name">
-        <h1 class="display">Lowk</h1>
-        <!-- lenzi, 2026-12-06: "come catchfrase metti \"lenzi's own webkit\""; 2026-12-10: "più piccola e dev'essere
-             larga come la scritta sopra": its letters spread across the name's width -->
-        <p class="catchphrase">
-          <span class="cdk-visually-hidden">{{ catchphrase }}</span>
-          @for (letter of catchphraseLetters; track $index) {<span aria-hidden="true">{{ letter === ' ' ? '\u00a0' : letter }}</span>}
-        </p>
+        <!-- lenzi, 2026-12-06: "come catchfrase metti \"lenzi's own webkit\""; 2026-12-10: "prova a mettere le parole
+             sotto le corrispondenti lettere": Lowk is Lenzi's Own WebKit, each word under its letter -->
+        <h1 class="display"><span class="cdk-visually-hidden">Lowk</span>@for (part of nameParts; track $index) {<span class="letter" aria-hidden="true">{{ part.letter }}</span>}</h1>
+        <p class="catchphrase"><span class="cdk-visually-hidden">{{ catchphrase }}</span>@for (part of nameParts; track $index) {<span class="word" aria-hidden="true">{{ part.word }}</span>}</p>
       </div>
       <button class="explore" type="button" (click)="explore()">
         <span class="rule" aria-hidden="true"></span>Scroll to explore<mat-icon aria-hidden="true">south</mat-icon>
