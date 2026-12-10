@@ -136,7 +136,7 @@ type FleetSettings = LenziFleetWays & LenziScenePlace & { colonies?: number; siz
 /** A fleet's ways, sizes, place, level, colour and tint, only the ones it says. */
 function fleetSettings(fleet: LenziSceneFleet): FleetSettings {
   const out: FleetSettings = {};
-  for (const key of ['colonies', 'size', 'maxSpeed', 'minSpeed', 'separation', 'alignment', 'cohesion', 'wander', 'sizeVariety', 'x', 'y', 'layer', 'tint', 'transparency', 'blur'] as const) {
+  for (const key of ['colonies', 'size', 'maxSpeed', 'minSpeed', 'separation', 'alignment', 'cohesion', 'wander', 'sizeVariety', 'pass', 'x', 'y', 'layer', 'tint', 'transparency', 'blur'] as const) {
     const value = fleet[key];
     if (typeof value === 'number' && Number.isFinite(value)) out[key] = value;
   }

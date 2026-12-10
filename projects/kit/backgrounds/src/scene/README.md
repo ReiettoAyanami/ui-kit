@@ -19,7 +19,9 @@ contenente boidi, blob, boidi-blob").
   `alignment`, `cohesion`, `wander`, and `follow`, what it does with the pointer: 2026-11-17, "This should be
   configurable for every boid"), which all of it takes; its `size` and `sizeVariety` are said apart. What a
   fleet does not say, the background gives its kind (blob-boids a little slower and closer than boids); a fleet
-  without `follow` takes the scene's.
+  without `follow` takes the scene's. A fleet with `pass` (seconds) only crosses now and then (lenzi, 2026-12-10: "una
+  volta ogni tanto passano dei pesciolini da sinistra verso destra"): out of sight past the left edge, then in at a
+  height of its own, across, and gone past the right one, about every `pass` seconds.
 
 - **Every object is put somewhere, on a level, of a shape** (lenzi, 2026-11-14: "make every object selectable and
   moveable", "make the user decide the z index also by a property", "make user choose shape of blob"): a blob's
@@ -128,7 +130,7 @@ contenente boidi, blob, boidi-blob").
 
 `LenziScene`: `{ name?, blobs: LenziBlobSpec[], fleets: { kind: 'boid' | 'blob-boid', material?, emitting?, colour?,
 colours?, tint?, shapes?, count, colonies?, size?, sizeVariety?, maxSpeed?, minSpeed?, separation?, alignment?, cohesion?,
-wander?, follow?, x?, y?, layer? }[], follow?, throwable?, space?, glass?, liquid? }`; `LenziBlobSpec`: `{ material, size, emitting?, colour?, colours?,
+wander?, follow?, pass?, x?, y?, layer? }[], follow?, throwable?, space?, glass?, liquid? }`; `LenziBlobSpec`: `{ material, size, emitting?, colour?, colours?,
 tint?, transparency?, blur?, shape?, shapes?, spin?, x?, y?, layer?, fixed?, hover?, weight?, obstacle? }`; a glass fleet takes `tint?`, `transparency?`,
 `blur?` too.
 

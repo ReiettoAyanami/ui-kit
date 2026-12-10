@@ -36,7 +36,10 @@ describe('CurrentBackground', () => {
     expect(current.scene()).toBe(OVERVIEW_HERO_SCENE);
     phone.set(true);
     expect(current.scene()).toBe(OVERVIEW_HERO_PHONE_SCENE);
+    // the same behind every page (2026-12-10)
     await router.navigateByUrl('/rules');
-    expect(current.scene()).toBeNull();
+    expect(current.scene()).toBe(OVERVIEW_HERO_PHONE_SCENE);
+    phone.set(false);
+    expect(current.scene()).toBe(OVERVIEW_HERO_SCENE);
   });
 });

@@ -87,6 +87,26 @@ export const OVERVIEW_PHONE_SCENE: LenziScene = {
 };
 
 /**
+ * A few small fish, now and then, across the hero (lenzi, 2026-12-10: "una volta ogni tanto passano dei pesciolini da
+ * sinistra verso destra (POCHI POCHI) Devono passare sopra al solido sotto il vetro", "falli azzurrini un po' eterei"):
+ * four pale blue drops of light, slow, crossing left to right about every 25 s, out of sight in between. On level 1:
+ * over the lamps (level 0), under the glass (level 2), stopped by neither.
+ */
+const HERO_FISH: LenziScene['fleets'][number] = {
+  kind: 'boid',
+  count: 4,
+  size: 7,
+  colour: '#b8ecff',
+  maxSpeed: 70,
+  minSpeed: 45,
+  wander: 0.15,
+  separation: 1.2,
+  pass: 25,
+  layer: 1,
+  follow: 'none',
+};
+
+/**
  * The overview's hero, after the bbros.eu home (lenzi, 2026-12-05: "Uno che ha 50/75% fermo non muovibile sulla
  * sinistra, uno di vetro con lo share al 10% che gli sta sopra e uno che si muove un po' di piú che puó essere inglobato
  * da quello sotto"; then "Fammi la prima proposta in versione dark ... Fammela nel kit"): three blobs only. A large lamp
@@ -104,10 +124,10 @@ export const OVERVIEW_HERO_SCENE: LenziScene = {
   name: 'Overview hero',
   blobs: [
     { material: 'lamp', size: 0.34, x: 0.19, y: 0.46, shapes: ['triangle', 'cookie9'], fixed: true, colour: '#5f00c0' },
-    { material: 'glass', size: 0.17, x: 0.36, y: 0.34, layer: 1, tint: 0.1, hover: 0.02, spin: 0.5 },
+    { material: 'glass', size: 0.17, x: 0.36, y: 0.34, layer: 2, tint: 0.1, hover: 0.02, spin: 0.5 },
     { material: 'lamp', size: 0.065, x: 0.42, y: 0.26, shape: 'circle', hover: 0.1, weight: 0.6, colour: '#9d6bff' },
   ],
-  fleets: [],
+  fleets: [HERO_FISH],
   throwable: false,
   glass: 'liquid',
 };
@@ -117,7 +137,7 @@ export const OVERVIEW_HERO_PHONE_SCENE: LenziScene = {
   name: 'Overview hero on a phone',
   blobs: [
     { material: 'lamp', size: 0.38, x: 0.45, y: 0.26, shapes: ['triangle', 'cookie9'], fixed: true, colour: '#5f00c0' },
-    { material: 'glass', size: 0.19, x: 0.62, y: 0.2, layer: 1, tint: 0.1, hover: 0.02, spin: 0.5 },
+    { material: 'glass', size: 0.19, x: 0.62, y: 0.2, layer: 2, tint: 0.1, hover: 0.02, spin: 0.5 },
     { material: 'lamp', size: 0.08, x: 0.8, y: 0.38, shape: 'circle', hover: 0.1, weight: 0.6, colour: '#9d6bff' },
   ],
   fleets: [],

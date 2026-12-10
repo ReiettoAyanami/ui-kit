@@ -432,4 +432,32 @@ describe('a flock of boids', () => {
     flock.resize(800, 600);
     expect(flock.x[0]).toBeCloseTo(first * 2);
   });
+
+  it('crossing now and then (2026-12-10): out of sight, then across left to right, then out of sight again', () => {
+    const flock = new Boids({ count: 4, pass: 10, edges: 'wrap', maxSpeed: 120, minSpeed: 80, follow: 'none' }, 400, 300, 3);
+    const seen = () => [...flock.x].some((x) => x >= 0 && x <= 400);
+    // waiting: nobody on the screen, whatever puts them there
+    expect(seen()).toBe(false);
+    flock.x[0] = 200;
+    flock.step(0.1);
+    expect(seen()).toBe(false);
+    // its time comes within the first wait (a share of \`pass\`): in, at the left, heading right
+    let time = 0;
+    while (!seen() && time < 10) {
+      flock.step(0.05);
+      time += 0.05;
+    }
+    expect(seen()).toBe(true);
+    expect(Math.max(...flock.x)).toBeLessThan(80);
+    expect([...flock.vx].every((vx) => vx > 0)).toBe(true);
+    // across, never turned back at the right: all gone past it, and out of sight again
+    let farthest = 0;
+    while (seen() && time < 30) {
+      flock.step(0.05);
+      time += 0.05;
+      farthest = Math.max(farthest, ...[...flock.x].filter((x) => x <= 400));
+    }
+    expect(farthest).toBeGreaterThan(360);
+    expect(seen()).toBe(false);
+  });
 });

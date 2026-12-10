@@ -160,6 +160,13 @@ export interface BoidsSettings {
    */
   sizeSpeed?: number;
   sizeReach?: number;
+  /**
+   * Now and then, a crossing (lenzi, 2026-12-10: "una volta ogni tanto passano dei pesciolini da sinistra verso destra
+   * (POCHI POCHI)"): the flock waits out of sight past the left edge, then about every `pass` seconds (a little more
+   * or less each time) comes in at a height of its own, swims across, and is gone past the right one, to wait again.
+   * Across, nothing turns it back at the sides; up and down, the edges as said. 0 or none: it stays on the screen.
+   */
+  pass?: number;
 }
 
 export const DEFAULT_BOIDS: BoidsSettings = {
@@ -302,6 +309,9 @@ export class Boids {
   /** Seconds kept to a box: its places drift along it with them. */
   private homeTime = 0;
   private homeWeight = 2;
+  /** Crossing (`pass`): whether the flock is on its way across, and how long it still waits when it is not, s. */
+  private passing = false;
+  private passWait = 0;
 
   constructor(settings: Partial<BoidsSettings>, width: number, height: number, seed = 1) {
     this.settings = { ...DEFAULT_BOIDS, ...settings };
@@ -309,6 +319,44 @@ export class Boids {
     this.height = Math.max(1, height);
     this.random = seeded(seed);
     this.populate(this.settings.count);
+    // crossing: the first one sooner than the rest, so it is seen
+    if (this.crossing) {
+      this.passWait = this.settings.pass! * (0.15 + 0.2 * this.random());
+      this.park();
+    }
+  }
+
+  /** Whether it crosses now and then (`pass`), instead of staying on the screen. */
+  private get crossing(): boolean {
+    return (this.settings.pass ?? 0) > 0;
+  }
+
+  /** Waiting: every boid out of sight past the left edge, still. */
+  private park(): void {
+    for (let i = 0; i < this.count; i++) {
+      this.x[i] = -1000;
+      this.vx[i] = 0;
+      this.vy[i] = 0;
+      this.carriedX[i] = 0;
+      this.carriedY[i] = 0;
+    }
+  }
+
+  /** A crossing begins: the boids just past the left edge, close together at a height of their own, heading right. */
+  private setOff(): void {
+    const s = this.settings;
+    const height = this.height;
+    const middle = height * (0.2 + 0.6 * this.random());
+    const speed = (s.minSpeed + s.maxSpeed) / 2;
+    const crowd = Math.max(24, Math.sqrt(this.count) * 18);
+    for (let i = 0; i < this.count; i++) {
+      this.x[i] = -20 - (i === 0 ? 0 : this.random() * crowd * 2);
+      this.y[i] = Math.min(height, Math.max(0, middle + (this.random() - 0.5) * crowd));
+      const tilt = (this.random() - 0.5) * 0.4;
+      this.vx[i] = Math.cos(tilt) * speed;
+      this.vy[i] = Math.sin(tilt) * speed;
+    }
+    this.passing = true;
   }
 
   get count(): number {
@@ -577,6 +625,17 @@ export class Boids {
     const s = this.settings;
     const n = this.count;
     if (n === 0 || dt <= 0) return;
+    // crossing now and then: waiting, nothing to move; its time come, on its way
+    const crossing = this.crossing;
+    if (crossing && !this.passing) {
+      this.passWait -= dt;
+      // out of sight while it waits (whatever put it in view meanwhile: a background places a new flock in its view)
+      if (this.passWait > 0) {
+        this.park();
+        return;
+      }
+      this.setOff();
+    }
     const { x, y, vx, vy, carriedX, carriedY, ax, ay, width, height } = this;
     const wrap = s.edges === 'wrap';
     const scales = this.scales;
@@ -841,9 +900,13 @@ export class Boids {
         fx += (-hy / speed) * turn;
         fy += (hx / speed) * turn;
       }
+      // crossing: on its way right, whatever else it wants
+      if (crossing) steer(1, 0, 1.2);
       if (!wrap) {
         const margin = Math.max(1, s.edgeMargin);
-        if (px < margin) steer(1, 0, (margin - px) / margin + 0.5);
+        if (crossing) {
+          // across, no side turns it back
+        } else if (px < margin) steer(1, 0, (margin - px) / margin + 0.5);
         else if (px > width - margin) steer(-1, 0, (px - (width - margin)) / margin + 0.5);
         if (py < margin) steer(0, 1, (margin - py) / margin + 0.5);
         else if (py > height - margin) steer(0, -1, (py - (height - margin)) / margin + 0.5);
@@ -886,7 +949,14 @@ export class Boids {
       vy[i] = nvy;
       let nx = x[i]! + (nvx + carryX) * dt;
       let ny = y[i]! + (nvy + carryY) * dt;
-      if (wrap) {
+      if (crossing) {
+        // across: in from the left, out past the right; up and down as the edges say
+        if (wrap) ny = ((ny % height) + height) % height;
+        else if (ny <= 0 || ny >= height) {
+          vy[i] = ny <= 0 ? Math.abs(nvy) : -Math.abs(nvy);
+          ny = Math.min(height, Math.max(0, ny));
+        }
+      } else if (wrap) {
         nx = ((nx % width) + width) % width;
         ny = ((ny % height) + height) % height;
       } else {
@@ -928,6 +998,16 @@ export class Boids {
       }
       x[i] = nx;
       y[i] = ny;
+    }
+    // crossing: once every boid is gone past the right edge, it waits out of sight again
+    if (crossing) {
+      let gone = true;
+      for (let i = 0; i < n && gone; i++) gone = x[i]! > width + 40;
+      if (gone) {
+        this.passing = false;
+        this.passWait = s.pass! * (0.7 + 0.6 * this.random());
+        this.park();
+      }
     }
   }
 }

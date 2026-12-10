@@ -83,6 +83,11 @@ export interface LenziFleetWays {
    * for every boid"): flees it, flies around it, onto it, or takes no notice. Not said: the `follow` input's.
    */
   follow?: BoidsFollow;
+  /**
+   * Now and then a crossing, left to right, about every this many seconds (lenzi, 2026-12-10: "una volta ogni tanto
+   * passano dei pesciolini da sinistra verso destra"): out of sight in between. None: it stays on the screen.
+   */
+  pass?: number;
 }
 
 /** A fleet of boids, its leader's ways and its own count, colonies and size. */
@@ -114,7 +119,7 @@ const FOLLOWS: readonly BoidsFollow[] = ['none', 'near', 'target', 'flee'];
 /** The ways a fleet says, and only those (the rest stays the background's). */
 function waysOf(fleet: LenziFleetWays): Partial<BoidsSettings> {
   const ways: Partial<BoidsSettings> = {};
-  for (const key of ['maxSpeed', 'minSpeed', 'separation', 'alignment', 'cohesion', 'wander', 'sizeVariety'] as const) {
+  for (const key of ['maxSpeed', 'minSpeed', 'separation', 'alignment', 'cohesion', 'wander', 'sizeVariety', 'pass'] as const) {
     const value = fleet[key];
     if (typeof value === 'number' && Number.isFinite(value)) ways[key] = value;
   }
