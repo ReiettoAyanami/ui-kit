@@ -312,6 +312,9 @@ export class Boids {
   /** Crossing (`pass`): whether the flock is on its way across, and how long it still waits when it is not, s. */
   private passing = false;
   private passWait = 0;
+  /** Crossing: how long it has been on its way, s, and where its way's slow sway starts (a share of a turn). */
+  private passTime = 0;
+  private passPhase = 0;
 
   constructor(settings: Partial<BoidsSettings>, width: number, height: number, seed = 1) {
     this.settings = { ...DEFAULT_BOIDS, ...settings };
@@ -357,6 +360,8 @@ export class Boids {
       this.vy[i] = Math.sin(tilt) * speed;
     }
     this.passing = true;
+    this.passTime = 0;
+    this.passPhase = this.random();
   }
 
   get count(): number {
@@ -636,6 +641,17 @@ export class Boids {
       }
       this.setOff();
     }
+    // crossing: the way the shoal heads, the same for all of it, swaying slowly up and down around the right
+    // (lenzi, 2026-12-10: "si muovono solo dritti, devono flockare un po' di più"): it curves together, and its own
+    // rules (apart, alike, together) show inside it
+    let wayX = 1;
+    let wayY = 0;
+    if (crossing) {
+      this.passTime += dt;
+      const sway = 0.75 * Math.sin(2 * Math.PI * (this.passPhase + this.passTime / 7)) + 0.25 * Math.sin(2 * Math.PI * (this.passTime / 2.9));
+      wayX = Math.cos(sway);
+      wayY = Math.sin(sway);
+    }
     const { x, y, vx, vy, carriedX, carriedY, ax, ay, width, height } = this;
     const wrap = s.edges === 'wrap';
     const scales = this.scales;
@@ -901,7 +917,7 @@ export class Boids {
         fy += (hx / speed) * turn;
       }
       // crossing: on its way right, whatever else it wants
-      if (crossing) steer(1, 0, 1.2);
+      if (crossing) steer(wayX, wayY, 0.45);
       if (!wrap) {
         const margin = Math.max(1, s.edgeMargin);
         if (crossing) {
