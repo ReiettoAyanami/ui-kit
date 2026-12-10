@@ -1,0 +1,90 @@
+<!-- Spowk's player bar laid out and spaced in several ways (lenzi, 2026-12-10: "fammi una pagina di mockups per
+     l'impaginazione, controlla bene padding e margini"): the kit's bar as it is, then three proposals, each measured. -->
+<main class="page" [class.boxes]="boxes()">
+  <p class="lead">
+    The figures under each bar are what the browser measures: how far the nearest thing it holds (the cover, a word, a
+    button, the wave, a knob) is from each edge, and how far the play button is from its middle. The proposals keep one
+    rule: 12 px from every edge, the corners inside following the capsule's, sizes on a 4 px grid.
+  </p>
+  <lenzi-pill-toggle class="toggle" [options]="boxOptions" [(value)]="boxes" />
+
+  <!-- the bar as it is: the kit's own -->
+  <section class="proposal" aria-label="Now">
+    <div class="head">
+      <span class="name">Now · the kit's bar</span>
+      <span class="note">72 tall: 12 over the controls, then 36, 4 and the wave's 24, 76 in all, so the wave touches the foot; the
+        start 12 in, the end 16 (its padding is 12 and 4); the play button 4 px right of the middle.</span>
+    </div>
+    <div class="stage">
+      <div class="backdrop" aria-hidden="true"><span class="shape one"></span><span class="shape two"></span></div>
+      <div class="real" data-bar="now">
+        <lenzi-player-bar [item]="item" [playing]="true" [position]="84" [duration]="227" [peaks]="peaks" [level]="0.6" />
+      </div>
+    </div>
+    @let now = measures()['now'];
+    <div class="figures">
+      <lenzi-figure label="Top" [value]="px(now?.top)" />
+      <lenzi-figure label="Foot" [value]="px(now?.bottom)" />
+      <lenzi-figure label="Start" [value]="px(now?.left)" />
+      <lenzi-figure label="End" [value]="px(now?.right)" />
+      <lenzi-figure label="Play from the middle" [value]="px(now?.centre)" />
+    </div>
+  </section>
+
+  @for (layout of layouts; track layout.id) {
+    <section class="proposal" [attr.aria-label]="layout.letter + ' · ' + layout.name">
+      <div class="head">
+        <span class="name">{{ layout.letter }} · {{ layout.name }}</span>
+        <span class="note">{{ layout.note }}</span>
+        <span class="source">{{ layout.source }}</span>
+      </div>
+      <div class="stage">
+        <div class="backdrop" aria-hidden="true"><span class="shape one"></span><span class="shape two"></span></div>
+        <div class="mock" [class]="layout.id" [attr.data-bar]="layout.id">
+          <div class="glass" aria-hidden="true"></div>
+          <div class="now">
+            <span class="cover" aria-hidden="true"></span>
+            <span class="words">
+              <span class="title">{{ item.title }}</span>
+              <span class="by">{{ item.by }}</span>
+            </span>
+          </div>
+          <div class="controls">
+            <button type="button" class="icon" aria-label="Shuffle"><mat-icon>shuffle</mat-icon></button>
+            <button type="button" class="icon" aria-label="Previous"><mat-icon>skip_previous</mat-icon></button>
+            <button type="button" class="play" aria-label="Pause"><mat-icon>pause</mat-icon></button>
+            <button type="button" class="icon" aria-label="Next"><mat-icon>skip_next</mat-icon></button>
+            <button type="button" class="icon" aria-label="Repeat"><mat-icon>repeat</mat-icon></button>
+          </div>
+          <div class="where">
+            <span class="time start">1:24</span>
+            <lenzi-glass-slider class="seek" label="Position" track="given" [min]="0" [max]="227" [value]="84">
+              <lenzi-sound-wave lenziSliderFill [peaks]="peaks" [progress]="84 / 227" [level]="0.6" [playing]="true" />
+              <lenzi-glass-knob shape="bar" />
+            </lenzi-glass-slider>
+            <span class="time end">3:47</span>
+          </div>
+          <div class="side">
+            <button type="button" class="icon" aria-label="Mute"><mat-icon>volume_up</mat-icon></button>
+            <lenzi-glass-slider class="volume" label="Volume" [value]="70">
+              <lenzi-glass-knob shape="capsule" [width]="18" [height]="8" />
+            </lenzi-glass-slider>
+          </div>
+        </div>
+      </div>
+      @let m = measures()[layout.id];
+      <div class="figures">
+        <lenzi-figure label="Top" [value]="px(m?.top)" />
+        <lenzi-figure label="Foot" [value]="px(m?.bottom)" />
+        <lenzi-figure label="Start" [value]="px(m?.left)" />
+        <lenzi-figure label="End" [value]="px(m?.right)" />
+        <lenzi-figure label="Play from the middle" [value]="px(m?.centre)" />
+      </div>
+      <ul class="spec">
+        @for (line of layout.spec; track line) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+    </section>
+  }
+</main>

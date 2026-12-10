@@ -57,6 +57,9 @@ export const SITE = [
   { path: 'home-grainy', title: 'Home grainy', mockup: 'The home with grainy gradients: smoke, ink, grainy blobs, Orb.' },
   // the catchphrase under the name in other faces, a mockup (lenzi, 2026-12-10: "fammi diversi mockup con diversi font")
   { path: 'lowk-fonts', title: 'Lowk fonts', mockup: 'The catchphrase under the name in other faces.' },
+  // the player bar laid out and spaced in several ways, each measured live (lenzi, 2026-12-10: "lo spacing di sta barra é
+  // strano, fammi una pagina di mockups per l'impaginazione, controlla bene padding e margini")
+  { path: 'player-layouts', title: 'Player layouts', mockup: "Spowk's player bar laid out and spaced in several ways, measured." },
   // the mockups above, listed for the admin, from a button in the drawer
   { path: 'mockups', title: 'Mockups', admin: true },
   { path: 'libraries', title: 'Libraries', resources: ['kit-src/libraries.json'] },

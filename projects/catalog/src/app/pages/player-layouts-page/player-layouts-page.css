@@ -1,0 +1,342 @@
+/* The bars one under the other, each over a busy backdrop, its measures under it. */
+.page {
+  box-sizing: border-box;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.toggle {
+  display: block;
+  margin-bottom: 32px;
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 48px;
+}
+
+.head {
+  display: grid;
+  gap: 2px;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.note,
+.source {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.source {
+  font-style: italic;
+}
+
+/* the bar over something busy, as over a page: covers and colours behind it */
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 168px;
+  overflow: hidden;
+  border-radius: var(--lenzi-radius-large, 24px);
+  background-color: var(--mat-sys-surface-container-low);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.shape {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(2px);
+}
+
+.shape.one {
+  top: 16px;
+  left: 18%;
+  width: 180px;
+  height: 120px;
+  background: linear-gradient(135deg, #f0a 0%, #70f 100%);
+}
+
+.shape.two {
+  right: 14%;
+  bottom: 12px;
+  width: 220px;
+  height: 100px;
+  background: linear-gradient(135deg, #0cf 0%, #63f 100%);
+}
+
+.real {
+  position: relative;
+  width: min(760px, 100%);
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.spec {
+  margin: 0;
+  padding-left: 20px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* "Boxes shown": the edge of every thing in a bar, to see what lines up */
+.boxes .mock :is(.cover, .words, .controls, .where, .side, .icon, .play, .time, lenzi-sound-wave),
+.boxes .real :is(.cover, .words, .controls, .progress, .side, .icon, .play, .time, lenzi-sound-wave) {
+  outline: 1px dashed rgb(255 220 0 / 0.8);
+  outline-offset: -1px;
+}
+
+.boxes .mock,
+.boxes .real lenzi-player-bar {
+  outline: 1px solid rgb(0 255 200 / 0.8);
+}
+
+/* ---- a mocked bar: the kit's pieces where it has them (the sliders, the wave, the knobs), the rest as the bar's ---- */
+
+.mock {
+  position: relative;
+  display: grid;
+  align-items: center;
+  box-sizing: border-box;
+  width: min(var(--w), 100%);
+  height: var(--h);
+  padding: 12px;
+  border-radius: calc(var(--h) / 2);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.32);
+  isolation: isolate;
+}
+
+/* the bar's tint and blur (here frosted, without the kit's bending) */
+.glass {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background-color: color-mix(in srgb, var(--mat-sys-primary-container) var(--lenzi-liquid-tint-large, 50%), transparent);
+  backdrop-filter: blur(var(--lenzi-glass-blur, 3px)) saturate(1.5);
+}
+
+.now {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+/* the cover's corner the capsule's less the 12 px around it: one curve inside the other */
+.cover {
+  flex: none;
+  width: var(--cover);
+  height: var(--cover);
+  border-radius: calc(var(--h) / 2 - 12px);
+  background: linear-gradient(140deg, #c7a 0%, #536 55%, #213 100%);
+}
+
+.words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title,
+.by {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}
+
+.by {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon,
+.play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.icon {
+  width: 32px;
+  height: 32px;
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.icon mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+
+.play {
+  width: var(--play, 36px);
+  height: var(--play, 36px);
+  background-color: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.play mat-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+
+.where {
+  display: grid;
+  grid-template-columns: 4ch minmax(0, 1fr) 4ch;
+  column-gap: 8px;
+  align-items: center;
+  height: 24px;
+}
+
+.time {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.time.start {
+  text-align: right;
+}
+
+/* the sliders' track is 40 tall: laid out as 24, as in the bar */
+.seek,
+.volume {
+  min-width: 0;
+  margin: -8px 0;
+  --lenzi-slider-rail: 4px;
+}
+
+.seek {
+  --lenzi-slider-given-height: 24px;
+}
+
+.side {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.volume {
+  width: 104px;
+}
+
+/* A: two rows in the middle, as one block: 12 + 36 + 4 + 24 + 12 = 88 */
+.mock.a {
+  --h: 88px;
+  --w: 760px;
+  --cover: 64px;
+  grid-template-columns: minmax(0, 1fr) 360px minmax(0, 1fr);
+  grid-template-rows: 36px 24px;
+  grid-template-areas:
+    'now controls side'
+    'now where side';
+  row-gap: 4px;
+  column-gap: 24px;
+}
+
+/* B: one row: 12 + 40 + 12 = 64 */
+.mock.b {
+  --h: 64px;
+  --w: 880px;
+  --cover: 40px;
+  --play: 40px;
+  grid-template-columns: minmax(0, 200px) auto minmax(0, 1fr) auto;
+  grid-template-areas: 'now controls where side';
+  column-gap: 16px;
+}
+
+.mock.b .controls {
+  gap: 4px;
+}
+
+/* C: the cover as tall as both rows; over the wave the words, the controls and the volume: 12 + 40 + 8 + 24 + 12 = 96.
+   A column as wide as the cover at the end too, so the controls stand in the middle of the bar, not of what is left. */
+.mock.c {
+  --h: 96px;
+  --w: 760px;
+  --cover: 72px;
+  --play: 40px;
+  grid-template-columns: 72px minmax(0, 1fr) auto minmax(0, 1fr) 72px;
+  grid-template-rows: 40px 24px;
+  grid-template-areas:
+    'cover words controls side side'
+    'cover where where where where';
+  row-gap: 8px;
+  column-gap: 16px;
+}
+
+.mock.c .now {
+  display: contents;
+}
+
+.mock.c .cover {
+  grid-area: cover;
+}
+
+.mock.c .words {
+  grid-area: words;
+}
+
+.mock .now {
+  grid-area: now;
+}
+
+.mock .controls {
+  grid-area: controls;
+}
+
+.mock .where {
+  grid-area: where;
+}
+
+.mock .side {
+  grid-area: side;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 32px;
+  }
+}

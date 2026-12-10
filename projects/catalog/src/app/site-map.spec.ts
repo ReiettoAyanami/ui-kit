@@ -20,7 +20,7 @@ describe('the pages of the catalog', () => {
     expect(toggled.sort()).toEqual(['ai-rules', 'highlights', 'history', 'libraries', 'rules', 'variables']);
     // the mockups and their list, the admin's only (2026-12-10): never public, no toggle
     const adminOnly = pages.filter((page) => page.admin).map((page) => page.key);
-    expect(adminOnly.sort()).toEqual(['home-grainy', 'list-layouts', 'list-lens', 'lowk-fonts', 'mockups', 'tab-lens']);
+    expect(adminOnly.sort()).toEqual(['home-grainy', 'list-layouts', 'list-lens', 'lowk-fonts', 'mockups', 'player-layouts', 'tab-lens']);
     expect(pages.filter((page) => page.admin).every((page) => !page.always)).toBe(true);
     const addButton = pages.find((page) => page.key === 'components/add-button')!;
     expect(addButton.always).toBe(true);

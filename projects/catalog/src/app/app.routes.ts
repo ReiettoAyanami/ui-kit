@@ -31,6 +31,7 @@ const PAGES: Record<SitePath, Pick<Route, 'loadComponent' | 'data'>> = {
   'home-grainy': { loadComponent: () => import('./pages/home-grainy-page/home-grainy-page').then((m) => m.HomeGrainyPage) },
   'lowk-fonts': { loadComponent: () => import('./pages/lowk-fonts-page/lowk-fonts-page').then((m) => m.LowkFontsPage) },
   mockups: { loadComponent: () => import('./pages/mockups-page/mockups-page').then((m) => m.MockupsPage) },
+  'player-layouts': { loadComponent: () => import('./pages/player-layouts-page/player-layouts-page').then((m) => m.PlayerLayoutsPage) },
   'list-layouts': { loadComponent: () => import('./pages/list-layouts-page/list-layouts-page').then((m) => m.ListLayoutsPage) },
   'list-lens': { loadComponent: () => import('./pages/list-lens-page/list-lens-page').then((m) => m.ListLensPage) },
   'tab-lens': { loadComponent: () => import('./pages/tab-lens-page/tab-lens-page').then((m) => m.TabLensPage) },
