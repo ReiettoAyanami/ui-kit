@@ -1,5 +1,6 @@
-/* The page: the hero across all of it (lenzi, 2026-12-05: "fagli sfruttare tutta la pagina non solo il centro"); the
-   tiles as wide as the catalog's widest pages, in the middle; the tiles are the glass (no pane). */
+/* The page: the hero across all of it (lenzi, 2026-12-05: "fagli sfruttare tutta la pagina non solo il centro"), and
+   the tiles too (lenzi, 2026-12-10: "il mosaico sotto va espanso per utilizzare tutta la pagina e non solo quanta ne vuoi
+   te"); the tiles are the glass (no pane). */
 .page {
   box-sizing: border-box;
   padding: 8px 48px 48px;
@@ -7,8 +8,6 @@
 
 .tiles {
   display: block;
-  max-width: 1072px;
-  margin: 0 auto;
 }
 
 @media (max-width: 599px) {

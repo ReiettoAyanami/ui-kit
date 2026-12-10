@@ -278,10 +278,9 @@ app-lowk-name {
 }
 
 /* the tiles, as wide as the overview's */
+/* across the whole page, as the overview's (2026-12-10) */
 .tiles {
   display: block;
-  max-width: 1072px;
-  margin: 0 auto;
 }
 
 .tile {
