@@ -11,13 +11,17 @@ describe('the pages of the catalog', () => {
     for (const doc of DOCS) expect(keys).toContain(`components/${doc.id}`);
     expect(pages).toHaveLength(SITE.length + DOCS.length);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(pages.find((page) => page.key === 'rules')).toEqual({ key: 'rules', title: 'Rules', always: false, resources: ['kit-src/RULES.md'] });
+    expect(pages.find((page) => page.key === 'rules')).toEqual({ key: 'rules', title: 'Rules', always: false, resources: ['kit-src/RULES.md'], admin: false });
   });
 
   it('the catalog itself is always public: the overview, the components, each piece; so is the Admin page', () => {
-    const toggled = pages.filter((page) => !page.always).map((page) => page.key);
+    const toggled = pages.filter((page) => !page.always && !page.admin).map((page) => page.key);
     // the highlights' page (2026-12-01) is the admin's to hide, as the variables' it tunes
-    expect(toggled.sort()).toEqual(['ai-rules', 'highlights', 'history', 'home-grainy', 'libraries', 'list-layouts', 'list-lens', 'lowk-fonts', 'rules', 'tab-lens', 'variables']);
+    expect(toggled.sort()).toEqual(['ai-rules', 'highlights', 'history', 'libraries', 'rules', 'variables']);
+    // the mockups and their list, the admin's only (2026-12-10): never public, no toggle
+    const adminOnly = pages.filter((page) => page.admin).map((page) => page.key);
+    expect(adminOnly.sort()).toEqual(['home-grainy', 'list-layouts', 'list-lens', 'lowk-fonts', 'mockups', 'tab-lens']);
+    expect(pages.filter((page) => page.admin).every((page) => !page.always)).toBe(true);
     const addButton = pages.find((page) => page.key === 'components/add-button')!;
     expect(addButton.always).toBe(true);
     expect(addButton.resources).toContain('kit-src/src/lib/add-button/README.md');

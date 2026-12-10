@@ -47,6 +47,9 @@ export class App {
     { label: 'Highlights', icon: 'flare', link: '/highlights' },
     { label: 'Libraries', icon: 'inventory_2', link: '/libraries' },
     { label: 'History', icon: 'history', link: '/history' },
+    // the mockups, the admin's only (lenzi, 2026-12-10: "rendili disponibili con un tasto nella barra laterale solo per
+    // gli admin")
+    { label: 'Mockups', icon: 'science', link: '/mockups' },
   ];
 
   /** The pages whoever is looking may see (the admin chooses what the public sees, on the Admin page). */

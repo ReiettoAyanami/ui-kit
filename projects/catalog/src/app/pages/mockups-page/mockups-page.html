@@ -1,0 +1,10 @@
+<p class="lead">Pages that try something before it goes into the kit or the catalog. Only the admin sees them.</p>
+
+<lenzi-bento>
+  @for (mockup of mockups; track mockup.link) {
+    <a lenziBentoTile class="mockup" [span]="4" [routerLink]="mockup.link">
+      <span class="name">{{ mockup.title }}</span>
+      <span class="about">{{ mockup.about }}</span>
+    </a>
+  }
+</lenzi-bento>

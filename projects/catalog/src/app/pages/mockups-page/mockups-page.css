@@ -1,0 +1,29 @@
+:host {
+  display: grid;
+  gap: 24px;
+}
+
+.lead {
+  max-width: 72ch;
+  margin: 0;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* its name in bold, what it tries under it */
+.mockup {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  text-decoration: none;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-on-surface);
+}
+
+.about {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}

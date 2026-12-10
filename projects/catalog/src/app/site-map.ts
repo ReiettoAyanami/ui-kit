@@ -21,6 +21,13 @@ export interface SiteEntry {
   file?: string;
   /** What else it reads from the server: refused to the public while the page is hidden. */
   resources?: readonly string[];
+  /**
+   * A mockup, what it tries (lenzi, 2026-12-10: "Tieni i mockup nella pagina e rendili disponibili con un tasto nella
+   * barra laterale solo per gli admin"): the admin's only, never the public's, listed on the Mockups page.
+   */
+  mockup?: string;
+  /** The admin's only, never the public's (without a toggle on the Admin page): the Mockups page. */
+  admin?: boolean;
 }
 
 export const SITE = [
@@ -40,16 +47,18 @@ export const SITE = [
   { path: 'highlights', title: 'Highlights', resources: ['kit-src/src/styles/tokens.json'] },
   // a mockup of the tab bar's lens after the App Store's (lenzi, 2026-12-05: "Look at it better please, make a mockup in
   // a dedicated page")
-  { path: 'tab-lens', title: 'Tab lens' },
+  { path: 'tab-lens', title: 'Tab lens', mockup: "The tab bar's lens after the App Store's." },
   // the showcase's list with the tab bar's lens, a mockup (lenzi, 2026-12-06: "Fammi un mockup in una pagina separata")
-  { path: 'list-lens', title: 'List lens' },
+  { path: 'list-lens', title: 'List lens', mockup: "The showcase's list with the tab bar's lens." },
   // the list's entries laid out and spaced in several ways (lenzi, 2026-12-06: "fammi una pagina con diverse impaginazioni")
-  { path: 'list-layouts', title: 'List layouts' },
+  { path: 'list-layouts', title: 'List layouts', mockup: "The list's entries laid out and spaced in several ways." },
   // the home with grainy gradients, a mockup (lenzi, 2026-12-07: "Fammi un mockup per introdurre dei grainy gradients nella
   // home")
-  { path: 'home-grainy', title: 'Home grainy' },
+  { path: 'home-grainy', title: 'Home grainy', mockup: 'The home with grainy gradients: smoke, ink, grainy blobs, Orb.' },
   // the catchphrase under the name in other faces, a mockup (lenzi, 2026-12-10: "fammi diversi mockup con diversi font")
-  { path: 'lowk-fonts', title: 'Lowk fonts' },
+  { path: 'lowk-fonts', title: 'Lowk fonts', mockup: 'The catchphrase under the name in other faces.' },
+  // the mockups above, listed for the admin, from a button in the drawer
+  { path: 'mockups', title: 'Mockups', admin: true },
   { path: 'libraries', title: 'Libraries', resources: ['kit-src/libraries.json'] },
   { path: 'history', title: 'History', resources: ['api/history'] },
   { path: 'admin', title: 'Admin', always: true },
@@ -67,6 +76,8 @@ export interface SitePage {
   always: boolean;
   /** What it reads from the server ("kit-src/RULES.md", "api/history"). */
   resources: string[];
+  /** The admin's only: never shown to the public, and no toggle for it. */
+  admin: boolean;
 }
 
 /** What a page of a piece needs from the registry. */
@@ -88,12 +99,14 @@ export function sitePages(pieces: readonly Piece[]): SitePage[] {
     title: entry.title,
     always: entry.always === true,
     resources: [...(entry.file ? [`kit-src/${entry.file}`] : []), ...(entry.resources ?? [])],
+    admin: entry.admin === true || entry.mockup !== undefined,
   }));
   const components = pieces.map((piece) => ({
     key: componentKey(piece.id),
     title: piece.name,
     always: true,
     resources: [...piece.files, piece.readme, piece.ai].map((file) => `kit-src/${file}`),
+    admin: false,
   }));
   return [...fixed, ...components];
 }

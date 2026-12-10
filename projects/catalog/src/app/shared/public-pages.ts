@@ -24,8 +24,10 @@ export class PublicPages {
 
   /** Every page there is, from the site map and the registry. */
   readonly all = sitePages(DOCS);
-  /** The ones the admin shows or hides; the rest (the catalog itself) is always public. */
-  readonly toggled = this.all.filter((page) => !page.always);
+  /** The ones the admin shows or hides; the rest is the catalog itself (always public) or the admin's own (the mockups). */
+  readonly toggled = this.all.filter((page) => !page.always && !page.admin);
+  /** The admin's own pages: never the public's. */
+  private readonly adminOnly = new Set(this.all.filter((page) => page.admin).map((page) => page.key));
   /** The hidden ones; null until known (without a server: none). */
   readonly hidden = signal<ReadonlySet<string> | null>(null);
 
@@ -44,7 +46,8 @@ export class PublicPages {
 
   /** Whether whoever is looking may see this page ("rules", "components/add-button"). */
   shows(key: string): boolean {
-    return this.server.admin() || !(this.hidden()?.has(key) ?? false);
+    if (this.server.admin()) return true;
+    return !this.adminOnly.has(key) && !(this.hidden()?.has(key) ?? false);
   }
 
   /** Once it is known who is looking and what is hidden. */
