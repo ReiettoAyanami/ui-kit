@@ -1,6 +1,6 @@
 @if (shown() && pane()) {
-  <!-- Liquid Glass when the app is (provideLenziLiquidGlass: the kit's glass, frosted), lit glass otherwise -->
-  <div class="pane lenzi-glass-page-pane" [lenziLit]="!liquid()" aria-hidden="true"></div>
+  <!-- solid when asked; Liquid Glass when the app is (provideLenziLiquidGlass: the kit's glass, frosted), lit glass otherwise -->
+  <div class="pane lenzi-glass-page-pane" [class.solid]="solid()" [lenziLit]="!liquid() && !solid()" aria-hidden="true"></div>
 }
 <!-- the page's title, with the bar of pages (no top bar), unless the page has its own h1 (the CSS hides this one) -->
 @if (title(); as title) {

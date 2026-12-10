@@ -35,6 +35,12 @@ export class LenziGlassPage {
    */
   readonly pane = input(true, { transform: booleanAttribute });
   /**
+   * The pane solid: the page's own colour, opaque, with the panel's border and radius, the background round it and not
+   * through it (lenzi, 2026-12-10, of the catalog's Admin and Scenes over the blobs: "controllare anche i pannelli ...
+   * che non sono solidi").
+   */
+  readonly solid = input(false, { transform: booleanAttribute });
+  /**
    * The app is Liquid Glass (`provideLenziLiquidGlass()`): the pane is the kit's glass, the side bar's, frosted to read on
    * (lenzi, 2026-11-25: "I pannelli dietro per esempio devono essere in vetro, ti ho detto come dovevano essere calcolati
    * i bordi"), not lit glass with a border.

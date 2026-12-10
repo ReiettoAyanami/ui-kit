@@ -17,6 +17,8 @@ written from scratch with the kit had to copy its CSS. The kit knows by itself w
   elements, with a panel's border and radius, and the page stands away from the screen's edges (16 px, 48 below). On a
   phone (under 600 px) the pane is the whole screen, no border, as tall as the screen without the address bar
   (`100lvh`). Without a background, nothing is added and the page keeps its own margins.
+- **Solid** (`solid`; lenzi, 2026-12-10: "controllare anche i pannelli ... che non sono solidi"): the pane the page's own
+  colour, opaque, with the same border and radius: the background shows round the page, not through it.
 - **The surfaces** (`lenziOverBackground()`): a signal, `true` while there is a background; the page's cards and
   panels take it, `[lenziLit]="lit()"`, lit over a background and solid without.
 - **In an app of Liquid Glass** (`provideLenziLiquidGlass()`): the pane is Liquid Glass, frosted to read on (lenzi,
@@ -42,6 +44,7 @@ written from scratch with the kit had to copy its CSS. The kit knows by itself w
 | --- | --- | --- |
 | component | `[lenziGlassPage]` | on the page's `<main>`: the glass pane behind its elements, while there is a background; the title at its top with the shell's bar of pages (class `lenzi-glass-page-titled`) |
 | input | `pane` | `boolean`, `true`: the pane; `false`: none, for a page whose own panels are the glass (a `LenziBento` of tiles: no glass on glass) |
+| input | `solid` | `boolean`, `false`: the pane glass; `true`: solid, the page's own colour, opaque (the background round the page, not through it) |
 | function | `lenziOverBackground()` | `Signal<boolean>` (an injection context): the page has a background behind it |
 | service | `LenziBackgroundPresence` | `present` (`Signal<boolean>`), `add()`: used by the backgrounds, never by an app |
 

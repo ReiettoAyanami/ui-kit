@@ -19,6 +19,12 @@ class APage {}
 })
 class UntitledPage {}
 
+@Component({
+  imports: [LenziGlassPage],
+  template: '<main class="page" lenziGlassPage solid><p>Its text</p></main>',
+})
+class SolidPage {}
+
 describe('LenziGlassPage', () => {
   // the kit's moving light, which these pieces are about (off by default since 2026-12-04)
   beforeEach(() => TestBed.configureTestingModule({ providers: [{ provide: LENZI_DYNAMIC_LIGHT, useValue: true }] }));
@@ -50,6 +56,18 @@ describe('LenziGlassPage', () => {
     await stable();
     expect(main.querySelector('.pane')).toBeNull();
     expect(main.classList.contains('lenzi-glass-page')).toBe(false);
+  });
+
+  it('a solid pane is the page\'s own colour, opaque: not lit glass (2026-12-10)', async () => {
+    const fixture = TestBed.createComponent(SolidPage);
+    TestBed.inject(LenziBackgroundPresence).add();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const pane = (fixture.nativeElement as HTMLElement).querySelector('.pane') as HTMLElement;
+    expect(pane.classList.contains('solid')).toBe(true);
+    expect(pane.classList.contains('lenzi-lit')).toBe(false);
+    expect(getComputedStyle(pane).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
   });
 
   it("with the shell's bar of pages, the title is the page's, at the top of its column; a page's own h1 wins (2026-11-26)", async () => {
