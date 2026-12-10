@@ -4,15 +4,13 @@ import { LenziFigure, LenziPillOption, LenziPillToggle } from '@lenzi/ui-kit';
 import { KNOB_STRONG_LENS, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass } from '@lenzi/ui-kit/backgrounds';
 import { LenziSoundWave } from '@lenzi/ui-kit/media';
 
-/** A bar on the page: its layout, and whether it shows the lyrics' window and how it opens. */
+/** A bar on the page: its layout. Every bar plays, seeks and shows the lyrics' window. */
 export interface SpacingMock {
   key: string;
   layout: 'now' | 'h' | 'i' | 'j';
   name: string;
   note: string;
   spec: string[];
-  /** The lyrics' window: over what plays, its current line; over the wave, the line where the pointer is. */
-  lyric?: 'playing' | 'wave';
 }
 
 /**
@@ -50,41 +48,39 @@ export const SPACING_MOCKS: SpacingMock[] = [
     note: 'The wave is the bar’s top edge, half over it; under it everything on one line. Where it is never crowds the controls; its times shown over it with the pointer (the lyrics’ window).',
     spec: ['84 tall, 880 wide, corners 20', 'The wave 24 on the top edge, its middle on it', '12 under the wave’s half, then the line 48, 12 over the foot', 'Cover 48, corner 8', 'Play 44, the rest 40'],
   },
-  {
-    key: 'l1',
-    layout: 'h',
-    name: 'Lyrics · over what plays',
-    note: 'The pointer over the cover or the words: a little window of glass opens over them with the line being sung, the next one faint under it; the lines go up as the song goes on.',
-    spec: [],
-    lyric: 'playing',
-  },
-  {
-    key: 'l2',
-    layout: 'h',
-    name: 'Lyrics · over the wave',
-    note: 'The pointer over the wave: the window follows it with the time there and the line sung then, as a video’s preview over its bar; the line being sung now is marked.',
-    spec: [],
-    lyric: 'wave',
-  },
 ];
 
-/** A made-up song's lines, from the second each starts (not a real song's). */
+/** A made-up song's lines, from the second each starts, the whole song long (not a real song's). */
 export const LYRICS: readonly (readonly [number, string])[] = [
-  [60, 'Lights on the water, no one awake'],
-  [66, 'I keep the night in a glass for your sake'],
-  [72, 'Every reflection a door left ajar'],
-  [78, 'Every door leading back where you are'],
-  [84, 'Hold it up, hold it up to the light'],
-  [90, 'Everything bends when it’s held just right'],
-  [96, 'Night glass, night glass'],
-  [101, 'Show me the shape of what didn’t last'],
-  [107, 'Night glass, night glass'],
-  [112, 'Turning the future back into the past'],
-  [118, '♪'],
-  [126, 'Cold on my fingers, warm in my hand'],
-  [132, 'A whole little sky I can understand'],
-  [138, 'Hold it up, hold it up to the light'],
-  [144, 'Everything bends when it’s held just right'],
+  [10, 'Lights on the water, no one awake'],
+  [17, 'I keep the night in a glass for your sake'],
+  [24, 'Every reflection a door left ajar'],
+  [31, 'Every door leading back where you are'],
+  [38, 'Hold it up, hold it up to the light'],
+  [45, 'Everything bends when it’s held just right'],
+  [52, 'Night glass, night glass'],
+  [57, 'Show me the shape of what didn’t last'],
+  [63, 'Night glass, night glass'],
+  [68, 'Turning the future back into the past'],
+  [75, '♪'],
+  [84, 'Cold on my fingers, warm in my hand'],
+  [91, 'A whole little sky I can understand'],
+  [98, 'Hold it up, hold it up to the light'],
+  [105, 'Everything bends when it’s held just right'],
+  [112, 'Night glass, night glass'],
+  [117, 'Show me the shape of what didn’t last'],
+  [123, 'Night glass, night glass'],
+  [128, 'Turning the future back into the past'],
+  [135, '♪'],
+  [150, 'Somebody somewhere is turning a key'],
+  [157, 'Somebody somewhere is looking for me'],
+  [164, 'I’ll leave the glass on the sill by the door'],
+  [171, 'Full of the night that we came here for'],
+  [180, 'Night glass, night glass'],
+  [185, 'Show me the shape of what didn’t last'],
+  [191, 'Night glass, night glass'],
+  [196, 'Turning the future back into the past'],
+  [204, '♪'],
 ];
 
 /** The line sung at a second, and its place; before the first, none. */
@@ -173,8 +169,14 @@ export class PlayerSpacingPage {
   ];
   protected readonly measures = signal<Record<string, Vertical | null>>({});
 
-  /** Where the song is, s: it plays, from 1:24, round between 1:00 and 2:30 (the made-up lines'). */
+  /** Where the song is, s; it plays from 1:24. */
   protected readonly position = signal(84);
+  protected readonly playing = signal(true);
+  /** The wave held: where it is follows the finger, not the clock. */
+  protected readonly scrubbing = signal(false);
+  protected readonly shuffle = signal(true);
+  protected readonly repeat = signal<'off' | 'all' | 'one'>('off');
+  protected readonly muted = signal(false);
   protected readonly current = computed(() => lineAt(this.position()));
   protected readonly lyric = signal<LyricWindow | null>(null);
   /** The window's lines: the one it shows and the next. */
@@ -191,7 +193,19 @@ export class PlayerSpacingPage {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);
-    const playing = setInterval(() => this.position.update((s) => (s + 0.1 >= 150 ? 60 : s + 0.1)), 100);
+    // it plays: a tenth of a second every tenth; at the end, again from the start (repeating) or stopped
+    const playing = setInterval(() => {
+      if (!this.playing() || this.scrubbing()) return;
+      const next = this.position() + 0.1;
+      if (next < DURATION) this.position.set(next);
+      else if (this.repeat() === 'off') {
+        this.position.set(0);
+        this.playing.set(false);
+      } else this.position.set(0);
+    }, 100);
+    const letGo = () => this.scrubbing.set(false);
+    host.ownerDocument.addEventListener('pointerup', letGo);
+    host.ownerDocument.addEventListener('pointercancel', letGo);
     afterNextRender(() => {
       const update = () => {
         const next: Record<string, Vertical | null> = {};
@@ -208,8 +222,29 @@ export class PlayerSpacingPage {
     });
     destroyRef.onDestroy(() => {
       clearInterval(playing);
+      host.ownerDocument.removeEventListener('pointerup', letGo);
+      host.ownerDocument.removeEventListener('pointercancel', letGo);
       this.cancel();
     });
+  }
+
+  protected seek(seconds: number): void {
+    this.position.set(Math.min(DURATION, Math.max(0, seconds)));
+  }
+
+  /** Previous: back to the start (a few seconds in, the start of this song; there is one song here). */
+  protected previous(): void {
+    this.seek(0);
+  }
+
+  /** Next: one song here, so from its start again, playing. */
+  protected next(): void {
+    this.seek(0);
+    this.playing.set(true);
+  }
+
+  protected cycleRepeat(): void {
+    this.repeat.update((r) => ({ off: 'all', all: 'one', one: 'off' } as const)[r]);
   }
 
   /** Over what plays: the window opens after a moment (a pointer only passing by opens nothing). */

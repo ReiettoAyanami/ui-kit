@@ -5,6 +5,11 @@
     lines across each bar are where the middles of its things are, measured by the browser; under it how many there are,
     the room over and under everything, and between play and the wave's knob.
   </p>
+  <p class="lead">
+    Every bar works, and they all play the same song: play and pause, previous and next, drag the wave, shuffle, repeat,
+    mute. The lyrics' window: rest the pointer on the cover or the words for the line being sung, the next one under it;
+    move it along the wave for the line sung there, with its time.
+  </p>
   <lenzi-pill-toggle class="toggle" [options]="guideOptions" [(value)]="guides" />
 
   @for (mock of mocks; track mock.key) {
@@ -25,8 +30,8 @@
                 <span class="guide" [style.top.px]="y" aria-hidden="true"></span>
               }
             }
-            <span class="cover" aria-hidden="true" (mouseenter)="mock.lyric === 'playing' && enterPlaying(mock.key)" (mouseleave)="mock.lyric === 'playing' && leave()"></span>
-            <div class="who" (mouseenter)="mock.lyric === 'playing' && enterPlaying(mock.key)" (mouseleave)="mock.lyric === 'playing' && leave()">
+            <span class="cover" aria-hidden="true" (mouseenter)="enterPlaying(mock.key)" (mouseleave)="leave()"></span>
+            <div class="who" (mouseenter)="enterPlaying(mock.key)" (mouseleave)="leave()">
               <span class="words">
                 <span class="title">{{ item.title }}</span>
                 <span class="by">{{ item.by }}</span>
@@ -36,26 +41,44 @@
               }
             </div>
             <div class="controls">
-              <button type="button" class="icon" aria-label="Previous"><mat-icon>skip_previous</mat-icon></button>
-              <button type="button" class="play" aria-label="Pause"><mat-icon>pause</mat-icon></button>
-              <button type="button" class="icon" aria-label="Next"><mat-icon>skip_next</mat-icon></button>
+              <button type="button" class="icon" aria-label="Previous" (click)="previous()"><mat-icon>skip_previous</mat-icon></button>
+              <button type="button" class="play" [attr.aria-label]="playing() ? 'Pause' : 'Play'" (click)="playing.set(!playing())">
+                <mat-icon>{{ playing() ? 'pause' : 'play_arrow' }}</mat-icon>
+              </button>
+              <button type="button" class="icon" aria-label="Next" (click)="next()"><mat-icon>skip_next</mat-icon></button>
             </div>
             <div
               class="where"
-              (pointermove)="mock.lyric === 'wave' && overWave(mock.key, $event)"
-              (pointerleave)="mock.lyric === 'wave' && leave()"
+              (pointermove)="overWave(mock.key, $event)"
+              (pointerleave)="leave()"
             >
               <span class="time start">{{ clock(position()) }}</span>
-              <lenzi-glass-slider class="seek" label="Position" track="given" [min]="0" [max]="duration" [value]="position()">
-                <lenzi-sound-wave lenziSliderFill [peaks]="peaks" [progress]="position() / duration" [level]="0.6" [playing]="true" />
+              <lenzi-glass-slider
+                class="seek"
+                label="Position"
+                track="given"
+                [min]="0"
+                [max]="duration"
+                [value]="position()"
+                [valueText]="clock(position())"
+                (valueChange)="seek($event)"
+                (pointerdown)="scrubbing.set(true)"
+              >
+                <lenzi-sound-wave lenziSliderFill [peaks]="peaks" [progress]="position() / duration" [level]="0.6" [playing]="playing()" />
                 <lenzi-glass-knob shape="bar" [width]="8" [height]="28" [lensGlass]="strongLens" />
               </lenzi-glass-slider>
               <span class="time end">{{ clock(duration) }}</span>
             </div>
             <div class="side">
-              <button type="button" class="icon on" aria-label="Shuffle"><mat-icon>shuffle</mat-icon></button>
-              <button type="button" class="icon" aria-label="Repeat"><mat-icon>repeat</mat-icon></button>
-              <button type="button" class="icon" aria-label="Volume"><mat-icon>volume_up</mat-icon></button>
+              <button type="button" class="icon" [class.on]="shuffle()" aria-label="Shuffle" [attr.aria-pressed]="shuffle()" (click)="shuffle.set(!shuffle())">
+                <mat-icon>shuffle</mat-icon>
+              </button>
+              <button type="button" class="icon" [class.on]="repeat() !== 'off'" [attr.aria-label]="'Repeat: ' + repeat()" (click)="cycleRepeat()">
+                <mat-icon>{{ repeat() === 'one' ? 'repeat_one' : 'repeat' }}</mat-icon>
+              </button>
+              <button type="button" class="icon" [attr.aria-label]="muted() ? 'Unmute' : 'Mute'" (click)="muted.set(!muted())">
+                <mat-icon>{{ muted() ? 'volume_off' : 'volume_up' }}</mat-icon>
+              </button>
               @if (mock.layout !== 'now') {
                 <button type="button" class="icon" aria-label="More"><mat-icon>more_horiz</mat-icon></button>
               }
@@ -97,15 +120,13 @@
           }
         </div>
       </div>
-      @if (!mock.lyric) {
-        @let m = measures()[mock.key];
-        <div class="figures">
+      @let m = measures()[mock.key];
+      <div class="figures">
           <lenzi-figure label="Lines" [value]="m ? '' + m.lines.length : '—'" />
           <lenzi-figure label="Over everything" [value]="px(m?.top)" />
           <lenzi-figure label="Under everything" [value]="px(m?.foot)" />
           <lenzi-figure label="Play to the knob" [value]="px(m?.gap)" />
-        </div>
-      }
+      </div>
       @if (mock.spec.length) {
         <ul class="spec">
           @for (line of mock.spec; track line) {
