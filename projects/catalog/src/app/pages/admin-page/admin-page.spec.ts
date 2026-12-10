@@ -61,9 +61,10 @@ describe('AdminPage, the pages\' backgrounds', () => {
     expect(titles).not.toContain('Scene maker');
     expect(page.querySelector('.background:last-child .page-address')?.textContent).toBe(`/${EVERY_COMPONENT}`);
     expect(shown('Overview')).toEqual(['Overview hero', 'Overview hero on a phone']);
-    expect(shown('Components')).toEqual(['Overview', 'Overview on a phone']);
+    // the catalog's own behind every page: the hero's blobs (2026-12-10)
+    expect(shown('Components')).toEqual(['Overview hero', 'Overview hero on a phone']);
     expect(shown('Rules')).toEqual(['Dusk', 'None']);
-    expect(shown('History')).toEqual(['None', 'As on a computer']);
+    expect(shown('History')).toEqual(['Overview hero', 'Overview hero on a phone']);
   });
 
   it("a page's background chosen from the code's scenes or the gallery: saved at once, for every visitor", async () => {
@@ -76,7 +77,7 @@ describe('AdminPage, the pages\' backgrounds', () => {
     options.find((option) => option.textContent?.trim() === 'Dusk')!.click();
     fixture.detectChanges();
     const put = server.expectOne({ method: 'PUT', url: 'api/backgrounds' });
-    expect(put.request.body).toEqual({ page: 'history', computer: { saved: 'dusk0001' }, phone: 'same' });
+    expect(put.request.body).toEqual({ page: 'history', computer: { saved: 'dusk0001' }, phone: { code: 'overview-hero-phone' } });
     put.flush({ pages: { history: { computer: { saved: 'dusk0001', name: 'Dusk', scene: DUSK }, phone: 'same' } } });
     await settle();
     fixture.detectChanges();
@@ -97,7 +98,7 @@ describe('AdminPage, the pages\' backgrounds', () => {
     server.expectOne({ method: 'PUT', url: 'api/backgrounds' }).flush({ title: 'Sign in first', detail: 'Only the admin changes the kit.' }, { status: 401, statusText: 'Unauthorized' });
     await saving;
     fixture.detectChanges();
-    expect(shown('Rules')).toEqual(['None', 'As on a computer']);
+    expect(shown('Rules')).toEqual(['Overview hero', 'Overview hero on a phone']);
     expect(page.querySelector('.error')?.textContent).toContain('Not saved');
   });
 });
