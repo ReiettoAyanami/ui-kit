@@ -74,7 +74,7 @@ const PEAKS = Array.from({ length: 240 }, (_, i) => {
 /**
  * Menus that open as iOS opens an app (lenzi, 2026-12-11: "Hai presente l'animazione di apertura/chiusura delle app di
  * ios? Mi fai un mockup di quell'animazione per il menu?"): out of its button, its box and its corners going from the
- * button's to its own on a spring, the button's icon fading into what it holds, the button empty while it is out; closed,
+ * button's to its own on a spring, the button's icon fading into what it holds, the button a ✕ while it is open (lenzi: "Al posto della normale icona metti una X quando apri il menu"); closed,
  * back into the button, a little bounce as it lands. And the volume's icon, its slash drawn from the foot up as it mutes
  * (lenzi: "anima l'icona quando togli l'audio, vorrei che lo slash partisse dal basso verso l'alto").
  */
@@ -233,7 +233,5 @@ export class MenuOpenPage {
       content.style.opacity = String(smooth(0.15, 0.6, p));
       content.style.transform = `translate(${(box.width - menu.width * scale) / 2}px, ${(box.height - menu.height * scale) / 2}px) scale(${scale})`;
     }
-    // the button empty while its menu is out, as an app's icon is
-    buttonElement.classList.toggle('emptied', out);
   }
 }

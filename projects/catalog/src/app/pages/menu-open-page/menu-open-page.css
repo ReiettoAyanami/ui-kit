@@ -346,9 +346,35 @@
   text-align: right;
 }
 
-/* the button empty while its menu is out, as an app's icon while the app is open */
-.icon.emptied > * {
+/* its button a ✕ while its menu is open (lenzi: "Al posto della normale icona metti una X quando apri il menu"): its
+   icon turns away and fades as the ✕ turns in, on a spring; closed, back */
+.face,
+.close {
+  display: grid;
+  grid-area: 1 / 1;
+  transition:
+    opacity 140ms ease,
+    rotate 360ms cubic-bezier(0.3, 1.45, 0.5, 1),
+    scale 360ms cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+
+.icon .close {
   opacity: 0;
+  rotate: -90deg;
+  scale: 0.4;
+}
+
+.icon.x .face {
+  opacity: 0;
+  rotate: 90deg;
+  scale: 0.4;
+}
+
+.icon.x .close {
+  opacity: 1;
+  rotate: 0deg;
+  scale: 1;
+  color: var(--mat-sys-on-surface);
 }
 
 /* ---- the volume's icon: Material's speaker, drawn here so it moves. Muted, the waves go out (the outer first) and the
@@ -414,7 +440,9 @@
 @media (prefers-reduced-motion: reduce) {
   .slash,
   .cut,
-  .wave {
+  .wave,
+  .face,
+  .close {
     transition: none !important;
   }
 }

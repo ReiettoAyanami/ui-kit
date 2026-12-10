@@ -48,10 +48,13 @@ describe('MenuOpenPage', () => {
     more.click();
     fixture.detectChanges();
     expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(more.classList).toContain('x');
     volume.click();
     fixture.detectChanges();
     expect(more.getAttribute('aria-expanded')).toBe('false');
     expect(volume.getAttribute('aria-expanded')).toBe('true');
+    expect(more.classList).not.toContain('x');
+    expect(volume.classList).toContain('x');
     page.querySelector<HTMLButtonElement>('[aria-label="Mute"]')!.click();
     fixture.detectChanges();
     expect(volume.querySelector('svg.speaker')!.classList).toContain('muted');

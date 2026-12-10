@@ -3,7 +3,7 @@
   <p class="lead">
     The ⋯ beside the title and the volume at the end open their menu as iOS opens an app: out of the button, the box and
     its corners growing from the button's to the menu's on a spring, the button's icon fading into what the menu holds,
-    the button empty while the menu is out. Closed (the button again, a press outside, Esc), it goes back into the button
+    the button a ✕ while the menu is out. Closed (the button again, a press outside, Esc), it goes back into the button
     and lands with a little bounce; pressed again on its way, it turns from where it is. Mute it: the waves go out and the
     slash is drawn from the foot up.
   </p>
@@ -48,8 +48,9 @@
           <span class="title">{{ item.title }}</span>
           <span class="by">{{ item.by }}</span>
         </span>
-        <button #moreButton type="button" class="icon" aria-label="More" aria-haspopup="menu" [attr.aria-expanded]="open() === 'more'" (click)="toggle('more')">
-          <mat-icon>more_horiz</mat-icon>
+        <button #moreButton type="button" class="icon" [class.x]="open() === 'more'" aria-label="More" aria-haspopup="menu" [attr.aria-expanded]="open() === 'more'" (click)="toggle('more')">
+          <mat-icon class="face">more_horiz</mat-icon>
+          <mat-icon class="close" aria-hidden="true">close</mat-icon>
         </button>
       </div>
       <div class="controls">
@@ -68,8 +69,9 @@
       <div class="side">
         <button type="button" class="icon on" aria-label="Shuffle"><mat-icon>shuffle</mat-icon></button>
         <button type="button" class="icon" aria-label="Repeat"><mat-icon>repeat</mat-icon></button>
-        <button #volumeButton type="button" class="icon" aria-label="Volume" [attr.aria-expanded]="open() === 'volume'" (click)="toggle('volume')">
-          <ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: 'bar' }" />
+        <button #volumeButton type="button" class="icon" [class.x]="open() === 'volume'" aria-label="Volume" [attr.aria-expanded]="open() === 'volume'" (click)="toggle('volume')">
+          <span class="face"><ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: 'bar' }" /></span>
+          <mat-icon class="close" aria-hidden="true">close</mat-icon>
         </button>
       </div>
     </div>
