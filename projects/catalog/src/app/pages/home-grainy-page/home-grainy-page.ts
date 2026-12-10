@@ -118,7 +118,7 @@ export interface HomeFluid {
   cohesion?: number;
   /** How much of it is a soft haze round it (0 to 1); none, half. */
   haze?: number;
-  /** Its colour turning as a thin film's. */
+  /** Its tint turning slowly through a thin film's hues. */
   iridescent?: boolean;
 }
 
@@ -138,9 +138,9 @@ const ORB_SMOKE: HomeFluid = {
   cells: 160,
   stir: 45,
   band: 1.6,
-  opacity: 0.55,
+  // a little see-through (lenzi, 2026-12-10: "leggermente trasparente")
+  opacity: 0.72,
   cohesion: 60,
-  // lenzi, 2026-12-10: "fallo tipo iridescente"
   iridescent: true,
 };
 

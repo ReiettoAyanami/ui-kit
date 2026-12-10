@@ -270,9 +270,13 @@ const PASSES = {
       }
       float more = length(towards);
       float here = texture(uDye, s.xy).a;
-      float lack = clamp((uRest - here) / uRest * 2.0, -1.0, 1.0);
-      vec2 pull = more > 1e-4 ? towards / more * min(1.0, more / 0.4) * lack * uCohesion : vec2(0.0);
-      v += (swirl(at) * uFlow + home + pull - v) * min(1.0, uDrag * uDt);
+      // a branch's grains at home in a thin stream (a third of the liquid's own), held together more loosely and carried
+      // harder by the swirl: they leave the band as fingers of the liquid, not drawn back into it as thin liquid is
+      // (lenzi, 2026-12-10: "e poi non si dirama")
+      float rest = branch ? uRest * 0.35 : uRest;
+      float lack = clamp((rest - here) / rest * 2.0, -1.0, 1.0);
+      vec2 pull = more > 1e-4 ? towards / more * min(1.0, more / 0.4) * lack * uCohesion * (branch ? 0.6 : 1.0) : vec2(0.0);
+      v += (swirl(at) * uFlow * (branch ? 1.6 : 1.0) + home + pull - v) * min(1.0, uDrag * uDt);
       v.y += uRise * uDt;
       // its own wander: a normal kick (Box-Muller), its size growing as the square root of the step
       vec3 r = vec3(pcg(uvec3(uvec2(gl_FragCoord.xy), uint(uSeed)))) / 4294967295.0;
@@ -439,16 +443,11 @@ const PASSES = {
         ink += uLights[i].rgb * uLights[i].a * min(b.w, 1.0) * exp(-max(off, 0.0) * 4.0);
       }
       ink = clamp(ink, 0.0, 1.0);
-      // iridescent (lenzi, 2026-12-10: "fallo tipo iridescente"): its colour turning as a thin film's does, with how
-      // thick it is there (the smoke evened over the motion's cells), where it is and slowly in time, through violet,
-      // cyan, pink and gold, pale as a film's
+      // its tint turning, the whole of it at once, slowly through a thin film's pale hues: violet, cyan, pink, gold
+      // (lenzi, 2026-12-10: "fallo tipo iridescente", then "Non così iridescente, solo la tinta deve cambiare tra
+      // quelle tonalità"); about half a minute round
       if (uIris > 0.0) {
-        float thickness = 0.0;
-        for (int gx = -1; gx <= 1; gx++) {
-          for (int gy = -1; gy <= 1; gy++) thickness += texture(uGlow, field + vec2(gx, gy) * uGlowTexel * 3.0).a;
-        }
-        thickness = thickness / 9.0 * uDensity;
-        float phase = thickness * 0.12 + dot(field, vec2(0.9, 0.6)) + uTime * 0.04;
+        float phase = uTime * 0.03;
         vec3 film = vec3(0.78, 0.74, 0.88) + vec3(0.22, 0.24, 0.16) * cos(TAU * (phase + vec3(0.0, 0.33, 0.67)));
         ink = mix(ink, clamp(film, 0.0, 1.0), uIris);
       }
@@ -682,7 +681,7 @@ export class FluidSpeckle {
   readonly opacity = input(1, { transform: numberAttribute });
   /** Held in a blob, how hard its grains hold together (px a second): a liquid, apart from the air; 0, smoke. */
   readonly cohesion = input(0, { transform: numberAttribute });
-  /** Its colour turning as a thin film's, through violet, cyan, pink and gold. */
+  /** Its tint turning slowly, the whole of it at once, through a thin film's pale hues: violet, cyan, pink, gold. */
   readonly iridescent = input(false, { transform: booleanAttribute });
   private readonly bending = computed(() => {
     const glass = this.glass();
