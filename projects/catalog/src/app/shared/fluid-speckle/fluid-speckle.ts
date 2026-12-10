@@ -367,7 +367,7 @@ const PASSES = {
   // from the whole frame (\`dither\`)
   display: `uniform sampler2D uDye; uniform sampler2D uGlow; uniform vec2 uGlowTexel; uniform vec3 uBase; uniform vec3 uInk; uniform vec3 uInk2;
     uniform vec2 uCut; uniform float uHaze; uniform vec4 uLights[${MAX_BLOBS}];
-    uniform float uDensity;
+    uniform float uDensity; uniform float uOpacity;
     // the glass's bending, the scene's own liquid glass (the kit's blob-materials, "bendAt"): its bezel and largest
     // shift (CSS px), the shift over the bezel from the edge in, how saturated what is seen through it is
     uniform float uBezel; uniform float uLift; uniform float uProfile[${LIQUID_STEPS + 1}]; uniform float uSaturation;
@@ -427,7 +427,8 @@ const PASSES = {
       glow = glow / 9.0 * within * (1.0 - solid(vUv, 1.0)) * uDensity;
       // rising quickly from nothing, so thin smoke has its veil too
       float haze = uHaze * pow(clamp(glow / (uCut.y * 0.7), 0.0, 1.0), 0.6);
-      float a = clamp(max(thick, haze), 0.0, 1.0);
+      // at its thickest no more than \`uOpacity\` of it: what is behind shows through
+      float a = clamp(max(thick, haze), 0.0, 1.0) * uOpacity;
       o = vec4(mix(uBase, ink, a), a);
     }`,
   // the frame: the smoke, and the scene's picture under it when given (each pixel the lighter of the two, as the
@@ -636,6 +637,8 @@ export class FluidSpeckle {
   readonly glass = input<LenziLiquidBlobGlass | null>(null);
   /** How dense the smoke shows, its amount times this (lenzi, 2026-12-07: "fallo più denso"); its motion the same. */
   readonly density = input(1.8, { transform: numberAttribute });
+  /** How opaque the smoke is at its thickest, 0 to 1 (lenzi, 2026-12-10: "abbassa opacità liquido bianco"). */
+  readonly opacity = input(1, { transform: numberAttribute });
   private readonly bending = computed(() => {
     const glass = this.glass();
     return glass ? liquidProfile(glass) : { shifts: new Float32Array(LIQUID_STEPS + 1), largest: 0 };
@@ -1072,6 +1075,7 @@ export class FluidSpeckle {
       uCut: look.cut,
       uLights: { vec4s: this.blobLights },
       uDensity: Math.max(0, this.density()),
+      uOpacity: Math.min(1, Math.max(0, this.opacity())),
       uBezel: Math.max(1, this.glass()?.bezel ?? 1),
       uLift: this.bending().largest,
       uProfile: { floats: this.bending().shifts },

@@ -111,6 +111,8 @@ export interface HomeFluid {
   stir?: number;
   /** Held in the glass: how fast it comes back to a band across the glass's middle (a share a second); none, no band. */
   band?: number;
+  /** How opaque the smoke is at its thickest, 0 to 1; none, wholly. */
+  opacity?: number;
 }
 
 /** Teal's smoke: much of it, in the theme's cyan; Soft's too, blurred. */
@@ -302,6 +304,7 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       cells: 160,
       stir: 45,
       band: 0.6,
+      opacity: 0.55,
     },
   },
   // liquid speckle, after lenzi's poster: ink that flows, dissolving into speckles, a still speckle over everything
