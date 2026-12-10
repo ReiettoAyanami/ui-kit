@@ -29,6 +29,9 @@ animare"). `<lenzi-glass-slider>` takes one as its content, or makes its own.
   than what lies under the rim (2026-12-01: "ma sto viola di contorno?"). Refraction 1, thickness 16, specular 0.4 and
   7. Held, each pixel of what it bends from sixteen points over a whole pixel (`fine`, FINE_TAPS: "Prediligi solo la
   qualità adesso"). It was a gentle dome (2026-11-26 to 2026-12-01), which magnified its middle: steps, "sgranato".
+- **A strong lens, when the page asks** (`lensGlass`; lenzi, 2026-12-11, Spowk's player: "rendi l'effetto lente molto
+  forte"): settings over `KNOB_GLASS`; `KNOB_STRONG_LENS` is a dome, thick (56), refraction 2, bezel 14, so what is under
+  all of it is magnified and its edge bends hard. Its highlights, reflection and sixteen points a pixel held stay.
 - Its control places it, says when it is held (`held`) and focused (`focused`), and leaves room at its ends for its lens
   (`lensSize`).
 
@@ -45,11 +48,13 @@ animare"). `<lenzi-glass-slider>` takes one as its content, or makes its own.
 | input | `morph` | `BlobShapeName[]`: the shapes a blob turns through | `[]` (still) |
 | input | `morphDuration` | ms a turn | `1600` |
 | input | `morphing` | it turns now; false: it rests on a whole shape | `true` |
+| input | `lensGlass` | `Partial<LenziLiquidGlassSettings>` over its glass held (`KNOB_STRONG_LENS`) | `null` (the kit's) |
 | signal | `held`, `focused` | set by its control | `false` |
 | computed | `size`, `lensSize` | px | |
+| computed | `settings` | its glass held: `KNOB_GLASS` and `lensGlass` over it | |
 | function | `knobOutline(width, height, from, to?, mix?)` | a blob's outline in px, between two shapes | |
 | function | `knobMorphAt(clock, duration, shapes)`, `knobMorphRest(clock, duration)` | where a morph is; where it rests when told to stop | |
-| const | `KNOB_SIZES`, `KNOB_GROW`, `KNOB_GLASS` | the kit's sizes, growth and glass | |
+| const | `KNOB_SIZES`, `KNOB_GROW`, `KNOB_GLASS`, `KNOB_STRONG_LENS` | the kit's sizes, growth and glass; a lens that magnifies | |
 
 ## Example
 

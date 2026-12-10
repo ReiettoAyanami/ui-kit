@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { CAPSULE_SETTINGS, LENS_SETTINGS } from '../lens';
-import { KNOB_GLASS, KNOB_GROW, KNOB_SIZES, LenziGlassKnob, knobMorphAt, knobMorphRest, knobOutline } from './glass-knob';
+import { KNOB_GLASS, KNOB_GROW, KNOB_SIZES, KNOB_STRONG_LENS, LenziGlassKnob, knobMorphAt, knobMorphRest, knobOutline } from './glass-knob';
 
 describe('LenziGlassKnob', () => {
   function make(inputs: Record<string, unknown> = {}) {
@@ -28,6 +28,17 @@ describe('LenziGlassKnob', () => {
     // the capsules that slide over words keep their own: no reflection of the words, the limit they were tuned with
     expect(CAPSULE_SETTINGS.reflection).toBe(0);
     expect(CAPSULE_SETTINGS.reachMiddle).toBeFalsy();
+  });
+
+  it(`its glass is the kit's, or what the page gives over it: the strong lens a dome that magnifies (lenzi, 2026-12-11: "rendi l'effetto lente molto forte")`, () => {
+    expect(make().knob.settings()).toEqual(KNOB_GLASS);
+    const { knob } = make({ lensGlass: KNOB_STRONG_LENS });
+    expect(knob.settings().dome).toBe(true);
+    expect(knob.settings().thickness).toBeGreaterThan(KNOB_GLASS.thickness);
+    expect(knob.settings().refraction).toBeGreaterThan(KNOB_GLASS.refraction);
+    // the rest kept: its highlights, its quality held
+    expect(knob.settings().lightBase).toBe(KNOB_GLASS.lightBase);
+    expect(knob.settings().fine).toBe('held');
   });
 
   it('is thin by default, a little taller than a rail (lenzi, 2026-11-26: "i pomelli più fini"), its lens 1.35 times it', () => {

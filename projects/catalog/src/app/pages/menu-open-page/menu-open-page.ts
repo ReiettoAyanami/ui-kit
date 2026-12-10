@@ -2,7 +2,7 @@ import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, s
 import { NgTemplateOutlet } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { LenziPillOption, LenziPillToggle } from '@lenzi/ui-kit';
-import { LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass } from '@lenzi/ui-kit/backgrounds';
+import { KNOB_STRONG_LENS, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass } from '@lenzi/ui-kit/backgrounds';
 import { LenziSoundWave } from '@lenzi/ui-kit/media';
 
 /** Where a thing is and how large, px. */
@@ -87,6 +87,9 @@ const PEAKS = Array.from({ length: 240 }, (_, i) => {
 })
 export class MenuOpenPage {
   protected readonly peaks = PEAKS;
+  /** The music's knob a little larger, 8 × 28 (the kit's bar is 6 × 22), its lens strong (lenzi, 2026-12-11: "fai la
+   * manopola della musica leggermente piú grande e rendi l'effetto lente molto forte"). */
+  protected readonly strongLens = KNOB_STRONG_LENS;
   protected readonly item = { title: 'Night Glass', by: 'Lowk, Mira Sol' };
   protected readonly entries = [
     { icon: 'playlist_add', label: 'Add to playlist' },
@@ -95,9 +98,10 @@ export class MenuOpenPage {
     { icon: 'ios_share', label: 'Share' },
   ];
 
-  /** The spring: SwiftUI's `.snappy` (0.5 s, bounce 0.15), the feel of an app opening. */
-  protected readonly responseMs = signal(500);
-  protected readonly bounce = signal(15);
+  /** The spring: 300 ms, bounce 30 % (lenzi, 2026-12-11: "up the bounce 2x", "response 300 ms by default"; it was
+   * SwiftUI's `.snappy`, 500 ms and 15 %). */
+  protected readonly responseMs = signal(300);
+  protected readonly bounce = signal(30);
   protected readonly slow = signal(1);
   protected readonly slowOptions: LenziPillOption<number>[] = [
     { value: 1, label: 'As fast as it is' },

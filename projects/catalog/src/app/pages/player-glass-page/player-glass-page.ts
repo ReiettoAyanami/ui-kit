@@ -1,7 +1,7 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { LenziFigure, LenziPillOption, LenziPillToggle } from '@lenzi/ui-kit';
-import { LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass } from '@lenzi/ui-kit/backgrounds';
+import { KNOB_STRONG_LENS, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass } from '@lenzi/ui-kit/backgrounds';
 import { LenziSoundWave } from '@lenzi/ui-kit/media';
 
 import { Measures, measure } from '../player-layouts-page/player-layouts-page';
@@ -81,6 +81,9 @@ const PEAKS = Array.from({ length: 240 }, (_, i) => {
 export class PlayerGlassPage {
   protected readonly bars = PLAYER_GLASSES;
   protected readonly peaks = PEAKS;
+  /** The music's knob a little larger, 8 × 28 (the kit's bar is 6 × 22), its lens strong (lenzi, 2026-12-11: "fai la
+   * manopola della musica leggermente piú grande e rendi l'effetto lente molto forte"). */
+  protected readonly strongLens = KNOB_STRONG_LENS;
   protected readonly item = { title: 'Night Glass', by: 'Lowk, Mira Sol' };
 
   /** How much violet the glass has (lenzi: "riduci un po' la tinta viola dev'essere sottile"; the kit's bar has 50 %). */

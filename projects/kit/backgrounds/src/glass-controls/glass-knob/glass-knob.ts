@@ -58,6 +58,19 @@ export const KNOB_GLASS: LenziLiquidGlassSettings = {
   reachMiddle: true,
 };
 
+/**
+ * A strong lens, for a knob the page wants seen when it is held (lenzi, 2026-12-11, Spowk's player: "rendi l'effetto
+ * lente molto forte"): a dome, so what is under all of it is magnified, thick glass bending hard at its edge; its
+ * highlights, its rim's reflection and its sixteen points a pixel held kept from `KNOB_GLASS`. Given to `lensGlass`.
+ * (A gentle dome was the kit's until 2026-12-01, "sgranato" then: each pixel came from one point; now from sixteen.)
+ */
+export const KNOB_STRONG_LENS: Partial<LenziLiquidGlassSettings> = {
+  dome: true,
+  bezel: 14,
+  thickness: 56,
+  refraction: 2,
+};
+
 const STEPS = 72;
 
 /** A turn of a morph: the share of it a shape holds still before it turns into the next one. */
@@ -155,6 +168,10 @@ export class LenziGlassKnob {
    * "quando si ferma fallo stare nella forma in cui è"); true again, it goes on from there. A player's knob: `playing`.
    */
   readonly morphing = input(true, { transform: booleanAttribute });
+  /** Its glass held, over the kit's (`KNOB_GLASS`): `KNOB_STRONG_LENS`, a lens that magnifies; none, the kit's. */
+  readonly lensGlass = input<Partial<LenziLiquidGlassSettings> | null>(null);
+  /** The glass it has held: the kit's, with what the page gives over it. */
+  readonly settings = computed<LenziLiquidGlassSettings>(() => ({ ...KNOB_GLASS, ...(this.lensGlass() ?? {}) }));
 
   /** Held by its control: it is glass. */
   readonly held = signal(false);
@@ -185,7 +202,7 @@ export class LenziGlassKnob {
   private readonly glass = viewChild.required<ElementRef<HTMLElement>>('glass');
   private readonly lens = glassLens(
     () => this.glass().nativeElement,
-    () => ({ ...KNOB_GLASS, glassPath: this.lensPath, glassViewBox: `0 0 ${this.lensSize().width} ${this.lensSize().height}` }),
+    () => ({ ...this.settings(), glassPath: this.lensPath, glassViewBox: `0 0 ${this.lensSize().width} ${this.lensSize().height}` }),
     LENS_BENDING.held,
   );
   /** Where the morph is: which shape, and how far to the next. */
@@ -254,6 +271,11 @@ export class LenziGlassKnob {
         // drawn now (its first outline at once), then at every frame while it turns
         draw(now);
       });
+    });
+    // its glass given another way: its filter again
+    effect(() => {
+      void this.settings();
+      untracked(() => this.lens.refresh());
     });
     // held: the lens takes the knob's shape now (or its own), then grows; its size never moves (RULES.md)
     effect(() => {
