@@ -42,15 +42,27 @@
     <lenzi-bento-tile #scenesTile class="scenes lenzi-backdrop" [span]="6">
       <div class="stage lenzi-backdrop" aria-hidden="true" [style.width.px]="stage().width" [style.height.px]="stage().height" [style.scale]="stage().scale">
         @defer (on viewport) {
-          <lenzi-scene [scene]="homeScene" [phoneScene]="homePhoneScene" fill="box" />
+          <lenzi-scene [scene]="homeScene" [phoneScene]="homePhoneScene" fill="box" [animate]="scenesPlaying()" />
         } @placeholder {
           <div class="scene-waiting"></div>
         }
       </div>
       <div class="shade" aria-hidden="true"></div>
+      <!-- still until asked (lenzi, 2026-12-10: "nella home la cosa delle scenes non falla mandare in play di default,
+           metti una specie di tasto che lo manda in play") -->
+      @if (!scenesPlaying()) {
+        <button mat-flat-button type="button" class="play over" (click)="scenesPlaying.set(true)">
+          <mat-icon aria-hidden="true">play_arrow</mat-icon>Play
+        </button>
+      }
       <div class="head between over">
         <span class="head"><mat-icon class="icon" aria-hidden="true">landscape</mat-icon><span class="name">Scenes</span></span>
-        <a mat-button routerLink="/scenes">Every scene</a>
+        <span class="head-actions">
+          @if (scenesPlaying()) {
+            <button mat-button type="button" (click)="scenesPlaying.set(false)"><mat-icon aria-hidden="true">pause</mat-icon>Pause</button>
+          }
+          <a mat-button routerLink="/scenes">Every scene</a>
+        </span>
       </div>
       <div class="foot over">
         <span class="words">Glowing backgrounds as data: blobs, boids and blob-boids.</span>

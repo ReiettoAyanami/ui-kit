@@ -230,6 +230,20 @@ app-lowk-name {
   gap: 4px 12px;
 }
 
+/* the Scenes tile's Play, in its middle over the still scene */
+.play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .foot .words {
   color: var(--mat-sys-on-surface);
 }

@@ -120,6 +120,8 @@ export class OverviewPage {
   protected readonly homeScene = HOME_SCENE;
   protected readonly homePhoneScene = HOME_PHONE_SCENE;
   /** Where it is drawn: the tile's size at a window's scale (SCENE_SIDE), and how much it is shrunk to fit the tile. */
+  /** The Scenes tile's scene: a still frame until its Play is pressed. */
+  protected readonly scenesPlaying = signal(false);
   protected readonly stage = signal({ width: SCENE_SIDE, height: SCENE_SIDE, scale: 1 });
   private readonly scenesTile = viewChild('scenesTile', { read: ElementRef });
 
