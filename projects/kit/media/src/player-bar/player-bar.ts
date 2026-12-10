@@ -1,8 +1,8 @@
-import { Component, booleanAttribute, computed, input, model, numberAttribute, output } from '@angular/core';
+import { Component, ElementRef, booleanAttribute, computed, input, model, numberAttribute, output, viewChild } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-import { BlobShapeName, LenziGlassKnob, LenziGlassSlider } from '@lenzi/ui-kit/backgrounds';
+import { BAR_GLASS, BlobShapeName, LenziGlassKnob, LenziGlassSlider, glassLens } from '@lenzi/ui-kit/backgrounds';
 
 import { LenziMediaItem, LenziRepeat, lenziPlayTime } from '../media';
 
@@ -13,6 +13,9 @@ import { LenziMediaItem, LenziRepeat, lenziPlayTime } from '../media';
  * cover, the words, play and next, and where it is as a line along its foot. Put in the shell's dock
  * (`lenziShellDock`), it floats at the bottom of every page and the pages end above it.
  */
+/** The player bar's glass: the bar of pages', what is behind it blurred a little (lenzi, 2026-12-10). */
+export const PLAYER_GLASS = { ...BAR_GLASS, blur: 3 };
+
 @Component({
   selector: 'lenzi-player-bar',
   imports: [LenziGlassKnob, LenziGlassSlider, MatIconModule, MatTooltipModule],
@@ -50,6 +53,15 @@ export class LenziPlayerBar {
   protected readonly repeatIcon = computed(() => (this.repeat() === 'one' ? 'repeat_one' : 'repeat'));
   protected readonly repeatLabel = computed(() => ({ off: 'Repeat', all: 'Repeat one', one: 'Do not repeat' })[this.repeat()]);
   private volumeBefore = 70;
+
+  private readonly glass = viewChild.required<ElementRef<HTMLElement>>('glass');
+
+  constructor() {
+    // Liquid Glass bending all of its bending, whatever the app (lenzi, 2026-12-10: "la barra falla di liquidglass tinta
+    // viola"): the glass of the bar of pages, what is behind blurred a little ("blurra leggermente lo sfondo"); where the
+    // browser does not bend, its CSS blurs
+    glassLens(() => this.glass().nativeElement, PLAYER_GLASS, 1);
+  }
 
   protected cycleRepeat(): void {
     this.repeat.set(({ off: 'all', all: 'one', one: 'off' } as const)[this.repeat()]);

@@ -125,4 +125,26 @@ describe("the wave's line, a picture of the screen's px (lenzi, 2026-11-27: \"ma
     const sum = (wave: ReturnType<typeof waveCoverage>) => wave.alpha.reduce((total, a) => total + a, 0);
     expect(sum(two) / sum(one)).toBeCloseTo(4, 1);
   });
+
+  it('still, a wave asked to lie flat lies down into a straight line, and rises again when it flows (2026-12-10)', async () => {
+    const fixture = TestBed.createComponent(LenziGlassSlider);
+    fixture.componentRef.setInput('label', 'Position');
+    fixture.componentRef.setInput('track', 'wave');
+    fixture.componentRef.setInput('waveAmplitude', 3);
+    fixture.componentRef.setInput('waveFlatWhenStill', true);
+    fixture.detectChanges();
+    const rail = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.rail.wave')!;
+    const height = () => parseFloat(rail().style.getPropertyValue('--lenzi-wave-height'));
+    expect(height()).toBe(10);
+    fixture.componentRef.setInput('waveMoving', false);
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    fixture.detectChanges();
+    expect(height()).toBe(4);
+    fixture.componentRef.setInput('waveMoving', true);
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    fixture.detectChanges();
+    expect(height()).toBe(10);
+  });
 });

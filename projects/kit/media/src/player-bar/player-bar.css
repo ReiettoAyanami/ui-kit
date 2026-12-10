@@ -1,12 +1,12 @@
-/* A capsule of the kit's frosted glass floating at the bottom, in the middle (lenzi, 2026-12-10: "mettila in basso al
-   centro, non che prende tutto lo schermo", "Tipo barretta che fluttua"), as the bar of pages floats: no border (its edge
-   is light; highlights or a border, never both), as tall as the shell's dock says (--lenzi-dock-height), as wide as
+/* A capsule of Liquid Glass tinted violet (lenzi, 2026-12-10: "la barra falla di liquidglass tinta viola") floating at
+   the bottom, in the middle ("mettila in basso al centro, non che prende tutto lo schermo", "Tipo barretta che
+   fluttua"), as the bar of pages floats: no border (its edge is light; highlights or a border, never both), as tall as the shell's dock says (--lenzi-dock-height), as wide as
    --lenzi-player-width at most. Three columns, each in the middle of its height: what plays, the controls over where it
    is, the volume; the two at the sides alike, so the controls are in the middle of it. */
 :host {
   display: block;
   width: min(var(--lenzi-player-width), 100%);
-  --lenzi-player-width: 860px;
+  --lenzi-player-width: 760px;
   --lenzi-player-control: 32px;
   --lenzi-player-play: 36px;
   --lenzi-player-inset: 12px;
@@ -24,9 +24,21 @@
      lens at its ends: the bar's padding gives the rest) */
   padding: 0 4px 0 var(--lenzi-player-inset);
   border-radius: calc(var(--lenzi-dock-height, 72px) / 2);
-  background-color: color-mix(in srgb, var(--mat-sys-surface) var(--lenzi-glass-bar), transparent);
-  backdrop-filter: var(--lenzi-glass-filter);
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.32);
+  isolation: isolate;
+}
+
+/* The glass, behind what the bar holds: its bending set on it by the kit (Chromium); a tint of the theme's deep violet
+   over it, as much as the kit's large glass (at 30 % a title over a bright cover could not be read), what is behind
+   blurred a little (lenzi, 2026-12-10: "blurra leggermente lo sfondo"); elsewhere frosted. */
+.glass {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background-color: color-mix(in srgb, var(--mat-sys-primary-container) var(--lenzi-liquid-tint-large), transparent);
+  backdrop-filter: blur(var(--lenzi-glass-blur)) saturate(1.5);
+  pointer-events: none;
 }
 
 /* what plays: its cover, the title bold and who made it under it (lenzi, 2026-10-02: the name on top, what it is under);
@@ -105,9 +117,12 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-/* the controls over where it is, 4 px apart */
+/* the controls over where it is, 4 px apart, 16 px from the bar's top, where it is close to its foot (lenzi,
+   2026-12-10: "i comandi ... dovrebbero avere più padding sopra (come fa spotify)") */
 .middle {
   display: grid;
+  align-self: start;
+  padding-top: 14px;
   row-gap: 4px;
   justify-items: center;
   min-width: 0;
@@ -264,6 +279,11 @@
 
   .wide-only {
     display: none;
+  }
+
+  .middle {
+    align-self: center;
+    padding-top: 0;
   }
 
   .icon {

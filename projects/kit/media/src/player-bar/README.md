@@ -11,12 +11,19 @@ bottom; and "i pezzi nuovi ... nel kit").
 
 ## Rules
 
-- **In the shell's dock**: it floats at the bottom, as tall as `--lenzi-dock-height` (72 px, 64 on a phone), and the
+- **In the shell's dock**: it floats at the bottom, as tall as `--lenzi-dock-height` (76 px, 64 on a phone), and the
   pages, the "+" and the version end above it.
 - **A capsule in the middle, not the screen's width** (lenzi, 2026-12-10: "mettila in basso al centro, non che prende
-  tutto lo schermo", "Tipo barretta che fluttua"): 860 px at most (`--lenzi-player-width`), narrower with the window;
+  tutto lo schermo", "Tipo barretta che fluttua"; "leggermente più piccola"): 760 px at most (`--lenzi-player-width`), narrower with the window;
   the cover inside its rounded end, one curve within the other. Above the bar of pages on a phone; beside it when that one is upright.
-- **The kit's frosted glass of a bar**, as the bar of pages: no border (highlights or a border, never both).
+- **Liquid Glass tinted violet** (lenzi, 2026-12-10: "la barra falla di liquidglass tinta viola"): the bar of pages'
+  glass, bending whatever the app (not only in an app of Liquid Glass), what is behind blurred a little (3 px: "blurra
+  leggermente lo sfondo"), the theme's deep violet over it (the kit's large glass tint, 50 %); no border
+  (highlights or a border, never both). Where the browser does not bend, frosted.
+- **The controls 14 px from its top** (2026-12-10: "i comandi ... dovrebbero avere più padding sopra (come fa
+  spotify)"), where it is close to its foot.
+- **Paused, where it is lies flat**: the wave lies down into a straight line (`waveFlatWhenStill`; "Quando si ferma fai
+  diventare la barra dritta"), and the knob rests on a whole shape.
 - **Three columns, each in the middle of the bar's height** (lenzi, 2026-12-10, of the first one: "lo spacing non
   c'entra un cazzo"): what plays and the volume alike at the sides, so the controls stand in its middle; the controls
   (32 px, play 36) over where it is, 4 px apart; the sliders' rails thin (4 px).
@@ -45,7 +52,8 @@ bottom; and "i pezzi nuovi ... nel kit").
 | model | `repeat` | `LenziRepeat` | `'off'` | `'off' \| 'all' \| 'one'` |
 | model | `volume` | `number` | `70` | 0 to 100 |
 | input | `label` | `string` | `'Player'` | its name for a screen reader |
-| variable | `--lenzi-player-width` | length | `860px` | its widest |
+| variable | `--lenzi-player-width` | length | `760px` | its widest |
+| const | `PLAYER_GLASS` | | | its glass: the bar of pages', blurred 3 px |
 | output | `toggled` | `void` | | play or pause pressed |
 | output | `previous`, `next` | `void` | | |
 | output | `seek` | `number` | | a place chosen, seconds |

@@ -1,4 +1,6 @@
 <div class="bar">
+  <!-- its glass: Liquid Glass tinted violet, behind what it holds -->
+  <div #glass class="glass" aria-hidden="true"></div>
   <button type="button" class="now" [disabled]="!item()" (click)="opened.emit()">
     <span class="cover" aria-hidden="true">
       @if (item()?.cover; as cover) {
@@ -40,6 +42,7 @@
         [waveAmplitude]="2"
         [waveLength]="20"
         [waveMoving]="playing()"
+        waveFlatWhenStill
         [min]="0"
         [max]="duration() || 1"
         [value]="position()"

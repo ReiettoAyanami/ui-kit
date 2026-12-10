@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, ElementRef, booleanAttribute, computed, contentChild, effect, inject, input, model, numberAttribute, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, booleanAttribute, computed, contentChild, effect, inject, input, model, numberAttribute, signal, untracked, viewChild } from '@angular/core';
 
 import { LenziGlassKnob, LenziKnobShape } from '../glass-knob/glass-knob';
 
@@ -141,6 +141,11 @@ export class LenziGlassSlider {
   readonly waveLength = input(28, { transform: numberAttribute });
   /** The wave flows along (as music plays); false: still. */
   readonly waveMoving = input(true, { transform: booleanAttribute });
+  /**
+   * Still, the wave lies down into a straight line, and rises again when it flows (lenzi, 2026-12-10, Spowk's player:
+   * "Quando si ferma fai diventare la barra dritta"; Android's player does so when paused).
+   */
+  readonly waveFlatWhenStill = input(false, { transform: booleanAttribute });
 
   private readonly document = inject(DOCUMENT);
   /** The screen's density (its px for each px of the page), followed (a window moved to another screen, a zoom). */
@@ -149,9 +154,12 @@ export class LenziGlassSlider {
   /** The wave's line, 4 px thick, as a mask of one length (the fill shows through it, repeated along). */
   protected readonly waveMask = computed(() => {
     const length = Math.max(8, this.waveLength());
-    const amplitude = Math.max(0, this.waveAmplitude());
+    const amplitude = this.waveShown();
     return { image: waveImage(this.document, length, amplitude, this.density()), length, height: 2 * amplitude + WAVE_STROKE };
   });
+
+  /** The wave's height now, px: its amplitude, or on its way to and from flat (`waveFlatWhenStill`). */
+  private readonly waveShown = signal(-1);
 
   protected readonly active = signal(false);
   protected readonly dragging = signal(false);
@@ -193,6 +201,29 @@ export class LenziGlassSlider {
     };
     watch();
     inject(DestroyRef).onDestroy(() => query?.removeEventListener?.('change', watch));
+    // the wave lying down and rising again: 280 ms, eased, in quarter px steps (each step's picture made once, shared)
+    const reduced = !!view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let frame: number | null = null;
+    effect(() => {
+      const target = this.waveFlatWhenStill() && !this.waveMoving() ? 0 : Math.max(0, this.waveAmplitude());
+      if (frame !== null) view?.cancelAnimationFrame(frame);
+      const from = untracked(this.waveShown);
+      if (from < 0 || reduced || !view) {
+        this.waveShown.set(target);
+        return;
+      }
+      // its start the first frame's time (the frames' clock, which may not be performance.now()'s)
+      let start: number | null = null;
+      const step = (now: number) => {
+        start ??= now;
+        const t = Math.min(1, Math.max(0, (now - start) / 280));
+        const eased = t * t * (3 - 2 * t);
+        this.waveShown.set(Math.round((from + (target - from) * eased) * 4) / 4);
+        frame = t < 1 ? view.requestAnimationFrame(step) : null;
+      };
+      frame = view.requestAnimationFrame(step);
+    });
+    inject(DestroyRef).onDestroy(() => frame !== null && view?.cancelAnimationFrame(frame));
   }
 
   protected down(event: PointerEvent): void {

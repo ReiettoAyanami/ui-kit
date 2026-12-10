@@ -47,6 +47,7 @@
 | input | `track` | `'line' \| 'wave'` | `'line'` | the fill as a wave, Android's music player's; the rest a line |
 | input | `waveAmplitude`, `waveLength` | px | `3`, `28` | the wave's height either side and its length |
 | input | `waveMoving` | `boolean` | `true` | the wave flows along (as music plays) |
+| input | `waveFlatWhenStill` | `boolean` | `false` | still, the wave lies down into a straight line (280 ms), and rises again when it flows (a player paused; lenzi, 2026-12-10: "Quando si ferma fai diventare la barra dritta") |
 
 ## Example
 
