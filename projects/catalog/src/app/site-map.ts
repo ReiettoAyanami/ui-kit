@@ -62,6 +62,9 @@ export const SITE = [
   // the player bar laid out and spaced in several ways, each measured live (lenzi, 2026-12-10: "lo spacing di sta barra é
   // strano, fammi una pagina di mockups per l'impaginazione, controlla bene padding e margini")
   { path: 'player-layouts', title: 'Player layouts', mockup: "Spowk's player bar laid out and spaced in several ways, measured." },
+  // the bar again, of Liquid Glass only (lenzi, 2026-12-11: "Fammi solo proposte liquid glass ... Fammi altri mockup
+  // rispettando questa richiesta o migliorandola")
+  { path: 'player-glass', title: 'Player glass', mockup: "Spowk's player bar of Liquid Glass: squarer, the volume in a popup, the knob's light." },
   // the mockups above, listed, from a button in the drawer: public, as they are (lenzi, 2026-12-10: "Fai magari una
   // sezione mockups")
   { path: 'mockups', title: 'Mockups' },

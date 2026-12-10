@@ -1,0 +1,501 @@
+/* The bars one under the other, each over a busy backdrop (shapes, lines: the bending shows on them), its measures under
+   it. The Player layouts page's frame. */
+.page {
+  box-sizing: border-box;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 48px;
+}
+
+.head {
+  display: grid;
+  gap: 2px;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.note,
+.source {
+  max-width: 90ch;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.source {
+  font-style: italic;
+}
+
+/* room over the bar for its volume's popup and for F's cover */
+.stage {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  min-height: 280px;
+  box-sizing: border-box;
+  padding: 104px 24px 40px;
+  overflow: hidden;
+  border-radius: var(--lenzi-radius-large, 24px);
+  background-color: var(--mat-sys-surface-container-low);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.shape {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.shape.one {
+  bottom: 28px;
+  left: 14%;
+  width: 200px;
+  height: 130px;
+  background: linear-gradient(135deg, #f0a 0%, #70f 100%);
+}
+
+.shape.two {
+  right: 10%;
+  bottom: 52px;
+  width: 240px;
+  height: 110px;
+  background: linear-gradient(135deg, #0cf 0%, #63f 100%);
+}
+
+/* thin upright lines: where the glass bends, they bend */
+.lines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 2px, transparent 2px 28px);
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.spec {
+  margin: 0;
+  padding-left: 20px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* "Boxes shown": the edge of every thing in a bar, to see what lines up */
+.boxes .bar :is(.cover, .words, .controls, .where, .side, .icon, .play, .time, lenzi-sound-wave),
+.boxes .pop :is(.icon, .level, .percent) {
+  outline: 1px dashed rgb(255 220 0 / 0.8);
+  outline-offset: -1px;
+}
+
+.boxes :is(.bar, .tile, .pop) {
+  outline: 1px solid rgb(0 255 200 / 0.8);
+}
+
+/* ---- the bars ---- */
+
+.dock {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  width: min(var(--w), 100%);
+}
+
+.bar,
+.tile,
+.pop {
+  position: relative;
+  box-sizing: border-box;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+  isolation: isolate;
+}
+
+.bar {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  height: var(--h);
+  padding: 12px;
+  border-radius: var(--r);
+}
+
+/* Liquid Glass behind what each holds, a layer of its own (glass over glass bends both): a little blur, a thin violet tint
+   over a dark veil, so the words read over anything (lenzi: "riduci un po' la tinta viola dev'essere sottile") */
+.glass {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  --lenzi-liquid-fill: color-mix(
+    in srgb,
+    var(--mat-sys-primary-container) var(--tint, 12%),
+    color-mix(in srgb, var(--mat-sys-surface) 30%, transparent)
+  );
+  background-color: var(--lenzi-liquid-fill);
+}
+
+/* square, its corner the bar's less the 12 px round it (lenzi: "l'immagine dell'album che deve anch'essa rimanere
+   quadrata") */
+.cover {
+  display: block;
+  flex: none;
+  width: var(--cover);
+  height: var(--cover);
+  border-radius: calc(var(--r) - 12px);
+  background:
+    radial-gradient(circle at 70% 30%, rgb(255 230 250 / 0.55) 0 14%, transparent 15%),
+    linear-gradient(140deg, #c7a 0%, #536 55%, #213 100%);
+}
+
+.bar .cover {
+  grid-area: cover;
+}
+
+.words {
+  grid-area: words;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title,
+.by {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}
+
+.by {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.controls {
+  grid-area: controls;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* larger icons (lenzi: "rendi l'icona piú grande"): 24 in a 40 button, 28 in play */
+.icon,
+.play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.icon {
+  width: 40px;
+  height: 40px;
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.icon mat-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+
+.icon:hover,
+.icon.open {
+  color: var(--mat-sys-on-surface);
+  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+}
+
+.icon.on {
+  color: var(--mat-sys-primary);
+}
+
+/* play white, as the knobs: the violet only in the wave and what is on */
+.play {
+  width: var(--play, 44px);
+  height: var(--play, 44px);
+  background-color: var(--mat-sys-on-surface);
+  color: var(--mat-sys-surface);
+}
+
+.play mat-icon {
+  width: 28px;
+  height: 28px;
+  font-size: 28px;
+}
+
+.where {
+  grid-area: where;
+  display: grid;
+  grid-template-columns: 4ch minmax(0, 1fr) 4ch;
+  column-gap: 8px;
+  align-items: center;
+  height: 24px;
+}
+
+.time {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.time.start {
+  text-align: right;
+}
+
+/* the slider's track is 40 tall: laid out as 24 */
+.seek {
+  min-width: 0;
+  margin: -8px 0;
+  --lenzi-slider-given-height: 24px;
+}
+
+.side {
+  grid-area: side;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* D: two rows in the middle: 12 + 44 + 4 + 24 + 12 = 96. A column as wide as the cover at the end too, so play stands in
+   the middle of the bar. */
+.dock.d {
+  --w: 800px;
+}
+
+.d .bar {
+  --h: 96px;
+  --r: 24px;
+  --cover: 72px;
+  grid-template-columns: 72px minmax(0, 1fr) 360px minmax(0, 1fr) 72px;
+  grid-template-rows: 44px 24px;
+  grid-template-areas:
+    'cover words controls side side'
+    'cover words where side side';
+  row-gap: 4px;
+  column-gap: 16px;
+}
+
+/* E: one row, 72; the cover flush with the start, its outer corners the bar's, its inner ones square */
+.dock.e {
+  --w: 880px;
+}
+
+.e .bar {
+  --h: 72px;
+  --r: 20px;
+  --cover: 72px;
+  grid-template-columns: 72px minmax(0, 160px) auto minmax(0, 1fr) auto;
+  grid-template-areas: 'cover words controls where side';
+  column-gap: 16px;
+  padding: 12px 12px 12px 0;
+}
+
+.e .cover {
+  align-self: center;
+  /* over the bar's padding: as tall as the bar */
+  margin: -12px 0;
+  border-radius: var(--r) 0 0 var(--r);
+}
+
+/* F: one row, 64; the cover, 88, out of its start, its foot 12 over the bar's */
+.dock.f {
+  --w: 860px;
+}
+
+.f .bar {
+  --h: 64px;
+  --r: 20px;
+  --play: 40px;
+  grid-template-columns: 88px minmax(0, 160px) auto minmax(0, 1fr) auto;
+  grid-template-areas: 'room words controls where side';
+  column-gap: 16px;
+}
+
+.cover.out {
+  --r: 24px;
+  --cover: 88px;
+  position: absolute;
+  z-index: 1;
+  bottom: 12px;
+  left: 12px;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.4);
+}
+
+/* G: the cover's tile and the bar, two pieces of glass, 8 apart */
+.dock.g {
+  --w: 824px;
+}
+
+.tile {
+  --r: 24px;
+  --cover: 72px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: var(--r);
+}
+
+.g .bar {
+  --h: 96px;
+  --r: 24px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: 44px 24px;
+  grid-template-areas:
+    'words controls side'
+    'where where where';
+  row-gap: 4px;
+  column-gap: 16px;
+}
+
+/* ---- the volume: a horizontal bar of glass over its button, as Windows' (lenzi: "fai aprire il volume con una barra
+   sempre orizzontale, popup, tipo windows"); the kit's slider as it is, its rail 8 (the bar's was 4: "troppo fine") ---- */
+
+.pop {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 3ch;
+  column-gap: 8px;
+  align-items: center;
+  width: 288px;
+  height: 56px;
+  padding: 0 16px 0 8px;
+  border-radius: 20px;
+}
+
+.level {
+  min-width: 0;
+}
+
+.percent {
+  font: var(--mat-sys-label-large);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---- the knob's light: the kit's knob held, three times its size, over a rail as much larger ---- */
+
+/* both over the same thing: a dark bar's colour, its lines, no shapes */
+.knobs {
+  place-items: center;
+  min-height: 240px;
+  padding: 32px 24px;
+}
+
+.knobs .shape {
+  display: none;
+}
+
+.cases {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 64px;
+  justify-content: center;
+}
+
+.case {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  margin: 0;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface);
+}
+
+.held {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 280px;
+  height: 96px;
+}
+
+.held .rail {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 22%, transparent);
+  translate: 0 -50%;
+}
+
+.held .fill {
+  display: block;
+  width: 50%;
+  height: 100%;
+  background-color: var(--mat-sys-primary);
+}
+
+/* its lens: 96 × 42 held is 130 × 57 (KNOB_GROW 1.35). Two arcs on its rim: bright at the top, fainter at the foot,
+   each fading out along it, opposite each other */
+.arcs {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: 130px;
+  height: 57px;
+  padding: 1.5px;
+  border-radius: 28.5px;
+  background:
+    radial-gradient(60% 110% at 28% 0%, rgb(255 255 255 / 0.95), transparent 62%),
+    radial-gradient(60% 110% at 72% 100%, rgb(255 255 255 / 0.5), transparent 62%);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 32px;
+  }
+}
