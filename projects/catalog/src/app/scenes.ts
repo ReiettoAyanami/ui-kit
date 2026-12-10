@@ -89,18 +89,21 @@ export const OVERVIEW_PHONE_SCENE: LenziScene = {
 /**
  * A few small fish, now and then, across the hero (lenzi, 2026-12-10: "una volta ogni tanto passano dei pesciolini da
  * sinistra verso destra (POCHI POCHI) Devono passare sopra al solido sotto il vetro", "falli azzurrini un po' eterei"):
- * four pale blue drops of light, slow, crossing left to right about every 25 s, out of sight in between. On level 1:
+ * a shoal of ten pale blue drops of light ("un flock di una decina di pesci che passa una volta ogni tanto"), slow and
+ * close together, crossing left to right about every 25 s, out of sight in between. On level 1:
  * over the lamps (level 0), under the glass (level 2), stopped by neither.
  */
 const HERO_FISH: LenziScene['fleets'][number] = {
   kind: 'boid',
-  count: 4,
+  count: 10,
   size: 7,
   colour: '#b8ecff',
   maxSpeed: 70,
-  minSpeed: 45,
-  wander: 0.15,
-  separation: 1.2,
+  minSpeed: 50,
+  wander: 0.1,
+  separation: 1,
+  alignment: 1.6,
+  cohesion: 1.4,
   pass: 25,
   layer: 1,
   follow: 'none',
