@@ -67,6 +67,9 @@ export const SITE = [
   // menus opening as iOS opens an app (lenzi, 2026-12-11: "Mi fai un mockup di quell'animazione per il menu?"), and
   // the volume's icon muting ("vorrei che lo slash partisse dal basso verso l'alto")
   { path: 'menu-open', title: 'Menu open', mockup: "Menus that open out of their button as iOS opens an app; the volume's slash drawn from the foot up." },
+  // the bar's spacing up and down, and the lyrics' window (lenzi, 2026-12-11: "abbiamo sempre problemi di spacing in
+  // verticale ora, fammi dei nuovi mockup"; "un effetto hover che apre una finestrella con la linea corrente di testo")
+  { path: 'player-spacing', title: 'Player spacing', mockup: "Spowk's bar spaced up and down three ways, its lines measured; the lyrics' window on hover." },
   { path: 'player-glass', title: 'Player glass', mockup: "Spowk's player bar of Liquid Glass: squarer, the volume in a popup, the knob's light." },
   // the mockups above, listed, from a button in the drawer: public, as they are (lenzi, 2026-12-10: "Fai magari una
   // sezione mockups")

@@ -1,0 +1,118 @@
+<!-- The bar's spacing up and down, and the lyrics' window (lenzi, 2026-12-11). -->
+<main class="page" [class.guides]="guides()">
+  <p class="lead">
+    Up and down, a bar reads calm when what it holds stands on few lines and the room between them is even. The dashed
+    lines across each bar are where the middles of its things are, measured by the browser; under it how many there are,
+    the room over and under everything, and between play and the wave's knob.
+  </p>
+  <lenzi-pill-toggle class="toggle" [options]="guideOptions" [(value)]="guides" />
+
+  @for (mock of mocks; track mock.key) {
+    <section class="proposal" [attr.aria-label]="mock.name">
+      <div class="head">
+        <span class="name">{{ mock.name }}</span>
+        <span class="note">{{ mock.note }}</span>
+      </div>
+      <div class="stage">
+        <div class="backdrop" aria-hidden="true">
+          <span class="shape one"></span><span class="shape two"></span><span class="lines"></span>
+        </div>
+        <div class="dock" [class]="mock.layout">
+          <div class="bar" [attr.data-bar]="mock.key">
+            <div class="glass" lenziLiquidGlass [bezel]="20" [thickness]="72" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
+            @if (guides()) {
+              @for (y of measures()[mock.key]?.lines ?? []; track y) {
+                <span class="guide" [style.top.px]="y" aria-hidden="true"></span>
+              }
+            }
+            <span class="cover" aria-hidden="true" (mouseenter)="mock.lyric === 'playing' && enterPlaying(mock.key)" (mouseleave)="mock.lyric === 'playing' && leave()"></span>
+            <div class="who" (mouseenter)="mock.lyric === 'playing' && enterPlaying(mock.key)" (mouseleave)="mock.lyric === 'playing' && leave()">
+              <span class="words">
+                <span class="title">{{ item.title }}</span>
+                <span class="by">{{ item.by }}</span>
+              </span>
+              @if (mock.layout === 'now') {
+                <button type="button" class="icon" aria-label="More"><mat-icon>more_horiz</mat-icon></button>
+              }
+            </div>
+            <div class="controls">
+              <button type="button" class="icon" aria-label="Previous"><mat-icon>skip_previous</mat-icon></button>
+              <button type="button" class="play" aria-label="Pause"><mat-icon>pause</mat-icon></button>
+              <button type="button" class="icon" aria-label="Next"><mat-icon>skip_next</mat-icon></button>
+            </div>
+            <div
+              class="where"
+              (pointermove)="mock.lyric === 'wave' && overWave(mock.key, $event)"
+              (pointerleave)="mock.lyric === 'wave' && leave()"
+            >
+              <span class="time start">{{ clock(position()) }}</span>
+              <lenzi-glass-slider class="seek" label="Position" track="given" [min]="0" [max]="duration" [value]="position()">
+                <lenzi-sound-wave lenziSliderFill [peaks]="peaks" [progress]="position() / duration" [level]="0.6" [playing]="true" />
+                <lenzi-glass-knob shape="bar" [width]="8" [height]="28" [lensGlass]="strongLens" />
+              </lenzi-glass-slider>
+              <span class="time end">{{ clock(duration) }}</span>
+            </div>
+            <div class="side">
+              <button type="button" class="icon on" aria-label="Shuffle"><mat-icon>shuffle</mat-icon></button>
+              <button type="button" class="icon" aria-label="Repeat"><mat-icon>repeat</mat-icon></button>
+              <button type="button" class="icon" aria-label="Volume"><mat-icon>volume_up</mat-icon></button>
+              @if (mock.layout !== 'now') {
+                <button type="button" class="icon" aria-label="More"><mat-icon>more_horiz</mat-icon></button>
+              }
+            </div>
+          </div>
+
+          @let open = lyric();
+          @if (open && open.key === mock.key) {
+            <div
+              class="lyric"
+              [class.at-wave]="open.kind === 'wave'"
+              [style.left.px]="open.kind === 'wave' ? open.x : null"
+              role="status"
+              aria-label="Lyrics"
+              animate.enter="pop-in"
+              animate.leave="pop-out"
+            >
+              <div class="glass" lenziLiquidGlass [bezel]="16" [thickness]="48" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
+              @if (open.kind === 'wave') {
+                <span class="at">{{ clock(open.seconds) }}@if (shown()?.now) {<span class="now"> · now</span>}</span>
+              }
+              <div class="sung">
+                @if (shown()?.line; as line) {
+                  @for (one of [line]; track one.index) {
+                    <span class="line" animate.enter="line-in" animate.leave="line-out">{{ one.text }}</span>
+                  }
+                } @else {
+                  <span class="line quiet">♪</span>
+                }
+              </div>
+              @if (open.kind === 'playing' && shown()?.next; as next) {
+                <div class="sung next">
+                  @for (one of [next]; track one) {
+                    <span class="line" animate.enter="line-in" animate.leave="line-out">{{ one }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      @if (!mock.lyric) {
+        @let m = measures()[mock.key];
+        <div class="figures">
+          <lenzi-figure label="Lines" [value]="m ? '' + m.lines.length : '—'" />
+          <lenzi-figure label="Over everything" [value]="px(m?.top)" />
+          <lenzi-figure label="Under everything" [value]="px(m?.foot)" />
+          <lenzi-figure label="Play to the knob" [value]="px(m?.gap)" />
+        </div>
+      }
+      @if (mock.spec.length) {
+        <ul class="spec">
+          @for (line of mock.spec; track line) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</main>
