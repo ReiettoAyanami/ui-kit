@@ -248,14 +248,19 @@ const PASSES = {
       int k = int(uInside + 0.5);
       vec2 at = place(s.xy) * uBox;
       vec2 v = s.zw;
-      // drawn back, \`uBand\` a second, to a band across the blob's middle: pushed away, the smoke comes home to it
-      vec2 home = vec2(0.0, -uBand * (at.y - uBlobs[k].y * uBox.y));
+      // drawn back, \`uBand\` a second, to a band across the blob's middle: pushed away, the smoke comes home to it. One
+      // grain in six, always the same ones, is drawn back less and hardly wanders: the swirl alone carries those out of
+      // the band and back, together, in thin branches (lenzi, 2026-12-10: "il flusso più stretto e che si dirama
+      // leggermente")
+      bool branch = float(pcg(uvec3(uvec2(gl_FragCoord.xy), 7u)).x) / 4294967295.0 < 0.17;
+      float loose = branch ? 0.3 : 1.0;
+      vec2 home = vec2(0.0, -uBand * loose * (at.y - uBlobs[k].y * uBox.y));
       v += (swirl(at) * uFlow + home - v) * min(1.0, uDrag * uDt);
       v.y += uRise * uDt;
       // its own wander: a normal kick (Box-Muller), its size growing as the square root of the step
       vec3 r = vec3(pcg(uvec3(uvec2(gl_FragCoord.xy), uint(uSeed)))) / 4294967295.0;
       // (with a band, wider across than up: drawn to the band it lies along it, wall to wall, not in a heap in the middle)
-      vec2 wander = uWander * vec2(uBand > 0.0 ? 2.5 : 1.0, 1.0);
+      vec2 wander = uWander * (uBand > 0.0 ? vec2(2.5, 0.7) * (branch ? 0.25 : 1.0) : vec2(1.0));
       v += sqrt(-2.0 * log(max(r.x, 1e-7))) * vec2(cos(TAU * r.y), sin(TAU * r.y)) * wander * sqrt(uDt);
       if (uPointerOn > 0.0) {
         vec2 d = at - uPointer.xy * uBox;

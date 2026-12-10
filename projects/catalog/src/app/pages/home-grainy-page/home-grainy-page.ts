@@ -304,7 +304,7 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       inside: true,
       cells: 160,
       stir: 45,
-      band: 0.6,
+      band: 1.6,
       opacity: 0.55,
     },
   },
