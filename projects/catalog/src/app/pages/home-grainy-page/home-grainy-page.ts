@@ -114,6 +114,10 @@ export interface HomeFluid {
   band?: number;
   /** How opaque the smoke is at its thickest, 0 to 1; none, wholly. */
   opacity?: number;
+  /** Held in the glass: how hard it holds together, as a liquid (px a second); none, it spreads as smoke. */
+  cohesion?: number;
+  /** How much of it is a soft haze round it (0 to 1); none, half. */
+  haze?: number;
 }
 
 /** Orb's smoke: held in the glass blob, a band across its middle, branching a little. */
@@ -125,12 +129,15 @@ const ORB_SMOKE: HomeFluid = {
   rise: 3,
   fade: 0,
   curl: 30,
-  cut: [0.06, 2.6],
+  // a liquid's clear edge: thin is nothing, a little more is whole; no haze round it
+  cut: [0.3, 0.8],
+  haze: 0,
   inside: true,
   cells: 160,
   stir: 45,
   band: 1.6,
   opacity: 0.55,
+  cohesion: 60,
 };
 
 /** Teal's smoke: much of it, in the theme's cyan; Soft's too, blurred. */
@@ -183,9 +190,6 @@ export type HomeBlur = 'smoke' | 'both';
 
 /** Fluid: the frame made of dots, or left smooth (lenzi, 2026-12-10: "Non granare la simulazione", then "fammi un toggle"). */
 export type HomeTexture = 'grain' | 'smooth';
-
-/** Fluid: drawn as smoke, or as a liquid with a clear, lit surface (lenzi, 2026-12-10: "Fallo sembrare liquido più che fumo"). */
-export type HomeLook = 'smoke' | 'liquid';
 
 export type HomeGrainySet = 'fluid' | 'ink' | 'grainy' | 'blobs' | 'grain';
 
@@ -759,13 +763,6 @@ export class HomeGrainyPage {
     { value: 'smooth', label: 'Smooth' },
   ];
   protected readonly texture = signal<HomeTexture | null>(this.query.get('texture') === 'smooth' ? 'smooth' : 'grain');
-
-  /** Fluid: smoke or liquid. */
-  protected readonly looks: readonly LenziGlassOption<HomeLook>[] = [
-    { value: 'smoke', label: 'Smoke' },
-    { value: 'liquid', label: 'Liquid' },
-  ];
-  protected readonly look = signal<HomeLook | null>(this.query.get('look') === 'liquid' ? 'liquid' : 'smoke');
 
   /** Soft: what is blurred (lenzi, 2026-12-07: "vedo se tenere solo il fumo è sfocato o anche i blob"). */
   protected readonly blurs: readonly LenziGlassOption<HomeBlur>[] = [
