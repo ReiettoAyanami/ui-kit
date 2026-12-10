@@ -39,25 +39,43 @@ describe('PlayerSpacingPage', () => {
     expect(bars[0]!.querySelector('[aria-label="Unmute"]')).not.toBeNull();
   });
 
-  it('on any bar, over what plays, opens the line being sung after a moment, and closes it away', () => {
+  it('on any bar, the lyrics button: the pointer on it opens the line being sung after a moment, away closes it', () => {
     vi.useFakeTimers();
     try {
       const { fixture, page } = make();
       for (const key of ['h', 'i']) {
-        const who = page.querySelector(`[data-bar="${key}"] .who`)!;
-        who.dispatchEvent(new MouseEvent('mouseenter'));
+        const dock = page.querySelector(`[data-bar="${key}"]`)!.closest('.dock')!;
+        const button = dock.querySelector('.lyrics-button')!;
+        button.dispatchEvent(new MouseEvent('mouseenter'));
         vi.advanceTimersByTime(50);
         fixture.detectChanges();
-        expect(page.querySelector(`[data-bar="${key}"]`)!.closest('.dock')!.querySelector('.lyric')).toBeNull();
+        expect(dock.querySelector('.lyric')).toBeNull();
         vi.advanceTimersByTime(100);
         fixture.detectChanges();
-        expect(page.querySelector(`[data-bar="${key}"]`)!.closest('.dock')!.querySelector('.lyric .sung .line')?.textContent).toContain('Cold on my fingers');
-        who.dispatchEvent(new MouseEvent('mouseleave'));
+        expect(dock.querySelector('.lyric .sung .line')?.textContent).toContain('Cold on my fingers');
+        button.dispatchEvent(new MouseEvent('mouseleave'));
         vi.advanceTimersByTime(800);
         fixture.detectChanges();
       }
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('pressed, the lyrics button opens every line with the one sung now lit; a line plays from there; Escape closes', () => {
+    const { fixture, page } = make();
+    const dock = page.querySelector('[data-bar="h"]')!.closest('.dock')!;
+    dock.querySelector<HTMLButtonElement>('.lyrics-button')!.click();
+    fixture.detectChanges();
+    const menu = dock.querySelector('.lyrics-menu')!;
+    expect(menu.querySelectorAll('.verse').length).toBe(LYRICS.length);
+    expect(menu.querySelector('.verse.sung-now')!.textContent!.trim()).toBe('Cold on my fingers, warm in my hand');
+    menu.querySelectorAll<HTMLButtonElement>('.verse')[0]!.click();
+    fixture.detectChanges();
+    expect(menu.querySelector('.verse.sung-now')!.textContent!.trim()).toBe(LYRICS[0]![1]);
+    expect(dock.querySelector('[data-bar="h"] .time')?.textContent?.trim()).toBe('0:10');
+    page.ownerDocument.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(dock.querySelector('.lyrics-button')!.getAttribute('aria-expanded')).toBe('false');
   });
 });

@@ -7,8 +7,9 @@
   </p>
   <p class="lead">
     Every bar works, and they all play the same song: play and pause, previous and next, drag the wave, shuffle, repeat,
-    mute. The lyrics' window: rest the pointer on the cover or the words for the line being sung, the next one under it;
-    move it along the wave for the line sung there, with its time.
+    mute. The lyrics have a button of their own at the end: the pointer on it opens a little window with the line being
+    sung and the next one; pressed, it opens the lyrics' menu, the line sung now lit and kept in its middle (a line
+    pressed plays from there).
   </p>
   <lenzi-pill-toggle class="toggle" [options]="guideOptions" [(value)]="guides" />
 
@@ -30,8 +31,8 @@
                 <span class="guide" [style.top.px]="y" aria-hidden="true"></span>
               }
             }
-            <span class="cover" aria-hidden="true" (mouseenter)="enterPlaying(mock.key)" (mouseleave)="leave()"></span>
-            <div class="who" (mouseenter)="enterPlaying(mock.key)" (mouseleave)="leave()">
+            <span class="cover" aria-hidden="true"></span>
+            <div class="who">
               <span class="words">
                 <span class="title">{{ item.title }}</span>
                 <span class="by">{{ item.by }}</span>
@@ -47,11 +48,7 @@
               </button>
               <button type="button" class="icon" aria-label="Next" (click)="next()"><mat-icon>skip_next</mat-icon></button>
             </div>
-            <div
-              class="where"
-              (pointermove)="overWave(mock.key, $event)"
-              (pointerleave)="leave()"
-            >
+            <div class="where">
               <span class="time start">{{ clock(position()) }}</span>
               <lenzi-glass-slider
                 class="seek"
@@ -79,29 +76,33 @@
               <button type="button" class="icon" [attr.aria-label]="muted() ? 'Unmute' : 'Mute'" (click)="muted.set(!muted())">
                 <mat-icon>{{ muted() ? 'volume_off' : 'volume_up' }}</mat-icon>
               </button>
+              <button
+                type="button"
+                class="icon lyrics-button"
+                [class.on]="open() === mock.key"
+                aria-label="Lyrics"
+                aria-haspopup="dialog"
+                [attr.aria-expanded]="open() === mock.key"
+                (mouseenter)="peekLyrics(mock.key)"
+                (mouseleave)="leave()"
+                (focus)="peekLyrics(mock.key)"
+                (blur)="leave()"
+                (click)="toggleLyrics(mock.key)"
+              >
+                <mat-icon>lyrics</mat-icon>
+              </button>
               @if (mock.layout !== 'now') {
                 <button type="button" class="icon" aria-label="More"><mat-icon>more_horiz</mat-icon></button>
               }
             </div>
           </div>
 
-          @let open = lyric();
-          @if (open && open.key === mock.key) {
-            <div
-              class="lyric"
-              [class.at-wave]="open.kind === 'wave'"
-              [style.left.px]="open.kind === 'wave' ? open.x : null"
-              role="status"
-              aria-label="Lyrics"
-              animate.enter="pop-in"
-              animate.leave="pop-out"
-            >
+          <!-- the pointer on the lyrics' button: the line sung now, the next one faint -->
+          @if (peek() === mock.key) {
+            <div class="lyric" role="status" aria-label="Lyrics" animate.enter="pop-in" animate.leave="pop-out">
               <div class="glass" lenziLiquidGlass [bezel]="16" [thickness]="48" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
-              @if (open.kind === 'wave') {
-                <span class="at">{{ clock(open.seconds) }}@if (shown()?.now) {<span class="now"> · now</span>}</span>
-              }
               <div class="sung">
-                @if (shown()?.line; as line) {
+                @if (current(); as line) {
                   @for (one of [line]; track one.index) {
                     <span class="line" animate.enter="line-in" animate.leave="line-out">{{ one.text }}</span>
                   }
@@ -109,13 +110,34 @@
                   <span class="line quiet">♪</span>
                 }
               </div>
-              @if (open.kind === 'playing' && shown()?.next; as next) {
+              @if (nextLine(); as next) {
                 <div class="sung next">
                   @for (one of [next]; track one) {
                     <span class="line" animate.enter="line-in" animate.leave="line-out">{{ one }}</span>
                   }
                 </div>
               }
+            </div>
+          }
+          <!-- pressed: the lyrics' menu, every line, the one sung now lit and in its middle -->
+          @if (open() === mock.key) {
+            <div class="lyrics-menu" role="dialog" aria-label="Lyrics" animate.enter="pop-in" animate.leave="pop-out">
+              <div class="glass" lenziLiquidGlass [bezel]="20" [thickness]="56" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
+              <div class="all">
+                @for (line of lyrics; track line[0]; let i = $index) {
+                  <button
+                    type="button"
+                    class="verse"
+                    [class.sung-now]="current()?.index === i"
+                    [class.gone]="(current()?.index ?? -1) > i"
+                    [attr.data-line]="i"
+                    [attr.aria-current]="current()?.index === i"
+                    (click)="seek(line[0])"
+                  >
+                    {{ line[1] }}
+                  </button>
+                }
+              </div>
             </div>
           }
         </div>

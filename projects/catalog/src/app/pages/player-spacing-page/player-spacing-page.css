@@ -271,7 +271,7 @@
 /* one column as wide as it, so a bar's width (a share of it) is the stage's, not its own content's */
 .stage {
   grid-template-columns: minmax(0, 1fr);
-  padding-top: 168px;
+  padding-top: 312px;
 }
 
 /* the bar and its lyrics' window, placed over it */
@@ -383,37 +383,81 @@
   display: none;
 }
 
-/* ---- the lyrics' window: glass over what plays, or over the wave where the pointer is (lenzi, 2026-12-11: "un effetto
-   hover che apre una finestrella con la linea corrente di testo per le lyrics") ---- */
+/* ---- the lyrics' button at the bar's end (lenzi, 2026-12-11: "un effetto hover che apre una finestrella con la linea
+   corrente di testo per le lyrics", then "intendevo una cosa fissa tipo sul tasto per il menu delle lyrics"): the
+   pointer on it, a little window with the line sung now; pressed, the lyrics' menu. Both grow out of its corner. ---- */
 
-.lyric {
+.bar,
+.lyrics-menu {
+  isolation: isolate;
+}
+
+.lyric,
+.lyrics-menu {
   position: absolute;
   z-index: 3;
+  right: 0;
   bottom: calc(100% + 8px);
-  left: 0;
+  box-sizing: border-box;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+  transform-origin: calc(100% - 32px) 100%;
+}
+
+.lyric {
   display: grid;
   gap: 2px;
   width: 360px;
   padding: 12px 16px;
   border-radius: 16px;
-  transform-origin: 48px 100%;
   pointer-events: none;
 }
 
-.lyric.at-wave {
-  width: 380px;
-  translate: -50% 0;
-  transform-origin: 50% 100%;
+.lyrics-menu {
+  width: 400px;
+  border-radius: 20px;
 }
 
-.at {
-  font: var(--mat-sys-label-medium);
+/* every line, the one sung now lit and kept in its middle, those gone dimmer; a line pressed plays from there */
+.all {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  max-height: 272px;
+  padding: 12px 8px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+
+.verse {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 12px;
+  font: var(--mat-sys-title-small);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
   color: var(--mat-sys-on-surface-variant);
-  font-variant-numeric: tabular-nums;
+  text-align: start;
+  background: none;
+  cursor: pointer;
+  transition: color 300ms ease, scale 300ms ease;
+  transform-origin: 0 50%;
 }
 
-.now {
-  color: var(--mat-sys-primary);
+.verse.gone {
+  color: color-mix(in srgb, var(--mat-sys-on-surface-variant) 55%, transparent);
+}
+
+.verse.sung-now {
+  color: var(--mat-sys-on-surface);
+  font-weight: 800;
+  scale: 1.04;
+}
+
+.verse:hover,
+.verse:focus-visible {
+  background: rgb(255 255 255 / 0.08);
 }
 
 /* one line at a time, the old going up as the new comes from under it */

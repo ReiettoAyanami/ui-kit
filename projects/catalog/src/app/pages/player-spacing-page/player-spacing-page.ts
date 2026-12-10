@@ -1,10 +1,10 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { LenziFigure, LenziPillOption, LenziPillToggle } from '@lenzi/ui-kit';
 import { KNOB_STRONG_LENS, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass } from '@lenzi/ui-kit/backgrounds';
 import { LenziSoundWave } from '@lenzi/ui-kit/media';
 
-/** A bar on the page: its layout. Every bar plays, seeks and shows the lyrics' window. */
+/** A bar on the page: its layout. Every bar plays, seeks and has the lyrics' button: its window on the pointer, its menu pressed. */
 export interface SpacingMock {
   key: string;
   layout: 'now' | 'h' | 'i' | 'j';
@@ -45,7 +45,7 @@ export const SPACING_MOCKS: SpacingMock[] = [
     key: 'j',
     layout: 'j',
     name: 'J · The wave on the edge',
-    note: 'The wave is the bar’s top edge, half over it; under it everything on one line. Where it is never crowds the controls; its times shown over it with the pointer (the lyrics’ window).',
+    note: 'The wave is the bar’s top edge, half over it; under it everything on one line. Where it is never crowds the controls; its times left out (where it is, said only to a screen reader).',
     spec: ['84 tall, 880 wide, corners 20', 'The wave 24 on the top edge, its middle on it', '12 under the wave’s half, then the line 48, 12 over the foot', 'Cover 48, corner 8', 'Play 44, the rest 40'],
   },
 ];
@@ -140,19 +140,13 @@ const PEAKS = Array.from({ length: 240 }, (_, i) => {
 
 const DURATION = 227;
 
-/** The lyrics' window: which bar, what it shows, where (px from the dock's start, its middle). */
-interface LyricWindow {
-  key: string;
-  kind: 'playing' | 'wave';
-  x: number;
-  seconds: number;
-}
 
 @Component({
   selector: 'app-player-spacing-page',
   imports: [LenziFigure, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass, LenziPillToggle, LenziSoundWave, MatIconModule],
   templateUrl: './player-spacing-page.html',
   styleUrl: './player-spacing-page.css',
+  host: { '(document:keydown.escape)': 'closeLyrics()', '(document:pointerdown)': 'outside($event)' },
 })
 export class PlayerSpacingPage {
   protected readonly mocks = SPACING_MOCKS;
@@ -178,15 +172,19 @@ export class PlayerSpacingPage {
   protected readonly repeat = signal<'off' | 'all' | 'one'>('off');
   protected readonly muted = signal(false);
   protected readonly current = computed(() => lineAt(this.position()));
-  protected readonly lyric = signal<LyricWindow | null>(null);
-  /** The window's lines: the one it shows and the next. */
-  protected readonly shown = computed(() => {
-    const open = this.lyric();
-    if (!open) return null;
-    const at = open.kind === 'playing' ? this.position() : open.seconds;
-    const line = lineAt(at);
-    return { line, next: line && line.index + 1 < LYRICS.length ? LYRICS[line.index + 1]![1] : null, now: !!line && line.index === this.current()?.index };
+  /** The line after the one sung now. */
+  protected readonly nextLine = computed(() => {
+    const index = (this.current()?.index ?? -1) + 1;
+    return index < LYRICS.length ? LYRICS[index]![1] : null;
   });
+  protected readonly lyrics = LYRICS;
+  /**
+   * The lyrics' button (lenzi, 2026-12-11: "intendevo una cosa fissa tipo sul tasto per il menu delle lyrics"): the
+   * pointer on it, a little window with the line sung now (`peek`, the bar's key); pressed, the lyrics' menu, every
+   * line, the one sung now lit (`open`).
+   */
+  protected readonly peek = signal<string | null>(null);
+  protected readonly open = signal<string | null>(null);
   private closing: ReturnType<typeof setTimeout> | null = null;
   private opening: ReturnType<typeof setTimeout> | null = null;
 
@@ -220,6 +218,20 @@ export class PlayerSpacingPage {
         observer?.disconnect();
       });
     });
+    // the menu keeps the line sung now in its middle as the song goes on
+    effect(() => {
+      const index = this.current()?.index;
+      const open = this.open();
+      untracked(() => {
+        if (index === undefined || !open) return;
+        // once it is drawn; only its list scrolls, never the page
+        setTimeout(() => {
+          const list = host.querySelector<HTMLElement>('.lyrics-menu .all');
+          const line = list?.querySelector<HTMLElement>(`[data-line="${index}"]`);
+          if (list && line) list.scrollTo?.({ top: line.offsetTop - list.clientHeight / 2 + line.offsetHeight / 2, behavior: 'smooth' });
+        });
+      });
+    });
     destroyRef.onDestroy(() => {
       clearInterval(playing);
       host.ownerDocument.removeEventListener('pointerup', letGo);
@@ -247,28 +259,38 @@ export class PlayerSpacingPage {
     this.repeat.update((r) => ({ off: 'all', all: 'one', one: 'off' } as const)[r]);
   }
 
-  /** Over what plays: the window opens after a moment (a pointer only passing by opens nothing). */
-  protected enterPlaying(key: string): void {
+  /** On the lyrics' button: the window after a moment (a pointer only passing by opens nothing); not over its menu. */
+  protected peekLyrics(key: string): void {
     this.cancel();
-    if (this.lyric()?.key === key) return;
-    this.opening = setTimeout(() => this.lyric.set({ key, kind: 'playing', x: 0, seconds: 0 }), 120);
+    if (this.open() === key || this.peek() === key) return;
+    this.opening = setTimeout(() => this.peek.set(key), 120);
   }
 
-  /** Over the wave: the window at once, at the pointer, with the line sung there. */
-  protected overWave(key: string, event: PointerEvent): void {
-    this.cancel();
-    const where = event.currentTarget as HTMLElement;
-    const wave = where.querySelector('lenzi-sound-wave')?.getBoundingClientRect() ?? where.getBoundingClientRect();
-    const dock = where.closest('.dock')!.getBoundingClientRect();
-    const share = Math.min(1, Math.max(0, (event.clientX - wave.left) / wave.width));
-    this.lyric.set({ key, kind: 'wave', x: event.clientX - dock.left, seconds: share * DURATION });
-  }
-
-  /** Away: it closes after a moment (from the cover to the words it stays open). */
+  /** Away from it: the window closes after a moment. */
   protected leave(): void {
     if (this.opening) clearTimeout(this.opening);
     this.opening = null;
-    this.closing = setTimeout(() => this.lyric.set(null), 160);
+    this.closing = setTimeout(() => this.peek.set(null), 160);
+  }
+
+  /** Pressed: its menu, or closed again; the window gives way to it. */
+  protected toggleLyrics(key: string): void {
+    this.cancel();
+    this.peek.set(null);
+    this.open.update((open) => (open === key ? null : key));
+  }
+
+  protected closeLyrics(): void {
+    this.open.set(null);
+  }
+
+  /** A press outside the open menu and its button closes it. */
+  protected outside(event: Event): void {
+    const open = this.open();
+    const target = event.target as Element | null;
+    if (!open || !target?.closest) return;
+    if (target.closest('.lyrics-menu') || target.closest('.lyrics-button')) return;
+    this.open.set(null);
   }
 
   private cancel(): void {
