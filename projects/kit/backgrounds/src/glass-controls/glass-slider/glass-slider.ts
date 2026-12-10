@@ -134,7 +134,7 @@ export class LenziGlassSlider {
   /** The glass thumb's shape, while it is dragged. */
   readonly lens = input<LenziSliderThumb>('capsule');
   /** The rail: a line, or the fill as a wave (Android's music player). */
-  readonly track = input<'line' | 'wave'>('line');
+  readonly track = input<'line' | 'wave' | 'given'>('line');
   /** The wave's height above and below its middle, px. */
   readonly waveAmplitude = input(3, { transform: numberAttribute });
   /** One wave's length, px. */
@@ -146,11 +146,6 @@ export class LenziGlassSlider {
    * "Quando si ferma fai diventare la barra dritta"; Android's player does so when paused).
    */
   readonly waveFlatWhenStill = input(false, { transform: booleanAttribute });
-  /**
-   * How loud it is now, 0 to 1: the wave's height follows it, 0 a straight line (lenzi, 2026-12-10, Spowk's player:
-   * "facciamo che la barra è dinamica per il suono"). The app gives it a few times a second; the wave eases to each.
-   */
-  readonly waveLevel = input(1, { transform: numberAttribute });
 
   private readonly document = inject(DOCUMENT);
   /** The screen's density (its px for each px of the page), followed (a window moved to another screen, a zoom). */
@@ -206,13 +201,11 @@ export class LenziGlassSlider {
     };
     watch();
     inject(DestroyRef).onDestroy(() => query?.removeEventListener?.('change', watch));
-    // the wave lying down and rising again, and following how loud it is: 280 ms to each height, eased, in quarter px
-    // steps (each step's picture made once, shared)
+    // the wave lying down and rising again: 280 ms, eased, in quarter px steps (each step's picture made once, shared)
     const reduced = !!view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let frame: number | null = null;
     effect(() => {
-      const level = Math.min(1, Math.max(0, Number.isFinite(this.waveLevel()) ? this.waveLevel() : 1));
-      const target = this.waveFlatWhenStill() && !this.waveMoving() ? 0 : Math.max(0, this.waveAmplitude()) * level;
+      const target = this.waveFlatWhenStill() && !this.waveMoving() ? 0 : Math.max(0, this.waveAmplitude());
       if (frame !== null) view?.cancelAnimationFrame(frame);
       const from = untracked(this.waveShown);
       if (from < 0 || reduced || !view) {

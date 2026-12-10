@@ -38,12 +38,7 @@
       <lenzi-glass-slider
         class="seek"
         label="Position"
-        track="wave"
-        [waveAmplitude]="3"
-        [waveLength]="20"
-        [waveMoving]="playing()"
-        [waveLevel]="level() ?? 1"
-        waveFlatWhenStill
+        track="given"
         [min]="0"
         [max]="duration() || 1"
         [value]="position()"
@@ -51,8 +46,10 @@
         [disabled]="!item()"
         (valueChange)="seek.emit($event)"
       >
+        <!-- the played part: a wave that follows the sound, flat when it is silent or stopped -->
+        <lenzi-sound-wave lenziSliderFill [level]="level() ?? 1" [playing]="playing()" [amplitude]="5" />
         <!-- a blob that turns from shape to shape while it plays, and rests on a whole one when it stops -->
-        <lenzi-glass-knob shape="cookie9" [morph]="knobShapes" [morphing]="playing()" [width]="18" [height]="18" />
+        <lenzi-glass-knob shape="cookie9" [morph]="knobShapes" [morphing]="playing()" [width]="14" [height]="14" />
       </lenzi-glass-slider>
       <span class="time end">{{ time(duration()) }}</span>
     </div>
@@ -62,7 +59,11 @@
     <button type="button" class="icon" [attr.aria-label]="volume() > 0 ? 'Mute' : 'Unmute'" [matTooltip]="volume() > 0 ? 'Mute' : 'Unmute'" (click)="toggleMute()">
       <mat-icon>{{ volume() === 0 ? 'volume_off' : volume() < 50 ? 'volume_down' : 'volume_up' }}</mat-icon>
     </button>
-    <lenzi-glass-slider class="volume" label="Volume" thumb="capsule" [(value)]="volume" [valueText]="volume() + ' %'" />
+    <lenzi-glass-slider class="volume" label="Volume" [(value)]="volume" [valueText]="volume() + ' %'">
+      <!-- the lying pill, as much smaller than the kit's as the rail is thinner (lenzi, 2026-12-10: "Quando scali scala
+           anche i pomelli") -->
+      <lenzi-glass-knob shape="capsule" [width]="18" [height]="8" />
+    </lenzi-glass-slider>
   </div>
 
   <!-- on a phone, where it is: a line along its foot -->

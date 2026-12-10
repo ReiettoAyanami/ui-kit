@@ -84,6 +84,33 @@
   animation: none;
 }
 
+/* The fill the page gives (track="given"): as tall as it is, drawn along the whole rail, seen up to the value and fading
+   there, as the wave's; the rest a line as the wave's. */
+.rail.given {
+  height: var(--lenzi-slider-given-height, 16px);
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+}
+
+.rail.given .drawn {
+  position: absolute;
+  inset: 0;
+  display: block;
+  mask: linear-gradient(
+    to right,
+    #000 calc(var(--lenzi-slider-at) * 100% - var(--lenzi-slider-fade)),
+    transparent calc(var(--lenzi-slider-at) * 100%)
+  );
+}
+
+.rail.given .drawn > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.rail.given .rest,
 .rail.wave .rest {
   position: absolute;
   top: 50%;

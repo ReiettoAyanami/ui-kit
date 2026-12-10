@@ -5,6 +5,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { BAR_GLASS, BlobShapeName, LenziGlassKnob, LenziGlassSlider, glassLens } from '@lenzi/ui-kit/backgrounds';
 
 import { LenziMediaItem, LenziRepeat, lenziPlayTime } from '../media';
+import { LenziSoundWave } from '../sound-wave/sound-wave';
 
 /**
  * The bar of what plays (lenzi, 2026-12-10, Spowk: "Come il catalogo del kit": the page over the scene, the player in a
@@ -18,7 +19,7 @@ export const PLAYER_GLASS = { ...BAR_GLASS, blur: 3 };
 
 @Component({
   selector: 'lenzi-player-bar',
-  imports: [LenziGlassKnob, LenziGlassSlider, MatIconModule, MatTooltipModule],
+  imports: [LenziGlassKnob, LenziGlassSlider, LenziSoundWave, MatIconModule, MatTooltipModule],
   templateUrl: './player-bar.html',
   styleUrl: './player-bar.css',
   host: { role: 'region', '[attr.aria-label]': 'label()', '[class.idle]': '!item()' },

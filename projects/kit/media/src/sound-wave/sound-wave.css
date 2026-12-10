@@ -1,0 +1,13 @@
+/* As wide and tall as it is put (a slider's rail: as wide as the rail, 16 px); its colour the accent unless given. */
+:host {
+  display: block;
+  width: 100%;
+  height: 16px;
+  color: var(--mat-sys-primary);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

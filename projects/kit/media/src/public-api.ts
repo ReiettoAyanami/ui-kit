@@ -7,3 +7,4 @@ export * from './media';
 export * from './player-bar/player-bar';
 export * from './track-list/track-list';
 export * from './cover-header/cover-header';
+export * from './sound-wave/sound-wave';

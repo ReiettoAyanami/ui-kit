@@ -1,0 +1,10 @@
+:host {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  padding: 24px;
+}
+
+.wave {
+  height: 24px;
+}

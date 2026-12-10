@@ -147,19 +147,4 @@ describe("the wave's line, a picture of the screen's px (lenzi, 2026-11-27: \"ma
     fixture.detectChanges();
     expect(height()).toBe(10);
   });
-
-  it('the wave follows how loud it is: its height eases to the level given (2026-12-10)', async () => {
-    const fixture = TestBed.createComponent(LenziGlassSlider);
-    fixture.componentRef.setInput('label', 'Position');
-    fixture.componentRef.setInput('track', 'wave');
-    fixture.componentRef.setInput('waveAmplitude', 4);
-    fixture.detectChanges();
-    const height = () => parseFloat((fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.rail.wave')!.style.getPropertyValue('--lenzi-wave-height'));
-    expect(height()).toBe(12);
-    fixture.componentRef.setInput('waveLevel', 0.5);
-    fixture.detectChanges();
-    await new Promise((resolve) => setTimeout(resolve, 450));
-    fixture.detectChanges();
-    expect(height()).toBe(8);
-  });
 });

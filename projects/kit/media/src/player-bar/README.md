@@ -22,18 +22,21 @@ bottom; and "i pezzi nuovi ... nel kit").
   (highlights or a border, never both). Where the browser does not bend, frosted.
 - **The controls 14 px from its top** (2026-12-10: "i comandi ... dovrebbero avere più padding sopra (come fa
   spotify)"), where it is close to its foot.
-- **The wave follows the sound** (lenzi, 2026-12-10: "facciamo che la barra è dinamica per il suono"): its height is how
-  loud it is now (`level`, 0 to 1, a few times a second, eased), a straight line in silence. The app gives it: a
-  protected stream cannot be listened to, so it comes from the track's analysis (its loudness along it).
-- **Paused, where it is lies flat**: the wave lies down into a straight line (`waveFlatWhenStill`; "Quando si ferma fai
-  diventare la barra dritta"), and the knob rests on a whole shape.
+- **The played part is a wave that follows the sound** (lenzi, 2026-12-10: "facciamo che la barra è dinamica per il
+  suono", then "crea un nuovo componente che fa le onde dinamiche"): `LenziSoundWave` as the slider's fill
+  (`track="given"`), its height how loud it is now (`level`, 0 to 1, a few times a second, eased), swelling and sinking
+  along it, flowing. The app gives the level: a protected stream cannot be listened to, so it comes from the track's
+  analysis (its loudness along it).
+- **Paused or silent, it lies flat** ("Quando si ferma fai diventare la barra dritta"), and the knob rests on a whole
+  shape.
 - **Three columns, each in the middle of the bar's height** (lenzi, 2026-12-10, of the first one: "lo spacing non
   c'entra un cazzo"): what plays and the volume alike at the sides, so the controls stand in its middle; the controls
   (32 px, play 36) over where it is, 4 px apart; the sliders' rails thin (4 px).
 - **Where it is: a knob that changes shape** (lenzi, 2026-12-10: "usa una forma che cambia per il pomello"): a blob
   (`LenziGlassKnob`, cookie, flower, clover, sun) that turns from shape to shape while it plays, and rests on a whole one
   when it stops, never halfway ("quando si ferma fallo stare nella forma in cui è"). **The volume: the lying pill**
-  (2026-12-10: "per il volume usa la pill orizzontale").
+  (2026-12-10: "per il volume usa la pill orizzontale"). **The knobs as much smaller as the rails are thinner** (rails 4
+  px, half the kit's: the pill 18 × 8, the blob 14; "Quando scali scala anche i pomelli").
 - **What plays at the left**: its cover, the title bold and who made it under it (never joined by "·"); a tap opens it.
 - **The controls in the middle**: shuffle, previous, play or pause (the one filled button, round), next, repeat. Shuffle
   and repeat on are in the accent, with a dot under them; repeat goes off, all, one.

@@ -38,6 +38,12 @@
       [style.--lenzi-wave-height.px]="wave.height"
       ><span class="fill"></span><span class="rest"></span
     ></span>
+  } @else if (track() === 'given') {
+    <!-- the fill the page gives (lenziSliderFill: a wave that follows the sound, LenziSoundWave), drawn along the whole
+         rail and seen up to the value; the rest a line -->
+    <span #line class="rail given" aria-hidden="true"
+      ><span class="drawn"><ng-content select="[lenziSliderFill]" /></span><span class="rest"></span
+    ></span>
   } @else {
     <span #line class="rail" aria-hidden="true"><span class="fill"></span></span>
   }
