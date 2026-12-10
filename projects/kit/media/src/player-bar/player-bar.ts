@@ -1,9 +1,8 @@
 import { Component, booleanAttribute, computed, input, model, numberAttribute, output } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-import { LenziGlassSlider } from '@lenzi/ui-kit/backgrounds';
+import { BlobShapeName, LenziGlassKnob, LenziGlassSlider } from '@lenzi/ui-kit/backgrounds';
 
 import { LenziMediaItem, LenziRepeat, lenziPlayTime } from '../media';
 
@@ -16,7 +15,7 @@ import { LenziMediaItem, LenziRepeat, lenziPlayTime } from '../media';
  */
 @Component({
   selector: 'lenzi-player-bar',
-  imports: [LenziGlassSlider, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [LenziGlassKnob, LenziGlassSlider, MatIconModule, MatTooltipModule],
   templateUrl: './player-bar.html',
   styleUrl: './player-bar.css',
   host: { role: 'region', '[attr.aria-label]': 'label()', '[class.idle]': '!item()' },
@@ -45,6 +44,8 @@ export class LenziPlayerBar {
   readonly opened = output<void>();
 
   protected readonly time = lenziPlayTime;
+  /** The shapes the knob of where it is turns through while it plays (lenzi, 2026-12-10: "usa una forma che cambia"). */
+  protected readonly knobShapes: readonly BlobShapeName[] = ['flower', 'clover4', 'sunny'];
   protected readonly share = computed(() => (this.duration() > 0 ? Math.min(1, Math.max(0, this.position() / this.duration())) : 0));
   protected readonly repeatIcon = computed(() => (this.repeat() === 'one' ? 'repeat_one' : 'repeat'));
   protected readonly repeatLabel = computed(() => ({ off: 'Repeat', all: 'Repeat one', one: 'Do not repeat' })[this.repeat()]);

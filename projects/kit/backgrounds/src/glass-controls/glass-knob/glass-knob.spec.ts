@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { CAPSULE_SETTINGS, LENS_SETTINGS } from '../lens';
-import { KNOB_GLASS, KNOB_GROW, KNOB_SIZES, LenziGlassKnob, knobOutline } from './glass-knob';
+import { KNOB_GLASS, KNOB_GROW, KNOB_SIZES, LenziGlassKnob, knobMorphAt, knobMorphRest, knobOutline } from './glass-knob';
 
 describe('LenziGlassKnob', () => {
   function make(inputs: Record<string, unknown> = {}) {
@@ -69,5 +69,16 @@ describe('LenziGlassKnob', () => {
       const r = (p: number[]) => Math.hypot(p[0]! - 12, p[1]! - 12);
       expect(r(h[i]!)).toBeCloseTo((r(a[i]!) + r(b[i]!)) / 2, 1);
     }
+  });
+
+  it('told to stop, it rests on a whole shape, never halfway (lenzi, 2026-12-10: "non a metà animazione")', () => {
+    const shapes = ['cookie9', 'flower', 'clover4'] as const;
+    // holding a shape: it stops where it is
+    expect(knobMorphRest(400, 1000)).toBe(400);
+    expect(knobMorphAt(400, 1000, shapes).mix).toBe(0);
+    // on its way to the next: it ends the turn, and is that one
+    expect(knobMorphRest(1700, 1000)).toBe(2000);
+    expect(knobMorphAt(1700, 1000, shapes).mix).toBeGreaterThan(0);
+    expect(knobMorphAt(2000, 1000, shapes)).toEqual({ from: 'clover4', to: 'cookie9', mix: 0 });
   });
 });

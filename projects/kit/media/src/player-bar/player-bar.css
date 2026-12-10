@@ -1,34 +1,46 @@
-/* A bar of the kit's frosted glass, as the bar of pages (no border: its edge is light; lenzi, 2026-11-26, highlights or
-   a border, never both), as tall as the shell's dock says (--lenzi-dock-height). */
+/* A capsule of the kit's frosted glass floating at the bottom, in the middle (lenzi, 2026-12-10: "mettila in basso al
+   centro, non che prende tutto lo schermo", "Tipo barretta che fluttua"), as the bar of pages floats: no border (its edge
+   is light; highlights or a border, never both), as tall as the shell's dock says (--lenzi-dock-height), as wide as
+   --lenzi-player-width at most. Three columns, each in the middle of its height: what plays, the controls over where it
+   is, the volume; the two at the sides alike, so the controls are in the middle of it. */
 :host {
   display: block;
+  width: min(var(--lenzi-player-width), 100%);
+  --lenzi-player-width: 860px;
+  --lenzi-player-control: 32px;
+  --lenzi-player-play: 36px;
+  --lenzi-player-inset: 12px;
 }
 
 .bar {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px) minmax(0, 1fr);
+  column-gap: 20px;
   align-items: center;
   box-sizing: border-box;
-  height: var(--lenzi-dock-height, 80px);
-  padding: 0 16px 0 10px;
-  overflow: hidden;
-  border-radius: calc(var(--lenzi-dock-height, 80px) / 3);
+  height: var(--lenzi-dock-height, 72px);
+  /* the volume's end about as far from the bar's end as the cover from its start (the slider keeps room for its knob's
+     lens at its ends: the bar's padding gives the rest) */
+  padding: 0 4px 0 var(--lenzi-player-inset);
+  border-radius: calc(var(--lenzi-dock-height, 72px) / 2);
   background-color: color-mix(in srgb, var(--mat-sys-surface) var(--lenzi-glass-bar), transparent);
   backdrop-filter: var(--lenzi-glass-filter);
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.32);
 }
 
-/* what plays: its cover, the title bold, who made it under it (lenzi, 2026-10-02: the name on top, what it is under) */
+/* what plays: its cover, the title bold and who made it under it (lenzi, 2026-10-02: the name on top, what it is under);
+   the cover as far from the bar's top, foot and start, its corner the capsule's less that (one curve inside the other) */
 .now {
   display: flex;
   gap: 12px;
   align-items: center;
+  justify-self: start;
+  max-width: 100%;
   min-width: 0;
-  padding: 6px;
+  padding: 0 12px 0 0;
   border: none;
-  border-radius: 14px;
+  border-radius: 12px;
   background: none;
   color: inherit;
   font: inherit;
@@ -40,16 +52,21 @@
   cursor: default;
 }
 
-.now:not(:disabled):hover {
-  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+.now:not(:disabled):hover .title {
+  text-decoration: underline;
+}
+
+.now:focus-visible {
+  outline: var(--lenzi-border-focus) solid var(--mat-sys-primary);
+  outline-offset: 2px;
 }
 
 .cover {
   flex: none;
-  width: 56px;
-  height: 56px;
+  width: calc(var(--lenzi-dock-height, 72px) - 2 * var(--lenzi-player-inset));
+  height: calc(var(--lenzi-dock-height, 72px) - 2 * var(--lenzi-player-inset));
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: calc(var(--lenzi-dock-height, 72px) / 2 - var(--lenzi-player-inset));
   background-color: var(--mat-sys-surface-container-high);
 }
 
@@ -62,6 +79,7 @@
 
 .words {
   display: grid;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -87,76 +105,141 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+/* the controls over where it is, 4 px apart */
 .middle {
   display: grid;
-  gap: 0;
+  row-gap: 4px;
   justify-items: center;
   min-width: 0;
 }
 
 .controls {
   display: flex;
-  gap: 4px;
+  gap: 8px;
   align-items: center;
 }
 
-/* play: the one filled button, round */
+/* a control: a round button of its own size, its icon in the muted text colour, the text colour pointed at */
+.icon,
 .play {
-  min-width: 40px;
-  width: 40px;
-  height: 40px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
   padding: 0;
+  border: none;
   border-radius: 50%;
   corner-shape: round;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+
+.icon {
+  width: var(--lenzi-player-control);
+  height: var(--lenzi-player-control);
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.icon mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+}
+
+.icon:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+  color: var(--mat-sys-on-surface);
+}
+
+/* play: the one filled button */
+.play {
+  width: var(--lenzi-player-play);
+  height: var(--lenzi-player-play);
+  margin: 0 4px;
+  background-color: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
 }
 
 .play mat-icon {
-  margin: 0;
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+
+.play:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--mat-sys-on-primary) 8%, var(--mat-sys-primary));
+}
+
+.icon:disabled,
+.play:disabled {
+  cursor: default;
+  opacity: 0.38;
+}
+
+.icon:focus-visible,
+.play:focus-visible {
+  outline: var(--lenzi-border-focus) solid var(--mat-sys-primary);
+  outline-offset: 2px;
 }
 
 /* shuffle and repeat, on: in the accent, a dot under them (as players say it) */
-.toggle.on {
+.icon.on,
+.icon.on:hover {
   color: var(--mat-sys-primary);
 }
 
-.toggle.on::after {
+.icon.on::after {
   content: '';
   position: absolute;
-  bottom: 2px;
+  bottom: 1px;
   left: 50%;
   width: 4px;
   height: 4px;
   border-radius: 50%;
+  corner-shape: round;
   background-color: currentColor;
   transform: translateX(-50%);
 }
 
+/* where it is: the times either side of the wave, the slider's room for its knob kept, its height laid out as 20 px */
 .progress {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 10px;
+  grid-template-columns: 5ch minmax(0, 1fr) 5ch;
+  column-gap: 8px;
   align-items: center;
   width: 100%;
-  max-width: 560px;
+  height: 20px;
 }
 
 .time {
-  min-width: 4ch;
   font: var(--mat-sys-label-small);
   color: var(--mat-sys-on-surface-variant);
   font-variant-numeric: tabular-nums;
-  text-align: center;
+}
+
+.time.start {
+  text-align: right;
+}
+
+.seek,
+.volume {
+  --lenzi-slider-rail: 4px;
+  margin: -10px 0;
 }
 
 .side {
   display: flex;
-  gap: 4px;
+  gap: 8px;
   align-items: center;
   justify-content: flex-end;
+  min-width: 0;
 }
 
 .volume {
-  width: min(120px, 100%);
+  width: min(104px, 100%);
 }
 
 .line {
@@ -165,27 +248,40 @@
 
 /* A phone: the cover and the words, play and next; where it is, a line along its foot */
 @media (max-width: 599px) {
+  :host {
+    --lenzi-player-inset: 8px;
+  }
+
   .bar {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px;
-    padding: 0 8px 0 4px;
+    column-gap: 8px;
+    padding: 0 12px 0 var(--lenzi-player-inset);
+  }
+
+  .now {
+    gap: 10px;
   }
 
   .wide-only {
     display: none;
   }
 
-  .cover {
-    width: 44px;
-    height: 44px;
-    border-radius: 8px;
+  .icon {
+    --lenzi-player-control: 40px;
   }
 
+  .icon mat-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 24px;
+  }
+
+  /* inside the capsule, clear of its rounded ends */
   .line {
     position: absolute;
-    right: 16px;
-    bottom: 3px;
-    left: 16px;
+    right: calc(var(--lenzi-dock-height, 64px) / 2);
+    bottom: 4px;
+    left: calc(var(--lenzi-dock-height, 64px) / 2);
     display: block;
     height: 2px;
     overflow: hidden;

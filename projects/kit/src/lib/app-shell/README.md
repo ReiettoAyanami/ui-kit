@@ -37,7 +37,7 @@ drawer that opens from it on every screen; and the page.
 | `lenziShellActions` | the end of the top bar (with the bar of pages: beside the title) | a `LenziNotificationBell`, an icon button |
 | `lenziShellBanner` | a bar above the top bar, sticky | "Viewing as" (`LenziInfoBar`, tone tertiary) |
 | `lenziShellBelow` | under the top bar | "Offline", "A new version" (`LenziInfoBar`), `LenziPullToRefresh` |
-| `lenziShellDock` | a bar floating at the bottom of every page (lenzi, 2026-12-10, Spowk's player), as tall as `--lenzi-dock-height` (80 px, 64 on a phone); the pages, the "+" and the version end above it; above the bar of pages on a phone, beside it when upright | `LenziPlayerBar` |
+| `lenziShellDock` | a bar floating at the bottom of every page (lenzi, 2026-12-10, Spowk's player), as tall as `--lenzi-dock-height` (72 px, 64 on a phone), as wide as it says, in the middle; the pages, the "+" and the version end above it; above the bar of pages on a phone, beside it when upright | `LenziPlayerBar` |
 | (none) | the page | `<router-outlet />` |
 
 ## API

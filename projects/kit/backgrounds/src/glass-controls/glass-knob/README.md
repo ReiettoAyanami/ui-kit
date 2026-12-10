@@ -19,7 +19,9 @@ animare"). `<lenzi-glass-slider>` takes one as its content, or makes its own.
   blobs' own way, their radii mixed, so it never tears; **held too** (lenzi, 2026-11-26: "la forma non cambia quando
   dragghi"): its lens's outline follows it at every frame, its bending in four steps a turn, each step's maps made once
   and decoded before they are shown (never a frame of glass bent by a picture not drawn yet). Its size never moves.
-  Still with reduced motion.
+  Still with reduced motion. **Told to stop** (`morphing` false: a player's knob while it is paused), it ends the turn
+  it is on and stays on that shape, never halfway (lenzi, 2026-12-10: "quando si ferma fallo stare nella forma in cui è
+  (non a metà animazione)"); told to go on, it goes on from there.
 - **kube.io's slider's glass** (`KNOB_GLASS`; lenzi, 2026-12-01, kube.io's slider beside ours: "come mai il nostro
   non ha questa specie di riflesso? ... Io dall'inizio ti avevo detto di implementarlo come questo"): a convex bezel a
   third of its height round a flat middle, so what is under its middle shows as it is, sharp, and its sides bend it;
@@ -42,9 +44,11 @@ animare"). `<lenzi-glass-slider>` takes one as its content, or makes its own.
 | input | `growEasing` | a CSS easing | `cubic-bezier(0.3, 1.35, 0.6, 1)` |
 | input | `morph` | `BlobShapeName[]`: the shapes a blob turns through | `[]` (still) |
 | input | `morphDuration` | ms a turn | `1600` |
+| input | `morphing` | it turns now; false: it rests on a whole shape | `true` |
 | signal | `held`, `focused` | set by its control | `false` |
 | computed | `size`, `lensSize` | px | |
 | function | `knobOutline(width, height, from, to?, mix?)` | a blob's outline in px, between two shapes | |
+| function | `knobMorphAt(clock, duration, shapes)`, `knobMorphRest(clock, duration)` | where a morph is; where it rests when told to stop | |
 | const | `KNOB_SIZES`, `KNOB_GROW`, `KNOB_GLASS` | the kit's sizes, growth and glass | |
 
 ## Example

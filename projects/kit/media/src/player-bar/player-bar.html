@@ -15,29 +15,30 @@
 
   <div class="middle">
     <div class="controls">
-      <button mat-icon-button type="button" class="wide-only toggle" [class.on]="shuffle()" [attr.aria-pressed]="shuffle()" aria-label="Shuffle" matTooltip="Shuffle" [disabled]="!item()" (click)="shuffle.set(!shuffle())">
+      <button type="button" class="icon wide-only" [class.on]="shuffle()" [attr.aria-pressed]="shuffle()" aria-label="Shuffle" matTooltip="Shuffle" [disabled]="!item()" (click)="shuffle.set(!shuffle())">
         <mat-icon>shuffle</mat-icon>
       </button>
-      <button mat-icon-button type="button" class="wide-only" aria-label="Previous" matTooltip="Previous" [disabled]="!item()" (click)="previous.emit()">
+      <button type="button" class="icon wide-only" aria-label="Previous" matTooltip="Previous" [disabled]="!item()" (click)="previous.emit()">
         <mat-icon>skip_previous</mat-icon>
       </button>
-      <button mat-flat-button type="button" class="play" [attr.aria-label]="playing() ? 'Pause' : 'Play'" [disabled]="!item()" (click)="toggled.emit()">
+      <button type="button" class="play" [attr.aria-label]="playing() ? 'Pause' : 'Play'" [disabled]="!item()" (click)="toggled.emit()">
         <mat-icon>{{ playing() ? 'pause' : 'play_arrow' }}</mat-icon>
       </button>
-      <button mat-icon-button type="button" aria-label="Next" matTooltip="Next" [disabled]="!item()" (click)="next.emit()">
+      <button type="button" class="icon" aria-label="Next" matTooltip="Next" [disabled]="!item()" (click)="next.emit()">
         <mat-icon>skip_next</mat-icon>
       </button>
-      <button mat-icon-button type="button" class="wide-only toggle" [class.on]="repeat() !== 'off'" [attr.aria-label]="repeatLabel()" [matTooltip]="repeatLabel()" [disabled]="!item()" (click)="cycleRepeat()">
+      <button type="button" class="icon wide-only" [class.on]="repeat() !== 'off'" [attr.aria-label]="repeatLabel()" [matTooltip]="repeatLabel()" [disabled]="!item()" (click)="cycleRepeat()">
         <mat-icon>{{ repeatIcon() }}</mat-icon>
       </button>
     </div>
     <div class="progress wide-only">
-      <span class="time">{{ time(position()) }}</span>
+      <span class="time start">{{ time(position()) }}</span>
       <lenzi-glass-slider
         class="seek"
         label="Position"
         track="wave"
-        thumb="bar"
+        [waveAmplitude]="2"
+        [waveLength]="20"
         [waveMoving]="playing()"
         [min]="0"
         [max]="duration() || 1"
@@ -45,16 +46,19 @@
         [valueText]="time(position()) + ' of ' + time(duration())"
         [disabled]="!item()"
         (valueChange)="seek.emit($event)"
-      />
-      <span class="time">{{ time(duration()) }}</span>
+      >
+        <!-- a blob that turns from shape to shape while it plays, and rests on a whole one when it stops -->
+        <lenzi-glass-knob shape="cookie9" [morph]="knobShapes" [morphing]="playing()" [width]="18" [height]="18" />
+      </lenzi-glass-slider>
+      <span class="time end">{{ time(duration()) }}</span>
     </div>
   </div>
 
   <div class="side wide-only">
-    <button mat-icon-button type="button" [attr.aria-label]="volume() > 0 ? 'Mute' : 'Unmute'" [matTooltip]="volume() > 0 ? 'Mute' : 'Unmute'" (click)="toggleMute()">
+    <button type="button" class="icon" [attr.aria-label]="volume() > 0 ? 'Mute' : 'Unmute'" [matTooltip]="volume() > 0 ? 'Mute' : 'Unmute'" (click)="toggleMute()">
       <mat-icon>{{ volume() === 0 ? 'volume_off' : volume() < 50 ? 'volume_down' : 'volume_up' }}</mat-icon>
     </button>
-    <lenzi-glass-slider class="volume" label="Volume" thumb="bar" [(value)]="volume" [valueText]="volume() + ' %'" />
+    <lenzi-glass-slider class="volume" label="Volume" thumb="capsule" [(value)]="volume" [valueText]="volume() + ' %'" />
   </div>
 
   <!-- on a phone, where it is: a line along its foot -->

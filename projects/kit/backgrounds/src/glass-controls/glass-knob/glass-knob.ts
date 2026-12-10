@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  booleanAttribute,
   numberAttribute,
   signal,
   untracked,
@@ -58,6 +59,29 @@ export const KNOB_GLASS: LenziLiquidGlassSettings = {
 };
 
 const STEPS = 72;
+
+/** A turn of a morph: the share of it a shape holds still before it turns into the next one. */
+const MORPH_HOLD = 0.45;
+
+/**
+ * Where a morph is after this much of its time, ms, each turn `duration`: the shape it comes from, the next, and how far
+ * between them (eased: each shape holds a while, then turns smoothly into the next).
+ */
+export function knobMorphAt(clock: number, duration: number, shapes: readonly BlobShapeName[]): { from: BlobShapeName; to: BlobShapeName; mix: number } {
+  const at = Math.max(0, clock) / duration;
+  const i = Math.floor(at) % shapes.length;
+  const turn = Math.min(1, Math.max(0, (at - Math.floor(at) - MORPH_HOLD) / (1 - MORPH_HOLD)));
+  return { from: shapes[i]!, to: shapes[(i + 1) % shapes.length]!, mix: turn * turn * (3 - 2 * turn) };
+}
+
+/**
+ * Where a morph told to stop rests (lenzi, 2026-12-10, Spowk's player: "quando si ferma fallo stare nella forma in cui
+ * è (non a metà animazione)"): holding a shape, there; on its way to the next, once it is that one.
+ */
+export function knobMorphRest(clock: number, duration: number): number {
+  const at = Math.max(0, clock) / duration;
+  return at - Math.floor(at) <= MORPH_HOLD ? clock : Math.ceil(at) * duration;
+}
 
 /** Whether a shape is one of the blobs' (a circle is the kit's own: a round knob). */
 export function isBlobShape(shape: LenziKnobShape): shape is BlobShapeName {
@@ -126,6 +150,11 @@ export class LenziGlassKnob {
   readonly morph = input<readonly BlobShapeName[]>([]);
   /** How long it stays on its way from one shape to the next, ms. */
   readonly morphDuration = input(1600, { transform: numberAttribute });
+  /**
+   * Whether it turns now: false, it ends the turn it is on and stays on a whole shape, never halfway (lenzi, 2026-12-10:
+   * "quando si ferma fallo stare nella forma in cui è"); true again, it goes on from there. A player's knob: `playing`.
+   */
+  readonly morphing = input(true, { transform: booleanAttribute });
 
   /** Held by its control: it is glass. */
   readonly held = signal(false);
@@ -183,7 +212,9 @@ export class LenziGlassKnob {
     // cambia quando dragghi"). Held, the lens's outline follows it at every frame (its clip), and its bending in four steps
     // a turn (each step's maps made once and decoded before it is shown: a glass drawn again never flickers).
     let frame: number | null = null;
-    let started = 0;
+    // its own time: it runs only while it turns (stopped, it waits where it rests, and goes on from there)
+    let clock = 0;
+    let last: number | null = null;
     const draw = (now: number) => {
       frame = null;
       const shape = this.shape();
@@ -191,27 +222,35 @@ export class LenziGlassKnob {
       const shapes = [shape, ...this.morph().filter((s) => s !== shape && s in BLOB_SHAPES)];
       const { width, height } = this.size();
       const turning = shapes.length >= 2 && !still;
+      let going = false;
       if (!turning) {
         this.shown = { from: shape, to: shape, mix: 0 };
       } else {
         const duration = Math.max(200, this.morphDuration());
-        const at = (now - started) / duration;
-        const i = Math.floor(at) % shapes.length;
-        const f = at - Math.floor(at);
-        // each shape holds a while, then turns into the next (smoothly)
-        const turn = Math.min(1, Math.max(0, (f - 0.45) / 0.55));
-        this.shown = { from: shapes[i]!, to: shapes[(i + 1) % shapes.length]!, mix: turn * turn * (3 - 2 * turn) };
+        const step = last === null ? 0 : now - last;
+        last = now;
+        if (this.morphing()) {
+          clock += step;
+          going = true;
+        } else {
+          // stopping: the turn it is on to its end, then a whole shape
+          const rest = knobMorphRest(clock, duration);
+          clock = Math.min(rest, clock + step);
+          going = clock < rest;
+        }
+        this.shown = knobMorphAt(clock, duration, shapes);
       }
       this.outline.set(knobOutline(width, height, this.shown.from, this.shown.to, this.shown.mix));
       if (this.held() && this.lensShape() === null) this.shapeLens(this.shown);
-      if (turning) frame = view?.requestAnimationFrame(draw) ?? null;
+      if (going) frame = view?.requestAnimationFrame(draw) ?? null;
+      else last = null;
     };
     effect(() => {
-      void [this.shape(), this.morph(), this.size(), this.lensShape()];
+      void [this.shape(), this.morph(), this.size(), this.lensShape(), this.morphing()];
       untracked(() => {
         if (frame !== null) view?.cancelAnimationFrame(frame);
         const now = view?.performance.now() ?? 0;
-        started = started || now;
+        last = null;
         // drawn now (its first outline at once), then at every frame while it turns
         draw(now);
       });

@@ -229,10 +229,12 @@
 
 /* The dock (lenziShellDock; lenzi, 2026-12-10, for Spowk's player): a bar that floats at the bottom of every page, inside
    the safe area, over the page and under the windows; as tall as --lenzi-dock-height, which what is in it takes as its
-   own height. Above the bar of pages when that one is at the bottom (a phone); beside it when upright. The page ends
-   above it (its space), and so do the "+" and the version (--lenzi-shell-dock-clearance). Empty, it is not there. */
+   own height, and as wide as it says, in the middle (lenzi, 2026-12-10, of the player: "mettila in basso al centro, non
+   che prende tutto lo schermo", "Tipo barretta che fluttua"). Above the bar of pages when that one is at the bottom (a
+   phone); beside it when upright. The page ends above it (its space), and so do the "+" and the version
+   (--lenzi-shell-dock-clearance). Empty, it is not there. */
 :root {
-  --lenzi-dock-height: 80px;
+  --lenzi-dock-height: 72px;
 }
 
 @media (max-width: 599px) {
@@ -255,7 +257,13 @@
   bottom: calc(var(--lenzi-float-gap) + var(--lenzi-shell-tabs-clearance, 0px) + env(safe-area-inset-bottom, 0px));
   left: calc(var(--lenzi-float-gap) + env(safe-area-inset-left, 0px));
   z-index: 9;
-  display: block;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.lenzi-shell-content > .lenzi-shell-dock > * {
+  pointer-events: auto;
 }
 
 .lenzi-shell-dock-space {
