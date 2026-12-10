@@ -291,7 +291,7 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       base: '--mat-sys-surface',
       ink: '#d9c8ff',
       ink2: '#9fe3ff',
-      rise: 30,
+      rise: 3,
       fade: 0,
       curl: 30,
       cut: [0.06, 2.6],
