@@ -1,0 +1,105 @@
+<!-- Menus that open as iOS opens an app (lenzi, 2026-12-11), and the volume's icon muting from the foot up. -->
+<main class="page">
+  <p class="lead">
+    The ⋯ beside the title and the volume at the end open their menu as iOS opens an app: out of the button, the box and
+    its corners growing from the button's to the menu's on a spring, the button's icon fading into what the menu holds,
+    the button empty while the menu is out. Closed (the button again, a press outside, Esc), it goes back into the button
+    and lands with a little bounce; pressed again on its way, it turns from where it is. Mute it: the waves go out and the
+    slash is drawn from the foot up.
+  </p>
+
+  <div class="tunes">
+    <label class="tune">
+      <span>Response {{ responseMs() }} ms</span>
+      <lenzi-glass-slider label="Response" [min]="250" [max]="900" [step]="10" [(value)]="responseMs" />
+    </label>
+    <label class="tune">
+      <span>Bounce {{ bounce() }} %</span>
+      <lenzi-glass-slider label="Bounce" [min]="0" [max]="50" [(value)]="bounce" />
+    </label>
+    <lenzi-pill-toggle [options]="slowOptions" [(value)]="slow" />
+  </div>
+
+  <ng-template #speaker let-volume let-id="id">
+    <svg class="speaker" viewBox="0 0 24 24" aria-hidden="true" [class.muted]="volume === 0" [class.low]="volume > 0 && volume < 50">
+      <mask [attr.id]="'cut-' + id" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+        <rect width="24" height="24" fill="#fff" />
+        <path class="cut" d="M20.5 20.5 L3.5 3.5" />
+      </mask>
+      <g [attr.mask]="'url(#cut-' + id + ')'">
+        <path d="M3 9v6h4l5 5V4L7 9H3z" />
+        <path class="wave inner" d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
+        <path class="wave outer" d="M14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
+      </g>
+      <path class="slash" d="M20.5 20.5 L3.5 3.5" />
+    </svg>
+  </ng-template>
+
+  <div class="stage" #stage>
+    <div class="backdrop" aria-hidden="true">
+      <span class="shape one"></span><span class="shape two"></span><span class="lines"></span>
+    </div>
+
+    <div class="bar" #bar>
+      <div class="glass" lenziLiquidGlass [bezel]="20" [thickness]="72" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
+      <span class="cover" aria-hidden="true"></span>
+      <div class="who">
+        <span class="words">
+          <span class="title">{{ item.title }}</span>
+          <span class="by">{{ item.by }}</span>
+        </span>
+        <button #moreButton type="button" class="icon" aria-label="More" aria-haspopup="menu" [attr.aria-expanded]="open() === 'more'" (click)="toggle('more')">
+          <mat-icon>more_horiz</mat-icon>
+        </button>
+      </div>
+      <div class="controls">
+        <button type="button" class="icon" aria-label="Previous"><mat-icon>skip_previous</mat-icon></button>
+        <button type="button" class="play" aria-label="Pause"><mat-icon>pause</mat-icon></button>
+        <button type="button" class="icon" aria-label="Next"><mat-icon>skip_next</mat-icon></button>
+      </div>
+      <div class="where">
+        <span class="time start">1:24</span>
+        <lenzi-glass-slider class="seek" label="Position" track="given" [min]="0" [max]="227" [value]="84">
+          <lenzi-sound-wave lenziSliderFill [peaks]="peaks" [progress]="84 / 227" [level]="0.6" [playing]="true" />
+          <lenzi-glass-knob shape="bar" />
+        </lenzi-glass-slider>
+        <span class="time end">3:47</span>
+      </div>
+      <div class="side">
+        <button type="button" class="icon on" aria-label="Shuffle"><mat-icon>shuffle</mat-icon></button>
+        <button type="button" class="icon" aria-label="Repeat"><mat-icon>repeat</mat-icon></button>
+        <button #volumeButton type="button" class="icon" aria-label="Volume" [attr.aria-expanded]="open() === 'volume'" (click)="toggle('volume')">
+          <ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: 'bar' }" />
+        </button>
+      </div>
+    </div>
+
+    <!-- the menus, each where its spring puts it between its button and its place over the bar -->
+    <div #moreMenu class="morph" role="menu" aria-label="More">
+      <div class="glass" lenziLiquidGlass [bezel]="20" [thickness]="56" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
+      <mat-icon class="ghost" aria-hidden="true">more_horiz</mat-icon>
+      <div class="content list">
+        @for (entry of entries; track entry.label) {
+          <button type="button" class="entry" role="menuitem" (click)="closeAll()">
+            <mat-icon>{{ entry.icon }}</mat-icon>
+            <span>{{ entry.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div #volumeMenu class="morph" role="group" aria-label="Volume">
+      <div class="glass" lenziLiquidGlass [bezel]="16" [thickness]="48" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
+      <span class="ghost" aria-hidden="true">
+        <ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: 'ghost' }" />
+      </span>
+      <div class="content level">
+        <button type="button" class="icon" [attr.aria-label]="muted() ? 'Unmute' : 'Mute'" (click)="toggleMute()">
+          <ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: 'pop' }" />
+        </button>
+        <lenzi-glass-slider label="Volume" [(value)]="volume" [valueText]="volume() + ' %'" />
+        <span class="percent">{{ volume() }}</span>
+      </div>
+    </div>
+  </div>
+</main>

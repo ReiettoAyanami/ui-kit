@@ -1,0 +1,420 @@
+/* The Player glass page's frame, glass and bar (its D), and the menus that open out of their buttons. */
+.page {
+  box-sizing: border-box;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  min-height: 280px;
+  box-sizing: border-box;
+  padding: 104px 24px 40px;
+  overflow: hidden;
+  border-radius: var(--lenzi-radius-large, 24px);
+  background-color: var(--mat-sys-surface-container-low);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.shape {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.shape.one {
+  bottom: 28px;
+  left: 14%;
+  width: 200px;
+  height: 130px;
+  background: linear-gradient(135deg, #f0a 0%, #70f 100%);
+}
+
+.shape.two {
+  right: 10%;
+  bottom: 52px;
+  width: 240px;
+  height: 110px;
+  background: linear-gradient(135deg, #0cf 0%, #63f 100%);
+}
+
+/* thin upright lines: where the glass bends, they bend */
+.lines {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 2px, transparent 2px 28px);
+}
+
+.bar,
+.morph {
+  position: relative;
+  box-sizing: border-box;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+  isolation: isolate;
+}
+
+.bar {
+  flex: 1;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  height: var(--h);
+  padding: 12px;
+  border-radius: var(--r);
+}
+
+/* Liquid Glass behind what each holds, a layer of its own (glass over glass bends both): a little blur, a thin violet tint
+   over a dark veil, so the words read over anything (lenzi: "riduci un po' la tinta viola dev'essere sottile") */
+.glass {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  --lenzi-liquid-fill: color-mix(
+    in srgb,
+    var(--mat-sys-primary-container) var(--tint, 12%),
+    color-mix(in srgb, var(--mat-sys-surface) 30%, transparent)
+  );
+  background-color: var(--lenzi-liquid-fill);
+}
+
+/* square, its corner the bar's less the 12 px round it (lenzi: "l'immagine dell'album che deve anch'essa rimanere
+   quadrata") */
+.cover {
+  display: block;
+  flex: none;
+  width: var(--cover);
+  height: var(--cover);
+  border-radius: calc(var(--r) - 12px);
+  background:
+    radial-gradient(circle at 70% 30%, rgb(255 230 250 / 0.55) 0 14%, transparent 15%),
+    linear-gradient(140deg, #c7a 0%, #536 55%, #213 100%);
+}
+
+.bar .cover {
+  grid-area: cover;
+}
+
+.words {
+  grid-area: words;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title,
+.by {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}
+
+.by {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.controls {
+  grid-area: controls;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* larger icons (lenzi: "rendi l'icona piú grande"): 24 in a 40 button, 28 in play */
+.icon,
+.play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.icon {
+  width: 40px;
+  height: 40px;
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.icon mat-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+
+.icon:hover,
+.icon.open {
+  color: var(--mat-sys-on-surface);
+  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+}
+
+.icon.on {
+  color: var(--mat-sys-primary);
+}
+
+/* play white, as the knobs: the violet only in the wave and what is on */
+.play {
+  width: var(--play, 44px);
+  height: var(--play, 44px);
+  background-color: var(--mat-sys-on-surface);
+  color: var(--mat-sys-surface);
+}
+
+.play mat-icon {
+  width: 28px;
+  height: 28px;
+  font-size: 28px;
+}
+
+.where {
+  grid-area: where;
+  display: grid;
+  grid-template-columns: 4ch minmax(0, 1fr) 4ch;
+  column-gap: 8px;
+  align-items: center;
+  height: 24px;
+}
+
+.time {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.time.start {
+  text-align: right;
+}
+
+/* the slider's track is 40 tall: laid out as 24 */
+.seek {
+  min-width: 0;
+  margin: -8px 0;
+  --lenzi-slider-given-height: 24px;
+}
+
+.side {
+  grid-area: side;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+
+/* D's bar, wider (the title and its ⋯ beside the cover): two rows in the middle, play in the middle of it */
+.bar {
+  --h: 96px;
+  --r: 24px;
+  --cover: 72px;
+  width: min(880px, 100%);
+  flex: none;
+  grid-template-columns: 72px minmax(0, 1fr) 320px minmax(0, 1fr) 72px;
+  grid-template-rows: 44px 24px;
+  grid-template-areas:
+    'cover who controls side side'
+    'cover who where side side';
+  row-gap: 4px;
+  column-gap: 16px;
+}
+
+.stage {
+  padding-top: 248px;
+}
+
+.who {
+  grid-area: who;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+
+.tunes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.tune {
+  display: grid;
+  gap: 2px;
+  width: 220px;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* ---- a menu out of its button: its box, corners, what it holds and the button's icon written by its spring ---- */
+
+.morph {
+  position: absolute;
+  z-index: 3;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.ghost {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  color: var(--mat-sys-on-surface);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* what it holds, at its own size, scaled with the box from its corner */
+.content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  transform-origin: 0 0;
+}
+
+.list {
+  display: grid;
+  align-content: start;
+  width: 240px;
+  height: 192px;
+  padding: 8px;
+}
+
+.entry {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+  text-align: left;
+  cursor: pointer;
+}
+
+.entry:hover {
+  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+}
+
+.entry mat-icon {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.level {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 3ch;
+  column-gap: 8px;
+  align-items: center;
+  width: 288px;
+  height: 56px;
+  padding: 0 16px 0 8px;
+}
+
+.percent {
+  font: var(--mat-sys-label-large);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* the button empty while its menu is out, as an app's icon while the app is open */
+.icon.emptied > * {
+  opacity: 0;
+}
+
+/* ---- the volume's icon: Material's speaker, drawn here so it moves. Muted, the waves go out (the outer first) and the
+   slash is drawn from the foot up, cutting the speaker as it goes (lenzi: "vorrei che lo slash partisse dal basso verso
+   l'alto"); unmuted, it goes back down and the waves come back. Below half, the outer wave out. ---- */
+
+.speaker {
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.slash,
+.cut {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 25;
+  stroke-dashoffset: 25;
+  transition: stroke-dashoffset 220ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.slash {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.cut {
+  stroke: #000;
+  stroke-width: 5.5;
+}
+
+.muted :is(.slash, .cut) {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 320ms cubic-bezier(0.2, 0.9, 0.3, 1.15) 90ms;
+}
+
+.wave {
+  transform-box: view-box;
+  transform-origin: 9px 12px;
+  transition:
+    opacity 200ms ease 120ms,
+    scale 260ms cubic-bezier(0.3, 1.4, 0.5, 1) 120ms;
+}
+
+.wave.inner {
+  transition-delay: 160ms;
+}
+
+.muted .wave,
+.low .wave.outer {
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 160ms ease,
+    scale 200ms ease;
+}
+
+.muted .wave.inner {
+  transition-delay: 50ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slash,
+  .cut,
+  .wave {
+    transition: none !important;
+  }
+}

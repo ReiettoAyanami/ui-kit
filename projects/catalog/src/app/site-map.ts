@@ -64,6 +64,9 @@ export const SITE = [
   { path: 'player-layouts', title: 'Player layouts', mockup: "Spowk's player bar laid out and spaced in several ways, measured." },
   // the bar again, of Liquid Glass only (lenzi, 2026-12-11: "Fammi solo proposte liquid glass ... Fammi altri mockup
   // rispettando questa richiesta o migliorandola")
+  // menus opening as iOS opens an app (lenzi, 2026-12-11: "Mi fai un mockup di quell'animazione per il menu?"), and
+  // the volume's icon muting ("vorrei che lo slash partisse dal basso verso l'alto")
+  { path: 'menu-open', title: 'Menu open', mockup: "Menus that open out of their button as iOS opens an app; the volume's slash drawn from the foot up." },
   { path: 'player-glass', title: 'Player glass', mockup: "Spowk's player bar of Liquid Glass: squarer, the volume in a popup, the knob's light." },
   // the mockups above, listed, from a button in the drawer: public, as they are (lenzi, 2026-12-10: "Fai magari una
   // sezione mockups")
