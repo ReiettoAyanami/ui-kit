@@ -200,11 +200,9 @@
 }
 
 .catchphrase {
-  position: relative;
-  margin: calc(-28px - 0.72em) 0 0 0.9em;
-  text-shadow: 0 0 0.08em var(--mat-sys-surface), 0 0 0.16em var(--mat-sys-surface);
+  margin: calc(-28px + 0.2em) 0 0 0.15em;
   font-family: var(--lenzi-font-accent);
-  font-size: 46px;
+  font-size: 29px;
   font-style: italic;
   line-height: 1.05;
   color: var(--mat-sys-primary);
@@ -288,7 +286,7 @@
   }
 
   .catchphrase {
-    font-size: clamp(28px, 3.2vw, 52px);
+    font-size: clamp(20px, 2vw, 32px);
   }
 
   .hero-side {
