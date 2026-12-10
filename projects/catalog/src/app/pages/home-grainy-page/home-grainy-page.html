@@ -121,6 +121,8 @@
       @if (fluidWith() === 'blobs') {
         <lenzi-glass-segmented label="Grain" [options]="grainOns" [(value)]="grainOn" />
       }
+      <lenzi-glass-segmented label="Look" [options]="looks" [(value)]="look" />
+      <lenzi-glass-segmented label="Texture" [options]="textures" [(value)]="texture" />
       @if (proposal().soft && fluidWith() === 'blobs') {
         <lenzi-glass-segmented label="Blur" [options]="blurs" [(value)]="blur" />
       }
@@ -162,7 +164,8 @@
           [stir]="fluid.stir ?? 0"
           [band]="fluid.band ?? 0"
           [opacity]="fluid.opacity ?? 1"
-          [keep]="fluid.grain === false ? 1 : 0.6"
+          [keep]="texture() === 'smooth' ? 1 : 0.6"
+          [liquid]="look() === 'liquid'"
           [sources]="fluid.sources"
           [base]="fluid.base"
           [ink]="fluid.ink"

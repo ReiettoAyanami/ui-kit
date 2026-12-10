@@ -114,8 +114,6 @@ export interface HomeFluid {
   band?: number;
   /** How opaque the smoke is at its thickest, 0 to 1; none, wholly. */
   opacity?: number;
-  /** The frame made of dots (the default), or left smooth: false, no grain. */
-  grain?: boolean;
 }
 
 /** Orb's smoke: held in the glass blob, a band across its middle, branching a little. */
@@ -153,7 +151,7 @@ const TEAL_SMOKE: HomeFluid = {
 
 /** One way of bringing the grainy gradients into the home. */
 export interface HomeGrainyProposal {
-  id: 'fluid-plume' | 'fluid-haze' | 'fluid-threads' | 'fluid-teal' | 'fluid-soft' | 'fluid-orb' | 'fluid-orb-smooth' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
+  id: 'fluid-plume' | 'fluid-haze' | 'fluid-threads' | 'fluid-teal' | 'fluid-soft' | 'fluid-orb' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
   /** The blobs made grainy; the grain with the blobs; the grain alone, in their place. */
   set: HomeGrainySet;
   label: string;
@@ -182,6 +180,12 @@ export type HomeGrainOn = 'smoke' | 'both';
 
 /** Soft: the smoke blurred, or the smoke and the blobs. */
 export type HomeBlur = 'smoke' | 'both';
+
+/** Fluid: the frame made of dots, or left smooth (lenzi, 2026-12-10: "Non granare la simulazione", then "fammi un toggle"). */
+export type HomeTexture = 'grain' | 'smooth';
+
+/** Fluid: drawn as smoke, or as a liquid with a clear, lit surface (lenzi, 2026-12-10: "Fallo sembrare liquido più che fumo"). */
+export type HomeLook = 'smoke' | 'liquid';
 
 export type HomeGrainySet = 'fluid' | 'ink' | 'grainy' | 'blobs' | 'grain';
 
@@ -312,16 +316,6 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       'bends it, and it moves and turns with the ball.',
     grainy: null,
     fluid: ORB_SMOKE,
-  },
-  // Orb without its grain, to compare (lenzi, 2026-12-10: "Non granare la simulazione, fammi vedere una prova senza il
-  // grain")
-  {
-    id: 'fluid-orb-smooth',
-    set: 'fluid',
-    label: 'Orb smooth',
-    words: "Orb without grain: the same smoke in the glass, its band and its branches, drawn smooth, as it is.",
-    grainy: null,
-    fluid: { ...ORB_SMOKE, grain: false },
   },
   // liquid speckle, after lenzi's poster: ink that flows, dissolving into speckles, a still speckle over everything
   {
@@ -758,6 +752,20 @@ export class HomeGrainyPage {
     { value: 'both', label: 'Smoke and blobs' },
   ];
   protected readonly grainOn = signal<HomeGrainOn | null>(this.query.get('grain') === 'both' ? 'both' : 'smoke');
+
+  /** Fluid: grainy or smooth. */
+  protected readonly textures: readonly LenziGlassOption<HomeTexture>[] = [
+    { value: 'grain', label: 'Grain' },
+    { value: 'smooth', label: 'Smooth' },
+  ];
+  protected readonly texture = signal<HomeTexture | null>(this.query.get('texture') === 'smooth' ? 'smooth' : 'grain');
+
+  /** Fluid: smoke or liquid. */
+  protected readonly looks: readonly LenziGlassOption<HomeLook>[] = [
+    { value: 'smoke', label: 'Smoke' },
+    { value: 'liquid', label: 'Liquid' },
+  ];
+  protected readonly look = signal<HomeLook | null>(this.query.get('look') === 'liquid' ? 'liquid' : 'smoke');
 
   /** Soft: what is blurred (lenzi, 2026-12-07: "vedo se tenere solo il fumo è sfocato o anche i blob"). */
   protected readonly blurs: readonly LenziGlassOption<HomeBlur>[] = [

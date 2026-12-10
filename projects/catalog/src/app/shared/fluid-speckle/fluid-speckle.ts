@@ -372,7 +372,7 @@ const PASSES = {
   // from the whole frame (\`dither\`)
   display: `uniform sampler2D uDye; uniform sampler2D uGlow; uniform vec2 uGlowTexel; uniform vec3 uBase; uniform vec3 uInk; uniform vec3 uInk2;
     uniform vec2 uCut; uniform float uHaze; uniform vec4 uLights[${MAX_BLOBS}];
-    uniform float uDensity; uniform float uOpacity;
+    uniform float uDensity; uniform float uOpacity; uniform float uLiquid;
     // the glass's bending, the scene's own liquid glass (the kit's blob-materials, "bendAt"): its bezel and largest
     // shift (CSS px), the shift over the bezel from the edge in, how saturated what is seen through it is
     uniform float uBezel; uniform float uLift; uniform float uProfile[${LIQUID_STEPS + 1}]; uniform float uSaturation;
@@ -434,6 +434,36 @@ const PASSES = {
       float haze = uHaze * pow(clamp(glow / (uCut.y * 0.7), 0.0, 1.0), 0.6);
       // at its thickest no more than \`uOpacity\` of it: what is behind shows through
       float a = clamp(max(thick, haze), 0.0, 1.0) * uOpacity;
+      // a liquid rather than smoke (lenzi, 2026-12-10: "Fallo sembrare liquido più che fumo"): the smoke's amount, evened
+      // out, is a body with a clear edge; its surface curves with the amount (thicker, higher), lit from the top left:
+      // darker where it turns away, a sharp highlight where it faces the light, a lighter rim at its edge
+      if (uLiquid > 0.5) {
+        // evened over a few px each way: the grains' own speckle never ripples the surface
+        vec2 t = 4.5 / vec2(textureSize(uDye, 0));
+        float scale = within * (1.0 - solid(vUv, 1.0)) * uDensity * smoothstep(2.0, 9.0, heldIn);
+        float c = 0.0, l = 0.0, r = 0.0, b = 0.0, u = 0.0;
+        for (int gx = -1; gx <= 1; gx++) {
+          for (int gy = -1; gy <= 1; gy++) {
+            vec2 off = vec2(gx, gy) * t;
+            c += texture(uDye, field + off).a;
+            l += texture(uDye, field + off - vec2(t.x * 1.5, 0.0)).a;
+            r += texture(uDye, field + off + vec2(t.x * 1.5, 0.0)).a;
+            b += texture(uDye, field + off - vec2(0.0, t.y * 1.5)).a;
+            u += texture(uDye, field + off + vec2(0.0, t.y * 1.5)).a;
+          }
+        }
+        c *= scale / 9.0; l *= scale / 9.0; r *= scale / 9.0; b *= scale / 9.0; u *= scale / 9.0;
+        float body = smoothstep(0.3, 0.46, c);
+        vec3 normal = normalize(vec3((l - r) * 1.6, (b - u) * 1.6, 1.0));
+        vec3 light = normalize(vec3(-0.45, 0.55, 0.7));
+        float lit = max(dot(normal, light), 0.0);
+        float shine = pow(max(dot(normal, normalize(light + vec3(0.0, 0.0, 1.0))), 0.0), 48.0);
+        float rim = (1.0 - smoothstep(0.42, 0.9, c)) * body;
+        vec3 liquid = mix(ink * 0.45, ink, lit) + ink * rim * 0.35 + vec3(shine * 0.85);
+        a = body * uOpacity;
+        o = vec4(mix(uBase, clamp(liquid, 0.0, 1.0), a), a);
+        return;
+      }
       o = vec4(mix(uBase, ink, a), a);
     }`,
   // the frame: the smoke, and the scene's picture under it when given (each pixel the lighter of the two, as the
@@ -644,6 +674,8 @@ export class FluidSpeckle {
   readonly density = input(1.8, { transform: numberAttribute });
   /** How opaque the smoke is at its thickest, 0 to 1 (lenzi, 2026-12-10: "abbassa opacità liquido bianco"). */
   readonly opacity = input(1, { transform: numberAttribute });
+  /** Drawn as a liquid (a body with a clear, lit surface) rather than as smoke. */
+  readonly liquid = input(false, { transform: booleanAttribute });
   private readonly bending = computed(() => {
     const glass = this.glass();
     return glass ? liquidProfile(glass) : { shifts: new Float32Array(LIQUID_STEPS + 1), largest: 0 };
@@ -1081,6 +1113,7 @@ export class FluidSpeckle {
       uLights: { vec4s: this.blobLights },
       uDensity: Math.max(0, this.density()),
       uOpacity: Math.min(1, Math.max(0, this.opacity())),
+      uLiquid: this.liquid() ? 1 : 0,
       uBezel: Math.max(1, this.glass()?.bezel ?? 1),
       uLift: this.bending().largest,
       uProfile: { floats: this.bending().shifts },
