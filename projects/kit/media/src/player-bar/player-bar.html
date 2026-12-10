@@ -39,9 +39,10 @@
         class="seek"
         label="Position"
         track="wave"
-        [waveAmplitude]="2"
+        [waveAmplitude]="3"
         [waveLength]="20"
         [waveMoving]="playing()"
+        [waveLevel]="level() ?? 1"
         waveFlatWhenStill
         [min]="0"
         [max]="duration() || 1"

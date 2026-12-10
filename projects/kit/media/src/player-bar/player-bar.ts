@@ -34,6 +34,11 @@ export class LenziPlayerBar {
   readonly repeat = model<LenziRepeat>('off');
   /** 0 to 100. */
   readonly volume = model(70);
+  /**
+   * How loud what plays is now, 0 to 1, a few times a second: the wave of where it is rises and falls with it (lenzi,
+   * 2026-12-10: "facciamo che la barra è dinamica per il suono"). None: the wave as high as it goes while it plays.
+   */
+  readonly level = input<number | null>(null);
   /** Its name for a screen reader. */
   readonly label = input('Player');
 

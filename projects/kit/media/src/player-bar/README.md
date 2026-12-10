@@ -22,6 +22,9 @@ bottom; and "i pezzi nuovi ... nel kit").
   (highlights or a border, never both). Where the browser does not bend, frosted.
 - **The controls 14 px from its top** (2026-12-10: "i comandi ... dovrebbero avere più padding sopra (come fa
   spotify)"), where it is close to its foot.
+- **The wave follows the sound** (lenzi, 2026-12-10: "facciamo che la barra è dinamica per il suono"): its height is how
+  loud it is now (`level`, 0 to 1, a few times a second, eased), a straight line in silence. The app gives it: a
+  protected stream cannot be listened to, so it comes from the track's analysis (its loudness along it).
 - **Paused, where it is lies flat**: the wave lies down into a straight line (`waveFlatWhenStill`; "Quando si ferma fai
   diventare la barra dritta"), and the knob rests on a whole shape.
 - **Three columns, each in the middle of the bar's height** (lenzi, 2026-12-10, of the first one: "lo spacing non
@@ -48,6 +51,7 @@ bottom; and "i pezzi nuovi ... nel kit").
 | input | `item` | `LenziMediaItem \| null` | `null` | what plays: `title`, `by` (one line), `cover` |
 | input | `playing` | `boolean` | `false` | it plays (pause shown), or not (play shown) |
 | input | `position`, `duration` | `number` | `0` | seconds |
+| input | `level` | `number \| null` | `null` | how loud it is now, 0 to 1 (the wave follows it); none: as high as it goes |
 | model | `shuffle` | `boolean` | `false` | |
 | model | `repeat` | `LenziRepeat` | `'off'` | `'off' \| 'all' \| 'one'` |
 | model | `volume` | `number` | `70` | 0 to 100 |
