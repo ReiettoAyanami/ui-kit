@@ -47,8 +47,8 @@ void main() {
   gl_Position = vec4(aPosition, 0.0, 1.0);
 }`;
 
-/** Held in a blob, the smoke's grains: a square of this many a side (16 384). */
-const PARTICLE_SIDE = 128;
+/** Held in a blob, the smoke's grains: a square of this many a side (65 536). */
+const PARTICLE_SIDE = 256;
 const PARTICLES = PARTICLE_SIDE * PARTICLE_SIDE;
 
 /** The grains drawn into the smoke's field: each a soft dot, added up. */
@@ -1237,7 +1237,7 @@ export class FluidSpeckle {
     gl.bindTexture(gl.TEXTURE_2D, particles.read.texture);
     gl.uniform1i(points.uniforms.get('uParticles')!, 0);
     gl.uniform1f(points.uniforms.get('uSize')!, 11 * texelsPerPx);
-    gl.uniform1f(points.uniforms.get('uWeight')!, 0.045);
+    gl.uniform1f(points.uniforms.get('uWeight')!, 0.025);
     gl.disableVertexAttribArray(0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
