@@ -221,6 +221,7 @@ const PASSES = {
   // swirl and the walls gathered them, in a few seconds, into thin ribbons and then a few bright dots, the ball empty
   particles: `uniform sampler2D uParticles; uniform float uDt; uniform float uTime; uniform vec4 uPointer; uniform float uPointerOn;
     uniform float uFlow; uniform float uRise; uniform float uDrag; uniform float uBounce; uniform float uMargin; uniform float uWander; uniform float uSeed;
+    uniform float uBand;
     uvec3 pcg(uvec3 v) {
       v = v * 1664525u + 1013904223u;
       v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
@@ -247,11 +248,15 @@ const PASSES = {
       int k = int(uInside + 0.5);
       vec2 at = place(s.xy) * uBox;
       vec2 v = s.zw;
-      v += (swirl(at) * uFlow - v) * min(1.0, uDrag * uDt);
+      // drawn back, \`uBand\` a second, to a band across the blob's middle: pushed away, the smoke comes home to it
+      vec2 home = vec2(0.0, -uBand * (at.y - uBlobs[k].y * uBox.y));
+      v += (swirl(at) * uFlow + home - v) * min(1.0, uDrag * uDt);
       v.y += uRise * uDt;
       // its own wander: a normal kick (Box-Muller), its size growing as the square root of the step
       vec3 r = vec3(pcg(uvec3(uvec2(gl_FragCoord.xy), uint(uSeed)))) / 4294967295.0;
-      v += sqrt(-2.0 * log(max(r.x, 1e-7))) * vec2(cos(TAU * r.y), sin(TAU * r.y)) * uWander * sqrt(uDt);
+      // (with a band, wider across than up: drawn to the band it lies along it, wall to wall, not in a heap in the middle)
+      vec2 wander = uWander * vec2(uBand > 0.0 ? 2.5 : 1.0, 1.0);
+      v += sqrt(-2.0 * log(max(r.x, 1e-7))) * vec2(cos(TAU * r.y), sin(TAU * r.y)) * wander * sqrt(uDt);
       if (uPointerOn > 0.0) {
         vec2 d = at - uPointer.xy * uBox;
         float w = exp(-dot(d, d) / (30.0 * 30.0)) * uPointerOn;
@@ -611,6 +616,11 @@ export class FluidSpeckle {
   readonly inside = input(-1, { transform: numberAttribute });
   /** Held in a blob, how fast the flow swirling its grains goes (about px a second). */
   readonly stir = input(0, { transform: numberAttribute });
+  /**
+   * Held in a blob, how fast its grains go back to a band across its middle (lenzi, 2026-12-10: "fai in modo che torni
+   * naturalmente in una specie di striscia in mezzo"), a share of how far they are from it each second; 0, no band.
+   */
+  readonly band = input(0, { transform: numberAttribute });
   /** The motion's cells on the box's shorter side (finer for smoke held in a small blob). */
   readonly cells = input(MOTION_CELLS, { transform: numberAttribute });
   /** How much of the smoke is a soft haze under its speckles (0: speckles alone). */
@@ -1211,6 +1221,7 @@ export class FluidSpeckle {
       uBounce: 0.7,
       uMargin: 6,
       uWander: 20,
+      uBand: this.band(),
       uSeed: this.grainSteps++,
     });
     // drawn: each grain a soft dot added into the smoke's field (its texels a little finer than the box's px)
@@ -1226,7 +1237,7 @@ export class FluidSpeckle {
     gl.bindTexture(gl.TEXTURE_2D, particles.read.texture);
     gl.uniform1i(points.uniforms.get('uParticles')!, 0);
     gl.uniform1f(points.uniforms.get('uSize')!, 11 * texelsPerPx);
-    gl.uniform1f(points.uniforms.get('uWeight')!, 0.07);
+    gl.uniform1f(points.uniforms.get('uWeight')!, 0.045);
     gl.disableVertexAttribArray(0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);

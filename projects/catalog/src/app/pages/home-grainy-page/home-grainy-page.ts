@@ -109,6 +109,8 @@ export interface HomeFluid {
   cells?: number;
   /** Held in the glass: how hard it is stirred, thrown against the glass's sides and back. */
   stir?: number;
+  /** Held in the glass: how fast it comes back to a band across the glass's middle (a share a second); none, no band. */
+  band?: number;
 }
 
 /** Teal's smoke: much of it, in the theme's cyan; Soft's too, blurred. */
@@ -283,8 +285,9 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
     set: 'fluid',
     label: 'Orb',
     words:
-      'The smoke held in the glass blob, a ball with smoke inside: filled at its foot, it stays, stirred against the ' +
-      "glass's sides and back, swirling, never leaving; the ball's edge bends it, and it moves and turns with the ball.",
+      'The smoke held in the glass blob, a ball with smoke inside: it rises from its foot to a band across the middle ' +
+      "and lies there, swirling; push it and it bounces off the glass, then comes back to the band. The ball's edge " +
+      'bends it, and it moves and turns with the ball.',
     grainy: null,
     fluid: {
       sources: [{ x: 0.5, width: 0.3, amount: 0.32 }],
@@ -298,6 +301,7 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       inside: true,
       cells: 160,
       stir: 45,
+      band: 0.6,
     },
   },
   // liquid speckle, after lenzi's poster: ink that flows, dissolving into speckles, a still speckle over everything
