@@ -118,6 +118,8 @@ export interface HomeFluid {
   cohesion?: number;
   /** How much of it is a soft haze round it (0 to 1); none, half. */
   haze?: number;
+  /** Its colour turning as a thin film's. */
+  iridescent?: boolean;
 }
 
 /** Orb's smoke: held in the glass blob, a band across its middle, branching a little. */
@@ -138,6 +140,8 @@ const ORB_SMOKE: HomeFluid = {
   band: 1.6,
   opacity: 0.55,
   cohesion: 60,
+  // lenzi, 2026-12-10: "fallo tipo iridescente"
+  iridescent: true,
 };
 
 /** Teal's smoke: much of it, in the theme's cyan; Soft's too, blurred. */

@@ -389,7 +389,7 @@ const PASSES = {
   // from the whole frame (\`dither\`)
   display: `uniform sampler2D uDye; uniform sampler2D uGlow; uniform vec2 uGlowTexel; uniform vec3 uBase; uniform vec3 uInk; uniform vec3 uInk2;
     uniform vec2 uCut; uniform float uHaze; uniform vec4 uLights[${MAX_BLOBS}];
-    uniform float uDensity; uniform float uOpacity;
+    uniform float uDensity; uniform float uOpacity; uniform float uIris; uniform float uTime;
     // the glass's bending, the scene's own liquid glass (the kit's blob-materials, "bendAt"): its bezel and largest
     // shift (CSS px), the shift over the bezel from the edge in, how saturated what is seen through it is
     uniform float uBezel; uniform float uLift; uniform float uProfile[${LIQUID_STEPS + 1}]; uniform float uSaturation;
@@ -439,6 +439,19 @@ const PASSES = {
         ink += uLights[i].rgb * uLights[i].a * min(b.w, 1.0) * exp(-max(off, 0.0) * 4.0);
       }
       ink = clamp(ink, 0.0, 1.0);
+      // iridescent (lenzi, 2026-12-10: "fallo tipo iridescente"): its colour turning as a thin film's does, with how
+      // thick it is there (the smoke evened over the motion's cells), where it is and slowly in time, through violet,
+      // cyan, pink and gold, pale as a film's
+      if (uIris > 0.0) {
+        float thickness = 0.0;
+        for (int gx = -1; gx <= 1; gx++) {
+          for (int gy = -1; gy <= 1; gy++) thickness += texture(uGlow, field + vec2(gx, gy) * uGlowTexel * 3.0).a;
+        }
+        thickness = thickness / 9.0 * uDensity;
+        float phase = thickness * 0.12 + dot(field, vec2(0.9, 0.6)) + uTime * 0.04;
+        vec3 film = vec3(0.78, 0.74, 0.88) + vec3(0.22, 0.24, 0.16) * cos(TAU * (phase + vec3(0.0, 0.33, 0.67)));
+        ink = mix(ink, clamp(film, 0.0, 1.0), uIris);
+      }
       ink = mix(ink, saturated(ink, uSaturation), under);
       float thick = smoothstep(uCut.x, uCut.y, amount);
       // the haze: the smoke blurred wide (its copy at the motion's cells, nine taps), a soft cloud round the speckles
@@ -474,16 +487,22 @@ const PASSES = {
   // a pixel has (rising fast: a blob's middle whole, its falloff thinning into fewer and fewer)
   // (the grain on the smoke only, \`uSmokeOnly\`: from how much smoke there is, the frame's alpha)
   density: `uniform sampler2D uFrame; uniform vec3 uBase; uniform float uLod; uniform float uContrast; uniform float uSmokeOnly;
+    uniform float uOpacity; uniform float uFringe;
     float lightOf(vec3 c) {
       vec3 d = max(c - uBase, 0.0);
       return max(max(d.r, d.g), d.b) / max(1.0 - min(min(uBase.r, uBase.g), uBase.b), 1e-3);
     }
     void main() {
-      float light = uSmokeOnly > 0.5 ? texture(uFrame, vUv).a : lightOf(texture(uFrame, vUv).rgb);
-      float round_ = uSmokeOnly > 0.5 ? textureLod(uFrame, vUv, uLod).a : lightOf(textureLod(uFrame, vUv, uLod).rgb);
+      // the smoke alone: as much as there is of it, whole where it is whole however see-through it is drawn (\`uOpacity\`)
+      float light = uSmokeOnly > 0.5 ? texture(uFrame, vUv).a / uOpacity : lightOf(texture(uFrame, vUv).rgb);
+      float round_ = uSmokeOnly > 0.5 ? textureLod(uFrame, vUv, uLod).a / uOpacity : lightOf(textureLod(uFrame, vUv, uLod).rgb);
+      // a liquid with a clear edge (\`uFringe\`): its dots also in a fringe round it, fewer and fewer out into the air,
+      // as the smoke's were (lenzi, 2026-12-10: "Il grain adesso si vede al contrario ... lo vedo solo dove sta più
+      // pieno"); its edge never thinned by the contrast
+      if (uFringe > 0.0) light = max(light, round_ * uFringe);
       // whole where it is bright (a lamp's middle, thick smoke), fewer and fewer dots as it falls off, few far out
       float v = pow(smoothstep(0.0, 0.72, light), 1.35);
-      v = clamp(v + uContrast * (light - round_), 0.0, 1.0);
+      v = clamp(v + uContrast * (uFringe > 0.0 ? max(light - round_, 0.0) : light - round_), 0.0, 1.0);
       o = vec4(v, 0.0, 0.0, 1.0);
     }`,
   // the grain, made from the frame at every frame (lenzi, 2026-12-07: "La texture è sempre fissa, dovremmo implementare
@@ -663,6 +682,8 @@ export class FluidSpeckle {
   readonly opacity = input(1, { transform: numberAttribute });
   /** Held in a blob, how hard its grains hold together (px a second): a liquid, apart from the air; 0, smoke. */
   readonly cohesion = input(0, { transform: numberAttribute });
+  /** Its colour turning as a thin film's, through violet, cyan, pink and gold. */
+  readonly iridescent = input(false, { transform: booleanAttribute });
   private readonly bending = computed(() => {
     const glass = this.glass();
     return glass ? liquidProfile(glass) : { shifts: new Float32Array(LIQUID_STEPS + 1), largest: 0 };
@@ -1104,6 +1125,8 @@ export class FluidSpeckle {
       uLift: this.bending().largest,
       uProfile: { floats: this.bending().shifts },
       uSaturation: this.glass()?.saturation ?? 1,
+      uIris: this.iridescent() ? 0.85 : 0,
+      uTime: this.time,
     });
     // the frame: the smoke and the scene's picture; its light and contrast; its grain made from them
     const scene = this.readScene();
@@ -1112,7 +1135,15 @@ export class FluidSpeckle {
     this.run('compose', this.picture2, { uPicture: this.picture!, uScene: scene ?? this.picture!, uWithScene: withScene, uOver: this.over() ? 1 : 0, uBase: base });
     gl.bindTexture(gl.TEXTURE_2D, this.picture2!.texture);
     gl.generateMipmap(gl.TEXTURE_2D);
-    this.run('density', this.densityMap, { uFrame: this.picture2!, uBase: base, uLod: 4, uContrast: this.contrast(), uSmokeOnly: smokeOnly });
+    this.run('density', this.densityMap, {
+      uFrame: this.picture2!,
+      uBase: base,
+      uLod: 4,
+      uContrast: this.contrast(),
+      uSmokeOnly: smokeOnly,
+      uOpacity: Math.min(1, Math.max(0.05, this.opacity())),
+      uFringe: this.cohesion() > 0 ? 0.8 : 0,
+    });
     this.run('dither', null, {
       uDensity: this.densityMap!,
       uFrame: this.picture2!,
