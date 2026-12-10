@@ -221,7 +221,7 @@ const PASSES = {
   // swirl and the walls gathered them, in a few seconds, into thin ribbons and then a few bright dots, the ball empty
   particles: `uniform sampler2D uParticles; uniform float uDt; uniform float uTime; uniform vec4 uPointer; uniform float uPointerOn;
     uniform float uFlow; uniform float uRise; uniform float uDrag; uniform float uBounce; uniform float uMargin; uniform float uWander; uniform float uSeed;
-    uniform float uBand; uniform sampler2D uDye; uniform float uCohesion; uniform float uRest;
+    uniform float uBand; uniform sampler2D uDye; uniform float uCohesion; uniform float uRest; uniform float uFilaments;
     uvec3 pcg(uvec3 v) {
       v = v * 1664525u + 1013904223u;
       v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
@@ -242,6 +242,16 @@ const PASSES = {
     vec2 swirl(vec2 p) {
       return vec2(potential(p + vec2(0.0, 1.0)) - potential(p - vec2(0.0, 1.0)), potential(p - vec2(1.0, 0.0)) - potential(p + vec2(1.0, 0.0))) * 0.5;
     }
+    // a filament's path from \`a\` to \`b\` (px), at \`t\` along it: bowed and kinked by a slow noise, most in its middle,
+    // its ends where they are
+    vec2 along(vec2 a, vec2 b, float t, float seed) {
+      vec2 d = b - a;
+      vec2 side = vec2(-d.y, d.x);
+      // a gentle bow and a jagged, lightning's kink: never a loop
+      float kink = (noise(vec2(t * 2.4 + seed * 7.1, uTime * 0.3 + seed)) - 0.5) * 0.22
+        + (noise(vec2(t * 16.0 + seed * 3.3, uTime * 0.7 - seed)) - 0.5) * 0.07;
+      return mix(a, b, t) + side * kink * sin(3.14159 * t);
+    }
     void main() {
       vec4 s = texelFetch(uParticles, ivec2(gl_FragCoord.xy), 0);
       if (s.x < -1.0 || uInside < -0.5) { o = s; return; }
@@ -253,6 +263,42 @@ const PASSES = {
       // the band and back, together, in thin branches (lenzi, 2026-12-10: "il flusso più stretto e che si dirama
       // leggermente")
       bool branch = float(pcg(uvec3(uvec2(gl_FragCoord.xy), 7u)).x) / 4294967295.0 < 0.17;
+      // with filaments (lenzi, 2026-12-10: "devono essere tipo ... quello che fa la tesla tower, si deve tipo attaccare ai
+      // bordi, serve che sembri più tipo un ramo come forma"): a branch's grain is a point of one of \`uFilaments\` thin,
+      // kinked filaments from the band's middle out to the glass, as in a plasma ball, some forking half way into a
+      // second one to the glass; where each meets the glass drifts slowly along it, and there it spreads a little, as
+      // stuck to it. The grain follows its point; the walls and the pointer still have their say
+      if (branch && uFilaments > 0.5) {
+        vec3 q = vec3(pcg(uvec3(uvec2(gl_FragCoord.xy), 23u))) / 4294967295.0;
+        float count = floor(uFilaments + 0.5);
+        float id = floor(q.x * count);
+        float seed = id * 1.618;
+        vec2 middle = uBlobs[k].xy * uBox;
+        float radius = uBlobs[k].z;
+        float angle = TAU * (id + 0.5) / count + 0.55 * sin(uTime * 0.09 + id * 2.3) + 0.25 * sin(uTime * 0.23 + id);
+        vec2 from = middle + vec2(cos(angle) * radius * 0.28, 0.0);
+        vec2 to = middle + vec2(cos(angle), sin(angle)) * radius * 0.98;
+        float t = q.z;
+        vec2 target;
+        float fork = fract(q.y * 3.0);
+        if (q.y < 0.4) {
+          // a fork: from half way along its filament, to the glass a little to one side
+          float split = 0.38 + 0.25 * fract(seed);
+          vec2 base = along(from, to, split, seed);
+          float side = fract(seed * 3.7) < 0.5 ? -1.0 : 1.0;
+          float turn = side * (0.38 + 0.2 * fork);
+          vec2 end = middle + vec2(cos(angle + turn), sin(angle + turn)) * radius * 0.98;
+          target = along(base, end, t, seed + 5.0);
+        } else {
+          target = along(from, to, t, seed);
+        }
+        // thin, a little thicker near the glass where it spreads along it
+        vec2 way = normalize(to - from);
+        vec2 across = vec2(-way.y, way.x);
+        float spread = mix(1.2, 4.0, smoothstep(0.85, 1.0, t)) * (fract(q.x * 91.7) - 0.5) * 2.0;
+        target += across * spread;
+        v += ((target - at) * 5.0 - v) * min(1.0, 10.0 * uDt);
+      } else {
       float loose = branch ? 0.3 : 1.0;
       vec2 home = vec2(0.0, -uBand * loose * (at.y - uBlobs[k].y * uBox.y));
       // held together as a liquid, not spread as smoke (lenzi, 2026-12-10: "deve sembrare un liquido a livello di
@@ -283,6 +329,7 @@ const PASSES = {
       // (with a band, wider across than up: drawn to the band it lies along it, wall to wall, not in a heap in the middle)
       vec2 wander = uWander * (uBand > 0.0 ? vec2(2.5, 0.7) * (branch ? 0.25 : 1.0) : vec2(1.0));
       v += sqrt(-2.0 * log(max(r.x, 1e-7))) * vec2(cos(TAU * r.y), sin(TAU * r.y)) * wander * sqrt(uDt);
+      }
       if (uPointerOn > 0.0) {
         vec2 d = at - uPointer.xy * uBox;
         float w = exp(-dot(d, d) / (30.0 * 30.0)) * uPointerOn;
@@ -681,6 +728,8 @@ export class FluidSpeckle {
   readonly opacity = input(1, { transform: numberAttribute });
   /** Held in a blob, how hard its grains hold together (px a second): a liquid, apart from the air; 0, smoke. */
   readonly cohesion = input(0, { transform: numberAttribute });
+  /** Held in a blob, thin filaments from its middle out to the glass, as in a plasma ball (how many); 0, none. */
+  readonly filaments = input(0, { transform: numberAttribute });
   /** Its tint turning slowly, the whole of it at once, through a thin film's pale hues: violet, cyan, pink, gold. */
   readonly iridescent = input(false, { transform: booleanAttribute });
   private readonly bending = computed(() => {
@@ -1282,6 +1331,7 @@ export class FluidSpeckle {
       uDye: this.dye!.read,
       uCohesion: this.cohesion(),
       uRest: 2.6,
+      uFilaments: this.filaments(),
       uBand: this.band(),
       uSeed: this.grainSteps++,
     });

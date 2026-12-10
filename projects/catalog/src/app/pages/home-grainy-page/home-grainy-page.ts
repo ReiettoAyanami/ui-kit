@@ -120,6 +120,8 @@ export interface HomeFluid {
   haze?: number;
   /** Its tint turning slowly through a thin film's hues. */
   iridescent?: boolean;
+  /** Held in the glass: thin filaments from its middle out to the glass, as in a plasma ball (how many). */
+  filaments?: number;
 }
 
 /** Orb's smoke: held in the glass blob, a band across its middle, branching a little. */
@@ -142,6 +144,8 @@ const ORB_SMOKE: HomeFluid = {
   opacity: 0.72,
   cohesion: 60,
   iridescent: true,
+  // lenzi, 2026-12-10: "tipo quello che fa la tesla tower, si deve tipo attaccare ai bordi"
+  filaments: 7,
 };
 
 /** Teal's smoke: much of it, in the theme's cyan; Soft's too, blurred. */
