@@ -60,15 +60,20 @@ export const KNOB_GLASS: LenziLiquidGlassSettings = {
 
 /**
  * A strong lens, for a knob the page wants seen when it is held (lenzi, 2026-12-11, Spowk's player: "rendi l'effetto
- * lente molto forte"): a dome, so what is under all of it is magnified, thick glass bending hard at its edge; its
- * highlights, its rim's reflection and its sixteen points a pixel held kept from `KNOB_GLASS`. Given to `lensGlass`.
- * (A gentle dome was the kit's until 2026-12-01, "sgranato" then: each pixel came from one point; now from sixteen.)
+ * lente molto forte"; then, of it twice as large: "Non cosí grande ... aumenta effetto lente per gli effetti del vetro e
+ * blurra leggermente"): its size the kit's, its glass stronger: a dome, so what is under all of it is magnified, thick
+ * glass bending hard at its edge, a little dispersion there, its rim brighter, what is under it a little blurred; its
+ * highlights' rule, its rim's reflection and its sixteen points a pixel held kept from `KNOB_GLASS`. Given to
+ * `lensGlass`. (A gentle dome was the kit's until 2026-12-01, "sgranato" then: each pixel came from one point.)
  */
 export const KNOB_STRONG_LENS: Partial<LenziLiquidGlassSettings> = {
   dome: true,
   bezel: 14,
   thickness: 56,
-  refraction: 2,
+  refraction: 2.5,
+  chromaticAberration: 0.35,
+  specularOpacity: 0.7,
+  blur: 0.8,
 };
 
 const STEPS = 72;

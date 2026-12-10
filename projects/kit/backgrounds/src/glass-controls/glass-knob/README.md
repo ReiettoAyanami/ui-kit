@@ -30,8 +30,10 @@ animare"). `<lenzi-glass-slider>` takes one as its content, or makes its own.
   7. Held, each pixel of what it bends from sixteen points over a whole pixel (`fine`, FINE_TAPS: "Prediligi solo la
   qualità adesso"). It was a gentle dome (2026-11-26 to 2026-12-01), which magnified its middle: steps, "sgranato".
 - **A strong lens, when the page asks** (`lensGlass`; lenzi, 2026-12-11, Spowk's player: "rendi l'effetto lente molto
-  forte"): settings over `KNOB_GLASS`; `KNOB_STRONG_LENS` is a dome, thick (56), refraction 2, bezel 14, so what is under
-  all of it is magnified and its edge bends hard. Its highlights, reflection and sixteen points a pixel held stay.
+  forte"): settings over `KNOB_GLASS`; `KNOB_STRONG_LENS` is a dome, thick (56), refraction 2.5, bezel 14, so what is under
+  all of it is magnified and its edge bends hard; a little dispersion (0.35), its rim brighter (0.7), what is under it a
+  little blurred (0.8 px: "aumenta effetto lente per gli effetti del vetro e blurra leggermente"). Its size stays the
+  kit's ("Non cosí grande"). Its highlights, reflection and sixteen points a pixel held stay.
 - Its control places it, says when it is held (`held`) and focused (`focused`), and leaves room at its ends for its lens
   (`lensSize`).
 

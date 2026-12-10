@@ -82,7 +82,8 @@ export class PlayerGlassPage {
   protected readonly bars = PLAYER_GLASSES;
   protected readonly peaks = PEAKS;
   /** The music's knob a little larger, 8 × 28 (the kit's bar is 6 × 22), its lens strong (lenzi, 2026-12-11: "fai la
-   * manopola della musica leggermente piú grande e rendi l'effetto lente molto forte"). */
+   * manopola della musica leggermente piú grande e rendi l'effetto lente molto forte"): the glass's effects, not its
+   * lens's size ("Non cosí grande ... blurra leggermente"). */
   protected readonly strongLens = KNOB_STRONG_LENS;
   protected readonly item = { title: 'Night Glass', by: 'Lowk, Mira Sol' };
 

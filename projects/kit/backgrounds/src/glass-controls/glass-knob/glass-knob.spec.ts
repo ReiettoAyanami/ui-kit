@@ -36,6 +36,11 @@ describe('LenziGlassKnob', () => {
     expect(knob.settings().dome).toBe(true);
     expect(knob.settings().thickness).toBeGreaterThan(KNOB_GLASS.thickness);
     expect(knob.settings().refraction).toBeGreaterThan(KNOB_GLASS.refraction);
+    // a little blurred, a little dispersed: the glass's effects stronger, not its size ("Non cosí grande")
+    expect(knob.settings().blur).toBeGreaterThan(KNOB_GLASS.blur);
+    expect(knob.settings().blur).toBeLessThanOrEqual(1);
+    expect(knob.settings().chromaticAberration).toBeGreaterThan(0);
+    expect(knob.lensSize()).toEqual({ width: Math.round(KNOB_SIZES.capsule.width * KNOB_GROW), height: Math.round(KNOB_SIZES.capsule.height * KNOB_GROW) });
     // the rest kept: its highlights, its quality held
     expect(knob.settings().lightBase).toBe(KNOB_GLASS.lightBase);
     expect(knob.settings().fine).toBe('held');
