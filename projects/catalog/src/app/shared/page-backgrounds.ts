@@ -37,21 +37,16 @@ export const EVERY_COMPONENT = 'components/*';
 /** The pages that are a scene themselves (the maker, a scene alone): no background of their own. */
 const SCENE_PAGES: ReadonlySet<string> = new Set(['scenes/maker', 'scene']);
 
-const OVERVIEW: PageBackground = { computer: { code: 'overview' }, phone: { code: 'overview-phone' } };
 /** The overview's own: its hero's three blobs (lenzi, 2026-12-05, the bbros.eu home in the dark). */
 const OVERVIEW_HERO: PageBackground = { computer: { code: 'overview-hero' }, phone: { code: 'overview-hero-phone' } };
-const NONE: PageBackground = { computer: null, phone: 'same' };
 
 /**
- * The catalog's own background, where the admin did not choose one: behind the overview its blobs that stay put, of
- * three materials, the glass liquid (lenzi, 2026-11-26: the home's scene moves inside one of its tiles instead: "al
- * posto di metterle come sfondo vorrei applicarlo ad una delle schede della overview"); the same behind the components
- * (lenzi, 2026-11-26: "nella pagina dei components sempre lo sfondo della overview"; before, the home's scene, from
- * 2026-11-14: "put the same scene that there's on the overview in the background of the components"), and behind the
- * highlights' page, whose tiles are lit by the same blobs (2026-12-01); the lighter ones on a phone; nothing behind the rest.
- * The overview itself now has its hero's three blobs (2026-12-05, the mockup of branch overview-blob-hero).
+ * The catalog's own background, where the admin did not choose one: the same behind every page, the overview's hero's
+ * three blobs (lenzi, 2026-12-10: "fai in modo che lo sfondo sia consistente tra tutte le pagine"; before, the hero's
+ * behind the overview, the overview's earlier blobs behind the components and the highlights, nothing behind the rest);
+ * the lighter ones on a phone. The pages that are a scene themselves have none (backgroundKey).
  */
-export const OWN_BACKGROUNDS: Readonly<Record<string, PageBackground>> = { '': OVERVIEW_HERO, components: OVERVIEW, highlights: OVERVIEW };
+export const OWN_BACKGROUND: PageBackground = OVERVIEW_HERO;
 
 /** The page whose background an address has: a component's is every component's; a frame or a scene's, none. */
 export function backgroundKey(url: string): string | null {
@@ -113,7 +108,7 @@ function sceneOf(choice: ShownChoice | PageBackground['computer']): LenziScene |
  * The pages' backgrounds (lenzi, 2026-11-17: "Make it possible so i can configure the various backgrounds of the
  * pages"): one scene behind each page (RULES.md, "One background per page"), on a computer and on a phone, the
  * admin's choice on the kit's server and the same for every visitor; where the admin did not choose, the catalog's
- * own (OWN_BACKGROUNDS). A scene of the gallery comes with the choices, whole: a visitor never reads the gallery.
+ * own (OWN_BACKGROUND). A scene of the gallery comes with the choices, whole: a visitor never reads the gallery.
  */
 @Injectable({
   providedIn: 'root',
@@ -153,7 +148,7 @@ export class PageBackgrounds {
   /** A page's background: the admin's choice, or the catalog's own. */
   of(key: string): PageBackground {
     const chosen = this.shown()?.[key];
-    if (!chosen) return OWN_BACKGROUNDS[key] ?? NONE;
+    if (!chosen) return OWN_BACKGROUND;
     return { computer: bare(chosen.computer), phone: chosen.phone === 'same' ? 'same' : bare(chosen.phone) };
   }
 
@@ -174,7 +169,7 @@ export class PageBackgrounds {
     const shown = this.shown();
     if (key === null || shown === null) return null;
     const pick = <T>(background: { computer: T; phone: T | 'same' }): T => (phone && background.phone !== 'same' ? background.phone : background.computer);
-    const own = pick(OWN_BACKGROUNDS[key] ?? NONE);
+    const own = pick(OWN_BACKGROUND);
     const chosen = shown[key];
     const scene = chosen ? sceneOf(pick(chosen)) : sceneOf(own);
     // a scene that is not there any more: the page's own

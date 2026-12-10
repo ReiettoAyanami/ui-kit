@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { LenziScene } from '@lenzi/ui-kit/backgrounds';
 
-import { HOME_PHONE_SCENE, HOME_SCENE, OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE, OVERVIEW_PHONE_SCENE, OVERVIEW_SCENE } from '../scenes';
+import { HOME_PHONE_SCENE, HOME_SCENE, OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../scenes';
 import { EVERY_COMPONENT, PageBackgrounds, backgroundKey, choiceOf, choiceValue } from './page-backgrounds';
 import { SavedScene } from './saved-scenes';
 
@@ -46,17 +46,17 @@ describe('PageBackgrounds', () => {
 
   afterEach(() => server.verify());
 
-  it("draws nothing until it knows; then the catalog's own where the admin chose none: the hero's blobs behind the overview, its old blobs behind the components", async () => {
+  it("draws nothing until it knows; then the catalog's own where the admin chose none: the hero's blobs, behind every page (2026-12-10)", async () => {
     expect(backgrounds.sceneFor('', false)).toBeNull();
     server.expectOne({ method: 'GET', url: 'api/backgrounds' }).flush({ pages: {} });
     await settle();
     expect(backgrounds.sceneFor('', false)).toBe(OVERVIEW_HERO_SCENE);
     expect(backgrounds.sceneFor('', true)).toBe(OVERVIEW_HERO_PHONE_SCENE);
-    expect(backgrounds.sceneFor('components', false)).toBe(OVERVIEW_SCENE);
-    expect(backgrounds.sceneFor('components', true)).toBe(OVERVIEW_PHONE_SCENE);
-    expect(backgrounds.sceneFor('rules', false)).toBeNull();
+    expect(backgrounds.sceneFor('components', false)).toBe(OVERVIEW_HERO_SCENE);
+    expect(backgrounds.sceneFor('components', true)).toBe(OVERVIEW_HERO_PHONE_SCENE);
+    expect(backgrounds.sceneFor('rules', false)).toBe(OVERVIEW_HERO_SCENE);
     expect(backgrounds.sceneFor(null, false)).toBeNull();
-    expect(backgrounds.of('rules')).toEqual({ computer: null, phone: 'same' });
+    expect(backgrounds.of('rules')).toEqual({ computer: { code: 'overview-hero' }, phone: { code: 'overview-hero-phone' } });
   });
 
   it("the admin's choices: a scene of the gallery (checked), none, the code's; a phone as on a computer or its own", async () => {
@@ -73,7 +73,8 @@ describe('PageBackgrounds', () => {
     expect(backgrounds.sceneFor('', true)).toBeNull();
     expect(backgrounds.sceneFor('rules', true)).toBe(HOME_SCENE);
     expect(backgrounds.sceneFor(EVERY_COMPONENT, true)).toBe(HOME_PHONE_SCENE);
-    expect(backgrounds.sceneFor('broken', false)).toBeNull();
+    // a choice it cannot read: the catalog's own
+    expect(backgrounds.sceneFor('broken', false)).toBe(OVERVIEW_HERO_SCENE);
     expect(backgrounds.of('')).toEqual({ computer: { saved: 'dusk0001' }, phone: null });
     expect(backgrounds.chosen('rules')).toBe(true);
     expect(backgrounds.chosen('history')).toBe(false);
@@ -90,7 +91,7 @@ describe('PageBackgrounds', () => {
     expect(backgrounds.sceneFor('', false)).toBe(OVERVIEW_HERO_SCENE);
     expect(backgrounds.sceneFor('', true)).toBe(OVERVIEW_HERO_PHONE_SCENE);
     expect(backgrounds.missing('')).toEqual({ computer: true, phone: false });
-    expect(backgrounds.sceneFor('components', false)).toBe(OVERVIEW_SCENE);
+    expect(backgrounds.sceneFor('components', false)).toBe(OVERVIEW_HERO_SCENE);
   });
 
   it("without a server: the catalog's own", async () => {

@@ -52,7 +52,7 @@ describe('PageBackground', () => {
     return { fixture, page, go, phone };
   }
 
-  it("the overview has its blobs (no fleets), the components the same (2026-11-26), a phone the lighter one; a page without one, nothing", async () => {
+  it("every page has the same blobs, the hero's (no fleets, 2026-12-10), a phone the lighter ones; the scene maker none", async () => {
     const { page, go, phone } = await open();
     phone.set(false);
     await go('/');
@@ -68,6 +68,8 @@ describe('PageBackground', () => {
     expect(page.querySelector('lenzi-blob-background')).not.toBeNull();
 
     await go('/rules');
+    expect(page.querySelector('lenzi-blob-background')).not.toBeNull();
+    await go('/scenes/maker');
     expect(page.querySelector('lenzi-scene')).toBeNull();
   });
 
