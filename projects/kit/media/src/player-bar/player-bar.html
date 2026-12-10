@@ -48,8 +48,8 @@
       >
         <!-- where it is: the track's bars, as SoundCloud's, alive with the sound -->
         <lenzi-sound-wave lenziSliderFill [peaks]="peaks()" [progress]="share()" [level]="level() ?? 1" [playing]="playing()" />
-        <!-- a blob that turns from shape to shape while it plays, and rests on a whole one when it stops -->
-        <lenzi-glass-knob shape="cookie9" [morph]="knobShapes" [morphing]="playing()" [width]="14" [height]="14" />
+        <!-- the upright pill (lenzi, 2026-12-10: "come handle a questo punto usa la pillola verticale") -->
+        <lenzi-glass-knob shape="bar" />
       </lenzi-glass-slider>
       <span class="time end">{{ time(duration()) }}</span>
     </div>

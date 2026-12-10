@@ -2,7 +2,7 @@ import { Component, ElementRef, booleanAttribute, computed, input, model, number
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-import { BAR_GLASS, BlobShapeName, LenziGlassKnob, LenziGlassSlider, glassLens } from '@lenzi/ui-kit/backgrounds';
+import { BAR_GLASS, LenziGlassKnob, LenziGlassSlider, glassLens } from '@lenzi/ui-kit/backgrounds';
 
 import { LenziMediaItem, LenziRepeat, lenziPlayTime } from '../media';
 import { LenziSoundWave } from '../sound-wave/sound-wave';
@@ -55,8 +55,6 @@ export class LenziPlayerBar {
   readonly opened = output<void>();
 
   protected readonly time = lenziPlayTime;
-  /** The shapes the knob of where it is turns through while it plays (lenzi, 2026-12-10: "usa una forma che cambia"). */
-  protected readonly knobShapes: readonly BlobShapeName[] = ['flower', 'clover4', 'sunny'];
   protected readonly share = computed(() => (this.duration() > 0 ? Math.min(1, Math.max(0, this.position() / this.duration())) : 0));
   protected readonly repeatIcon = computed(() => (this.repeat() === 'one' ? 'repeat_one' : 'repeat'));
   protected readonly repeatLabel = computed(() => ({ off: 'Repeat', all: 'Repeat one', one: 'Do not repeat' })[this.repeat()]);

@@ -12,13 +12,17 @@ soundcloud man").
 ## Rules
 
 - **Upright bars mirrored about the middle**, each the loudness of its part of the track (`peaks`, fitted to as many
-  bars as fit: each the loudest of its part; a silent part still a dot). Bars 2 px, 2 px apart, round ends.
-- **The played ones in its colour** (CSS `color`, the accent) with a little glow; **the rest faint**
-  (`--lenzi-sound-wave-rest`).
+  bars as fit: each the loudest of its part; a silent part still a dot). **Bars 4 px, 5 px apart, round ends** (lenzi,
+  2026-12-10: "riduci la quantitá"; they were 2 px, 2 px apart).
+- **Dots that grow into bars when it plays** (lenzi, 2026-12-10: "rendi la barra fatta da punti che diventano barre
+  arrotondate", when it plays): stopped, every bar is a dot; playing, the dots grow into the track's bars (about 0.2 s);
+  stopped again, back to dots.
+- **The played ones in its colour** (CSS `color`, the accent), **no glow** (2026-12-10: "rendile non glowing"); **the
+  rest faint** (`--lenzi-sound-wave-rest`).
 - **Alive with the sound** (`level`, 0 to 1, eased about 100 ms): where it is the bars swell, the louder the more, five
   bars or so either side; the played ones breathe with it.
-- **Stopped, still**: the bars as the track is, and it stops drawing (no frame while nothing moves). With reduced
-  motion, always still.
+- **Stopped, still**: dots, and it stops drawing (no frame while nothing moves). With reduced motion, never moving: dots
+  or bars at once, as it stops or plays.
 - The app gives `peaks` and `level` (a protected stream cannot be listened to: a track's analysis gives its loudness).
 
 ## API
@@ -29,9 +33,9 @@ soundcloud man").
 | input | `progress` | `number` 0 to 1 | `0` | how much is played |
 | input | `level` | `number` 0 to 1 | `1` | how loud it is now |
 | input | `playing` | `boolean` | `true` | alive; false: still |
-| input | `bar`, `gap` | px | `2`, `2` | a bar's width and the gap after it |
+| input | `bar`, `gap` | px | `4`, `5` | a bar's width (a dot's) and the gap after it |
 | variable | `--lenzi-sound-wave-rest` | colour | the text's at 26 % | the bars not played |
-| function | `soundBars(peaks, count)`, `soundSwell(index, at, level, played)` | | | the bars of a width; how much a bar swells |
+| function | `soundBars(peaks, count)`, `soundSwell(index, at, level, played)`, `soundReach(peak, swell, grown)` | | | the bars of a width; how much a bar swells; how far it reaches, grown from a dot |
 
 ## Example
 

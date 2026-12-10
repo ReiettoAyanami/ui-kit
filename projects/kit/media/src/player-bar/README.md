@@ -25,17 +25,18 @@ bottom; and "i pezzi nuovi ... nel kit").
 - **Where it is: the track's bars, as SoundCloud's** (lenzi, 2026-12-10: "facciamo che la barra è dinamica per il
   suono", "crea un nuovo componente che fa le onde dinamiche", "Sum like soundcloud man"): `LenziSoundWave` as the
   slider's rail (`track="given"`), its bars the track's loudness along it (`peaks`), the played ones in the accent; alive
-  with the sound (`level`): where it is they swell, the played ones breathe. The app gives both: a protected stream
+  with the sound (`level`): where it is they swell, the played ones breathe. **Dots that grow into round bars when it
+  plays** (lenzi, 2026-12-10: "rendi la barra fatta da punti che diventano barre arrotondate"; "riduci la quantitá e
+  rendile non glowing"): 4 px wide, 5 px apart, no glow. The app gives both: a protected stream
   cannot be listened to, so they come from the track's analysis.
-- **Paused, still**: the bars as the track is, and the knob rests on a whole shape.
+- **Paused, still**: the bars shrink back to dots.
 - **Three columns, each in the middle of the bar's height** (lenzi, 2026-12-10, of the first one: "lo spacing non
   c'entra un cazzo"): what plays and the volume alike at the sides, so the controls stand in its middle; the controls
   (32 px, play 36) over where it is, 4 px apart; the sliders' rails thin (4 px).
-- **Where it is: a knob that changes shape** (lenzi, 2026-12-10: "usa una forma che cambia per il pomello"): a blob
-  (`LenziGlassKnob`, cookie, flower, clover, sun) that turns from shape to shape while it plays, and rests on a whole one
-  when it stops, never halfway ("quando si ferma fallo stare nella forma in cui è"). **The volume: the lying pill**
-  (2026-12-10: "per il volume usa la pill orizzontale"). **The knobs as much smaller as the rails are thinner** (rails 4
-  px, half the kit's: the pill 18 × 8, the blob 14; "Quando scali scala anche i pomelli").
+- **Where it is: the upright pill** (lenzi, 2026-12-10: "come handle a questo punto usa la pillola verticale"), the
+  kit's `bar` knob (6 × 22), across the wave; it was a blob that changed shape. **The volume: the lying pill**
+  (2026-12-10: "per il volume usa la pill orizzontale"), as much smaller as its rail is thinner (rail 4 px, half the
+  kit's: the pill 18 × 8; "Quando scali scala anche i pomelli").
 - **What plays at the left**: its cover, the title bold and who made it under it (never joined by "·"); a tap opens it.
 - **The controls in the middle**: shuffle, previous, play or pause (the one filled button, round), next, repeat. Shuffle
   and repeat on are in the accent, with a dot under them; repeat goes off, all, one.
