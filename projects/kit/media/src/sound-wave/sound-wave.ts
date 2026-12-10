@@ -1,22 +1,41 @@
 import { Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, booleanAttribute, effect, inject, input, numberAttribute, untracked, viewChild } from '@angular/core';
 
-/** How fast the wave's height reaches the level, s (the time constant of its easing). */
-const EASE = 0.12;
+/** How fast what it shows reaches the sound's level, s (the time constant of its easing). */
+const EASE = 0.1;
+/** How many bars either side of where it is the sound swells, about. */
+const REACH = 5;
 
 /**
- * Where the wave is at a place along it, px from its middle line: a wave of `wavelength` whose height swells and sinks
- * along it in slow bumps that drift (two long waves multiplied), all of it as high as `height` says (0: a straight line).
+ * The bars a track's loudness makes in a width (lenzi, 2026-12-10: "Sum like soundcloud man"): each bar the loudest of
+ * the part of the track it stands for, 0 to 1 (at least a little: a silent part still shows a dot).
  */
-export function soundWaveAt(x: number, time: number, phase: number, height: number, wavelength: number): number {
-  const swell = 0.6 + 0.4 * Math.sin((2 * Math.PI * x) / 170 + time * 1.1) * Math.sin((2 * Math.PI * x) / 290 - time * 0.6);
-  return height * swell * Math.sin((2 * Math.PI * x) / wavelength - phase);
+export function soundBars(peaks: readonly number[], count: number): number[] {
+  if (count <= 0) return [];
+  if (!peaks.length) return Array.from({ length: count }, () => 0.5);
+  return Array.from({ length: count }, (_, i) => {
+    const from = Math.floor((i / count) * peaks.length);
+    const to = Math.max(from + 1, Math.floor(((i + 1) / count) * peaks.length));
+    let most = 0;
+    for (let j = from; j < to && j < peaks.length; j++) most = Math.max(most, peaks[j]!);
+    return Math.min(1, Math.max(0.08, most));
+  });
 }
 
 /**
- * A wave that follows the sound (lenzi, 2026-12-10, Spowk's player: "crea un nuovo componente che fa le onde dinamiche"):
- * a line, in its colour (`color`, the accent by default), that undulates as it plays: its height the sound's level, eased,
- * swelling and sinking along it in slow drifting bumps, flowing along. Silent or stopped, it lies down into a straight
- * line and stops drawing. Drawn on a canvas, as wide and tall as itself; a slider's fill (`lenziSliderFill`).
+ * How tall a bar is drawn, a share of its own (1): the played ones breathe with the sound, and round where it is the
+ * sound swells them, the more the louder it is now (`level`); stopped, as the track is.
+ */
+export function soundSwell(index: number, at: number, level: number, played: boolean): number {
+  const near = Math.exp(-(((index - at) / REACH) ** 2));
+  return (played ? 0.8 + 0.2 * level : 1) * (1 + 0.45 * level * near);
+}
+
+/**
+ * A track as SoundCloud shows it (lenzi, 2026-12-10, Spowk's player: "crea un nuovo componente che fa le onde
+ * dinamiche", then a picture of upright bars, "Sum like soundcloud man"): upright bars, each the loudness of its part of
+ * the track (`peaks`), mirrored about the middle; the played ones in its colour (`color`, the accent) with a little glow,
+ * the rest faint. Alive with the sound: where it is the bars swell with how loud it is now (`level`), and the played ones
+ * breathe; stopped, it is the track as it is and stops drawing. A slider's fill (`lenziSliderFill`, `track="given"`).
  */
 @Component({
   selector: 'lenzi-sound-wave',
@@ -25,24 +44,23 @@ export function soundWaveAt(x: number, time: number, phase: number, height: numb
   host: { 'aria-hidden': 'true' },
 })
 export class LenziSoundWave {
+  /** The track's loudness along it, 0 to 1 each (any number of them: they are fitted to the bars). */
+  readonly peaks = input<readonly number[]>([]);
+  /** How much of it is played, 0 to 1. */
+  readonly progress = input(0, { transform: numberAttribute });
   /** How loud it is now, 0 to 1 (a few times a second is enough: it eases between). */
   readonly level = input(1, { transform: numberAttribute });
-  /** It plays: it flows; stopped, it lies flat. */
+  /** It plays: alive with the sound; stopped, still. */
   readonly playing = input(true, { transform: booleanAttribute });
-  /** Its height either side of its middle at full level, px. */
-  readonly amplitude = input(5, { transform: numberAttribute });
-  /** One wave's length, px. */
-  readonly wavelength = input(22, { transform: numberAttribute });
-  /** Its line's width, px. */
-  readonly stroke = input(3.5, { transform: numberAttribute });
+  /** A bar's width and the gap after it, px. */
+  readonly bar = input(2, { transform: numberAttribute });
+  readonly gap = input(2, { transform: numberAttribute });
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
-  /** The height drawn now, px (eased towards the level), how far it has flowed, its own time. */
+  /** The level shown now (eased towards the sound's while it plays, to none when it stops). */
   private shown = 0;
-  private phase = 0;
-  private time = 0;
 
   constructor() {
     const view = inject(DOCUMENT).defaultView;
@@ -52,31 +70,41 @@ export class LenziSoundWave {
     let last: number | null = null;
     let size = { width: 0, height: 0, density: 1 };
 
-    const target = () => (this.playing() ? Math.min(1, Math.max(0, this.level())) * this.amplitude() : 0);
+    const target = () => (this.playing() && !still ? Math.min(1, Math.max(0, this.level())) : 0);
 
     const draw = () => {
-      const canvas = this.canvas().nativeElement;
-      const context = canvas.getContext('2d');
+      const context = this.canvas().nativeElement.getContext('2d');
       if (!context || size.width === 0) return;
       const { width, height, density } = size;
       context.setTransform(density, 0, 0, density, 0, 0);
       context.clearRect(0, 0, width, height);
+      const bar = Math.max(1, this.bar());
+      const pitch = bar + Math.max(0, this.gap());
+      const count = Math.max(1, Math.floor((width + Math.max(0, this.gap())) / pitch));
+      const bars = soundBars(this.peaks(), count);
+      const played = Math.min(1, Math.max(0, this.progress())) * count;
+      const style = view?.getComputedStyle(this.host);
+      const colour = style?.color ?? '#fff';
+      const rest = style?.getPropertyValue('--lenzi-sound-wave-rest').trim() || 'rgb(255 255 255 / 0.28)';
       const middle = height / 2;
-      const stroke = this.stroke();
-      context.lineWidth = stroke;
+      const room = middle - bar / 2;
+      context.lineWidth = bar;
       context.lineCap = 'round';
-      context.lineJoin = 'round';
-      context.strokeStyle = view?.getComputedStyle(this.host).color ?? '#fff';
-      context.beginPath();
-      const start = stroke / 2;
-      const end = width - stroke / 2;
-      const wavelength = Math.max(6, this.wavelength());
-      for (let x = start; x <= end; x += 1) {
-        const y = middle + soundWaveAt(x, this.time, this.phase, this.shown, wavelength);
-        if (x === start) context.moveTo(x, y);
-        else context.lineTo(x, y);
+      for (const playedPart of [false, true]) {
+        context.beginPath();
+        for (let i = 0; i < count; i++) {
+          const isPlayed = i < played;
+          if (isPlayed !== playedPart) continue;
+          const reach = Math.min(room, Math.max(0, bars[i]! * room * soundSwell(i, played, this.shown, isPlayed) * 0.8));
+          const x = i * pitch + bar / 2;
+          context.moveTo(x, middle - reach);
+          context.lineTo(x, middle + reach);
+        }
+        context.strokeStyle = playedPart ? colour : rest;
+        context.shadowColor = playedPart ? colour : 'transparent';
+        context.shadowBlur = playedPart ? 4 : 0;
+        context.stroke();
       }
-      context.stroke();
     };
 
     const step = (now: number) => {
@@ -84,16 +112,12 @@ export class LenziSoundWave {
       const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
       last = now;
       const goal = target();
-      this.shown = still ? goal : this.shown + (goal - this.shown) * (1 - Math.exp(-dt / EASE));
-      if (!still && this.playing()) {
-        this.phase += dt * 2 * Math.PI * 1.3;
-        this.time += dt;
-      }
-      draw();
-      // it goes on while it plays or is still on its way to its height; flat and stopped, it rests
-      const settled = Math.abs(goal - this.shown) < 0.05;
+      this.shown += (goal - this.shown) * (1 - Math.exp(-dt / EASE));
+      const settled = Math.abs(goal - this.shown) < 0.01;
       if (settled) this.shown = goal;
-      if ((this.playing() && !still) || !settled) frame = view?.requestAnimationFrame(step) ?? null;
+      draw();
+      // it draws while the sound moves it; stopped and settled, it rests
+      if (!settled || goal > 0) frame = view?.requestAnimationFrame(step) ?? null;
       else last = null;
     };
 
@@ -101,9 +125,8 @@ export class LenziSoundWave {
       if (frame === null && view) frame = view.requestAnimationFrame(step);
     };
 
-    // a new level, playing or not, another size: it moves again
     effect(() => {
-      void [this.level(), this.playing(), this.amplitude(), this.wavelength(), this.stroke()];
+      void [this.peaks(), this.progress(), this.level(), this.playing(), this.bar(), this.gap()];
       untracked(wake);
     });
 

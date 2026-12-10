@@ -46,8 +46,8 @@
         [disabled]="!item()"
         (valueChange)="seek.emit($event)"
       >
-        <!-- the played part: a wave that follows the sound, flat when it is silent or stopped -->
-        <lenzi-sound-wave lenziSliderFill [level]="level() ?? 1" [playing]="playing()" [amplitude]="5" />
+        <!-- where it is: the track's bars, as SoundCloud's, alive with the sound -->
+        <lenzi-sound-wave lenziSliderFill [peaks]="peaks()" [progress]="share()" [level]="level() ?? 1" [playing]="playing()" />
         <!-- a blob that turns from shape to shape while it plays, and rests on a whole one when it stops -->
         <lenzi-glass-knob shape="cookie9" [morph]="knobShapes" [morphing]="playing()" [width]="14" [height]="14" />
       </lenzi-glass-slider>

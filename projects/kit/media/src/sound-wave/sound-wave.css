@@ -1,9 +1,11 @@
-/* As wide and tall as it is put (a slider's rail: as wide as the rail, 16 px); its colour the accent unless given. */
+/* As wide and tall as it is put (a slider's rail: as wide as the rail, --lenzi-slider-given-height); the played bars in
+   its colour, the accent unless given; the rest faint. */
 :host {
   display: block;
   width: 100%;
-  height: 16px;
+  height: 24px;
   color: var(--mat-sys-primary);
+  --lenzi-sound-wave-rest: color-mix(in srgb, var(--mat-sys-on-surface) 26%, transparent);
 }
 
 canvas {

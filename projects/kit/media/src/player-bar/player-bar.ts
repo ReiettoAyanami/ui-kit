@@ -40,6 +40,8 @@ export class LenziPlayerBar {
    * 2026-12-10: "facciamo che la barra è dinamica per il suono"). None: the wave as high as it goes while it plays.
    */
   readonly level = input<number | null>(null);
+  /** What plays, its loudness along it (0 to 1 each, any number): the bars of where it is, as SoundCloud's. */
+  readonly peaks = input<readonly number[]>([]);
   /** Its name for a screen reader. */
   readonly label = input('Player');
 

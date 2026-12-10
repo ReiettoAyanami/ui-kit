@@ -44,8 +44,8 @@
 | input | `disabled` | `boolean` | `false` |
 | input | `thumb` | `LenziKnobShape` (capsule, circle, bar, a blob's) | `'capsule'` | its own knob's shape, white at rest (32 × 14, 18, 6 × 22, 24: `KNOB_SIZES`) |
 | input | `lens` | `LenziKnobShape` | `'capsule'` | its own knob's glass, held (1.35 times it); a `<lenzi-glass-knob>` as its content wins over both |
-| input | `track` | `'line' \| 'wave' \| 'given'` | `'line'` | the fill as a wave, Android's music player's; `given`: the fill the page gives (`[lenziSliderFill]`, e.g. `LenziSoundWave`, lenzi, 2026-12-10), drawn along the whole rail and seen up to the value; the rest a line |
-| content | `[lenziSliderFill]` | | | `track="given"`'s fill, as wide as the rail, as tall as `--lenzi-slider-given-height` (16 px) |
+| input | `track` | `'line' \| 'wave' \| 'given'` | `'line'` | the fill as a wave, Android's music player's; `given`: the rail the page gives (`[lenziSliderFill]`, a track's bars: `LenziSoundWave`, lenzi, 2026-12-10), all of it, played and not; the rest a line |
+| content | `[lenziSliderFill]` | | | `track="given"`'s rail, as wide as the rail, as tall as `--lenzi-slider-given-height` (16 px); it is told how far it is played |
 | input | `waveAmplitude`, `waveLength` | px | `3`, `28` | the wave's height either side and its length |
 | input | `waveMoving` | `boolean` | `true` | the wave flows along (as music plays) |
 | input | `waveFlatWhenStill` | `boolean` | `false` | still, the wave lies down into a straight line (280 ms), and rises again when it flows (a player paused; lenzi, 2026-12-10: "Quando si ferma fai diventare la barra dritta") |

@@ -22,13 +22,12 @@ bottom; and "i pezzi nuovi ... nel kit").
   (highlights or a border, never both). Where the browser does not bend, frosted.
 - **The controls 14 px from its top** (2026-12-10: "i comandi ... dovrebbero avere più padding sopra (come fa
   spotify)"), where it is close to its foot.
-- **The played part is a wave that follows the sound** (lenzi, 2026-12-10: "facciamo che la barra è dinamica per il
-  suono", then "crea un nuovo componente che fa le onde dinamiche"): `LenziSoundWave` as the slider's fill
-  (`track="given"`), its height how loud it is now (`level`, 0 to 1, a few times a second, eased), swelling and sinking
-  along it, flowing. The app gives the level: a protected stream cannot be listened to, so it comes from the track's
-  analysis (its loudness along it).
-- **Paused or silent, it lies flat** ("Quando si ferma fai diventare la barra dritta"), and the knob rests on a whole
-  shape.
+- **Where it is: the track's bars, as SoundCloud's** (lenzi, 2026-12-10: "facciamo che la barra è dinamica per il
+  suono", "crea un nuovo componente che fa le onde dinamiche", "Sum like soundcloud man"): `LenziSoundWave` as the
+  slider's rail (`track="given"`), its bars the track's loudness along it (`peaks`), the played ones in the accent; alive
+  with the sound (`level`): where it is they swell, the played ones breathe. The app gives both: a protected stream
+  cannot be listened to, so they come from the track's analysis.
+- **Paused, still**: the bars as the track is, and the knob rests on a whole shape.
 - **Three columns, each in the middle of the bar's height** (lenzi, 2026-12-10, of the first one: "lo spacing non
   c'entra un cazzo"): what plays and the volume alike at the sides, so the controls stand in its middle; the controls
   (32 px, play 36) over where it is, 4 px apart; the sliders' rails thin (4 px).
@@ -54,7 +53,8 @@ bottom; and "i pezzi nuovi ... nel kit").
 | input | `item` | `LenziMediaItem \| null` | `null` | what plays: `title`, `by` (one line), `cover` |
 | input | `playing` | `boolean` | `false` | it plays (pause shown), or not (play shown) |
 | input | `position`, `duration` | `number` | `0` | seconds |
-| input | `level` | `number \| null` | `null` | how loud it is now, 0 to 1 (the wave follows it); none: as high as it goes |
+| input | `level` | `number \| null` | `null` | how loud it is now, 0 to 1 (the bars swell with it); none: full |
+| input | `peaks` | `readonly number[]` | `[]` | the track's loudness along it, 0 to 1 each (its bars); none: even bars |
 | model | `shuffle` | `boolean` | `false` | |
 | model | `repeat` | `LenziRepeat` | `'off'` | `'off' \| 'all' \| 'one'` |
 | model | `volume` | `number` | `70` | 0 to 100 |

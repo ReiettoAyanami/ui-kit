@@ -1,15 +1,19 @@
 import { TestBed } from '@angular/core/testing';
 
-import { LenziSoundWave, soundWaveAt } from './sound-wave';
+import { LenziSoundWave, soundBars, soundSwell } from './sound-wave';
 
 describe('LenziSoundWave', () => {
-  it('a straight line at no height; at a height, never past it, and not the same height all along (alive)', () => {
-    for (let x = 0; x < 300; x += 7) expect(soundWaveAt(x, 1.3, 0.4, 0, 22)).toBeCloseTo(0);
-    const ys = Array.from({ length: 600 }, (_, x) => soundWaveAt(x, 2, 0, 5, 22));
-    expect(Math.max(...ys.map(Math.abs))).toBeLessThanOrEqual(5);
-    // its crests differ along it: the swell
-    const crests = Array.from({ length: 24 }, (_, i) => Math.max(...ys.slice(i * 22, i * 22 + 22)));
-    expect(Math.max(...crests) - Math.min(...crests)).toBeGreaterThan(1);
+  it("fits a track's loudness to its bars: each the loudest of its part, a silent part still a dot", () => {
+    expect(soundBars([0.2, 0.9, 0.1, 0.4], 2)).toEqual([0.9, 0.4]);
+    expect(soundBars([0, 0, 0], 3)).toEqual([0.08, 0.08, 0.08]);
+    expect(soundBars([0.5, 1], 4).length).toBe(4);
+    expect(soundBars([], 3)).toEqual([0.5, 0.5, 0.5]);
+  });
+
+  it('alive with the sound: where it is the bars swell with the level, the played ones breathe; silent, as the track is', () => {
+    expect(soundSwell(10, 10, 1, true)).toBeGreaterThan(soundSwell(30, 10, 1, true));
+    expect(soundSwell(10, 10, 1, true)).toBeGreaterThan(soundSwell(10, 10, 0.3, true));
+    expect(soundSwell(30, 10, 0, false)).toBe(1);
   });
 
   it('is a canvas as large as itself, hidden from screen readers', () => {
