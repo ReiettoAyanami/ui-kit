@@ -114,7 +114,26 @@ export interface HomeFluid {
   band?: number;
   /** How opaque the smoke is at its thickest, 0 to 1; none, wholly. */
   opacity?: number;
+  /** The frame made of dots (the default), or left smooth: false, no grain. */
+  grain?: boolean;
 }
+
+/** Orb's smoke: held in the glass blob, a band across its middle, branching a little. */
+const ORB_SMOKE: HomeFluid = {
+  sources: [{ x: 0.5, width: 0.3, amount: 0.32 }],
+  base: '--mat-sys-surface',
+  ink: '#d9c8ff',
+  ink2: '#9fe3ff',
+  rise: 3,
+  fade: 0,
+  curl: 30,
+  cut: [0.06, 2.6],
+  inside: true,
+  cells: 160,
+  stir: 45,
+  band: 1.6,
+  opacity: 0.55,
+};
 
 /** Teal's smoke: much of it, in the theme's cyan; Soft's too, blurred. */
 const TEAL_SMOKE: HomeFluid = {
@@ -134,7 +153,7 @@ const TEAL_SMOKE: HomeFluid = {
 
 /** One way of bringing the grainy gradients into the home. */
 export interface HomeGrainyProposal {
-  id: 'fluid-plume' | 'fluid-haze' | 'fluid-threads' | 'fluid-teal' | 'fluid-soft' | 'fluid-orb' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
+  id: 'fluid-plume' | 'fluid-haze' | 'fluid-threads' | 'fluid-teal' | 'fluid-soft' | 'fluid-orb' | 'fluid-orb-smooth' | 'ink-violet' | 'ink-smoke' | 'ink-duo' | 'ink-melt' | 'dust' | 'sparkle' | 'veil' | 'texture' | 'violet' | 'aurora' | 'teal' | 'glow' | 'halo' | 'film' | 'below' | 'tile';
   /** The blobs made grainy; the grain with the blobs; the grain alone, in their place. */
   set: HomeGrainySet;
   label: string;
@@ -292,21 +311,17 @@ export const HOME_GRAINY_PROPOSALS: readonly HomeGrainyProposal[] = [
       "and lies there, swirling; push it and it bounces off the glass, then comes back to the band. The ball's edge " +
       'bends it, and it moves and turns with the ball.',
     grainy: null,
-    fluid: {
-      sources: [{ x: 0.5, width: 0.3, amount: 0.32 }],
-      base: '--mat-sys-surface',
-      ink: '#d9c8ff',
-      ink2: '#9fe3ff',
-      rise: 3,
-      fade: 0,
-      curl: 30,
-      cut: [0.06, 2.6],
-      inside: true,
-      cells: 160,
-      stir: 45,
-      band: 1.6,
-      opacity: 0.55,
-    },
+    fluid: ORB_SMOKE,
+  },
+  // Orb without its grain, to compare (lenzi, 2026-12-10: "Non granare la simulazione, fammi vedere una prova senza il
+  // grain")
+  {
+    id: 'fluid-orb-smooth',
+    set: 'fluid',
+    label: 'Orb smooth',
+    words: "Orb without grain: the same smoke in the glass, its band and its branches, drawn smooth, as it is.",
+    grainy: null,
+    fluid: { ...ORB_SMOKE, grain: false },
   },
   // liquid speckle, after lenzi's poster: ink that flows, dissolving into speckles, a still speckle over everything
   {
