@@ -48,6 +48,8 @@ export const SITE = [
   // the home with grainy gradients, a mockup (lenzi, 2026-12-07: "Fammi un mockup per introdurre dei grainy gradients nella
   // home")
   { path: 'home-grainy', title: 'Home grainy' },
+  // the catchphrase under the name in other faces, a mockup (lenzi, 2026-12-10: "fammi diversi mockup con diversi font")
+  { path: 'lowk-fonts', title: 'Lowk fonts' },
   { path: 'libraries', title: 'Libraries', resources: ['kit-src/libraries.json'] },
   { path: 'history', title: 'History', resources: ['api/history'] },
   { path: 'admin', title: 'Admin', always: true },

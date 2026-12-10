@@ -1,0 +1,17 @@
+<!-- the page's title is the shell's (site-map.ts) -->
+<p class="lead">
+  The catchphrase under the name in other faces: one line centred under it, small and close under it, as on the
+  overview. Chosen: 11, Syne (the kit's tagline font).
+</p>
+
+<lenzi-bento>
+  @for (proposal of proposals; track proposal.label; let i = $index) {
+    <lenzi-bento-tile class="proposal" [span]="6">
+      <app-lowk-name [font]="proposal.font" />
+      <div class="about">
+        <span class="label">{{ i + 1 }}. {{ proposal.label }}</span>
+        <span class="words">{{ proposal.words }}</span>
+      </div>
+    </lenzi-bento-tile>
+  }
+</lenzi-bento>

@@ -236,12 +236,7 @@
         <!-- the overview's hero, as it is (overview-page.html) -->
         <section class="hero" [style.min-height.px]="heroHeight()">
           <div class="hero-words">
-            <div class="name">
-              <!-- lenzi, 2026-12-06: "come catchfrase metti \"lenzi's own webkit\""; 2026-12-10: "prova a mettere le parole
-                   sotto le corrispondenti lettere": Lowk is Lenzi's Own WebKit, each word under its letter -->
-              <p class="display"><span class="cdk-visually-hidden">Lowk</span>@for (part of nameParts; track $index) {<span class="letter" aria-hidden="true">{{ part.letter }}</span>}</p>
-              <p class="catchphrase"><span class="cdk-visually-hidden">{{ catchphrase }}</span>@for (part of nameParts; track $index) {<span class="word" aria-hidden="true">{{ part.word }}</span>}</p>
-            </div>
+            <app-lowk-name />
             <span class="explore"><span class="rule" aria-hidden="true"></span>Scroll to explore<mat-icon aria-hidden="true">south</mat-icon></span>
           </div>
           <div class="hero-side">

@@ -10,6 +10,7 @@ import { LenziGlassOption, LenziGlassSegmented, LenziGrainyBackground, LenziGrai
 import { CATEGORIES, DOCS } from '../../registry';
 import { FluidSource, FluidSpeckle } from '../../shared/fluid-speckle/fluid-speckle';
 import { LiquidSpeckle } from '../../shared/liquid-speckle/liquid-speckle';
+import { LowkName } from '../../shared/lowk-name/lowk-name';
 import { OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../../scenes';
 
 /** The grainy gradients of a proposal: LenziGrainyBackground's inputs. */
@@ -626,6 +627,7 @@ const DESIGN_WIDTH = 1440;
     LenziBentoTile,
     LenziFigure,
     LenziFigureGrid,
+    LowkName,
     LenziGlassSegmented,
     LenziGrainyBackground,
     LenziSceneBackground,
@@ -719,14 +721,6 @@ export class HomeGrainyPage {
   protected readonly full = signal(false);
 
   // the hero's numbers, as the overview counts them (every page: the mockup is not hidden from anyone)
-  /** The name's catchphrase, Lowk spelt out: each of its words under the name's letter it starts with. */
-  protected readonly catchphrase = "lenzi's own webkit";
-  protected readonly nameParts = [
-    { letter: 'L', word: "lenzi's" },
-    { letter: 'o', word: 'own' },
-    { letter: 'w', word: 'web' },
-    { letter: 'k', word: 'kit' },
-  ];
   protected readonly components = DOCS.length;
   protected readonly categories = CATEGORIES.filter((category) => DOCS.some((doc) => doc.category === category)).length;
 

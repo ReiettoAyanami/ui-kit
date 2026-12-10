@@ -1,7 +1,8 @@
 /* The kit's fonts and icons, bundled with the app: no request to Google Fonts, so they work offline
    (the Android app, the desktop app) and under a strict Content Security Policy. Roboto, the interface's, and
    Roboto Mono, for code, in 400, 500, 700 and italic; Instrument Serif, the accent (--lenzi-font-accent), in its one
-   weight and italic; Bricolage Grotesque, the display font (--lenzi-font-display), in 700 and 800; Material Icons, filled. */
+   weight and italic; Bricolage Grotesque, the display font (--lenzi-font-display), in 700 and 800; Syne, the tagline
+   under a display name (--lenzi-font-tagline), in 600; Material Icons, filled. */
 @import '@fontsource/roboto/400.css';
 @import '@fontsource/roboto/400-italic.css';
 @import '@fontsource/roboto/500.css';
@@ -14,4 +15,5 @@
 @import '@fontsource/instrument-serif/400-italic.css';
 @import '@fontsource/bricolage-grotesque/700.css';
 @import '@fontsource/bricolage-grotesque/800.css';
+@import '@fontsource/syne/600.css';
 @import 'material-icons/iconfont/filled.css';

@@ -19,6 +19,7 @@ import { LenziCat } from '@lenzi/ui-kit/svgs';
 import { CATEGORIES, DOCS } from '../../registry';
 import { HOME_PHONE_SCENE, HOME_SCENE } from '../../scenes';
 import { KitSave, KitServer } from '../../shared/kit-server';
+import { LowkName } from '../../shared/lowk-name/lowk-name';
 import { PublicPages } from '../../shared/public-pages';
 
 /** The command that adds the kit to an app. */
@@ -47,6 +48,7 @@ const WHEN = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }
     LenziCat,
     LenziFigure,
     LenziFigureGrid,
+    LowkName,
     LenziGlassPage,
     LenziGlassSearch,
     LenziGlassSegmented,
@@ -69,14 +71,6 @@ export class OverviewPage {
 
   /** What whoever is looking may see (the admin chooses what the public sees). */
   private readonly shownDocs = computed(() => DOCS.filter((doc) => this.publicPages.shows(`components/${doc.id}`)));
-  /** The name's catchphrase, Lowk spelt out: each of its words under the name's letter it starts with. */
-  protected readonly catchphrase = "lenzi's own webkit";
-  protected readonly nameParts = [
-    { letter: 'L', word: "lenzi's" },
-    { letter: 'o', word: 'own' },
-    { letter: 'w', word: 'web' },
-    { letter: 'k', word: 'kit' },
-  ];
   protected readonly components = computed(() => this.shownDocs().length);
   protected readonly categories = computed(() => CATEGORIES.filter((category) => this.shownDocs().some((doc) => doc.category === category)).length);
 

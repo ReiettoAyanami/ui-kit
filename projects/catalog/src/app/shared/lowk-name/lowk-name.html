@@ -1,0 +1,15 @@
+@if (heading()) {
+  <h1 class="display">Lowk</h1>
+} @else {
+  <p class="display">Lowk</p>
+}
+<p
+  class="catchphrase"
+  [style.font-family]="font().family"
+  [style.font-weight]="font().weight ?? null"
+  [style.font-style]="font().style ?? null"
+  [style.font-size.em]="0.1 * (font().size ?? 1)"
+  [style.letter-spacing.em]="font().tracking ?? null"
+>
+  {{ catchphrase }}
+</p>

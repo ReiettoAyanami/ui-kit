@@ -1,0 +1,51 @@
+/* the faces not in the kit's fonts.css, for this page only */
+@import '@fontsource/fraunces/400-italic.css';
+@import '@fontsource/playfair-display/400-italic.css';
+@import '@fontsource/dm-serif-display/400-italic.css';
+@import '@fontsource/cormorant-garamond/500-italic.css';
+@import '@fontsource/caveat/500.css';
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/syne/600.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/ibm-plex-mono/400-italic.css';
+
+:host {
+  display: grid;
+  gap: 24px;
+}
+
+.lead {
+  max-width: 72ch;
+  margin: 0;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.proposal {
+  display: grid;
+  gap: 28px;
+  align-content: space-between;
+  min-height: 280px;
+}
+
+/* as large as the overview's name on a laptop */
+app-lowk-name {
+  font-size: 140px;
+}
+
+/* the face's name in bold, what it is under it */
+.about {
+  display: grid;
+  gap: 2px;
+}
+
+.label {
+  font: var(--mat-sys-title-small);
+  color: var(--mat-sys-on-surface);
+}
+
+.words {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}

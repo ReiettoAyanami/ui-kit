@@ -1,0 +1,30 @@
+/* the name, and its catchphrase centred under it: as wide as the name */
+:host {
+  display: grid;
+  justify-content: start;
+}
+
+.display,
+.catchphrase {
+  margin: 0;
+}
+
+/* the name, in the display font (lenzi, 2026-12-06, from the proposals: "19", Bricolage Grotesque) */
+.display {
+  font-family: var(--lenzi-font-display);
+  font-weight: 800;
+  font-size: 1em;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: var(--mat-sys-on-surface);
+}
+
+/* almost touching the name's foot, never over it (lenzi, 2026-12-10: "meno spacing in verticale, non sovrapposto, ma
+   quasi attaccato sotto"): into the space the name's line leaves under its letters, a sixth of its own size short */
+.catchphrase {
+  margin-top: -1.05em;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--mat-sys-primary);
+}
