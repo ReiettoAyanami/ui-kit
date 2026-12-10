@@ -47,8 +47,7 @@ export class App {
     { label: 'Highlights', icon: 'flare', link: '/highlights' },
     { label: 'Libraries', icon: 'inventory_2', link: '/libraries' },
     { label: 'History', icon: 'history', link: '/history' },
-    // the mockups, the admin's only (lenzi, 2026-12-10: "rendili disponibili con un tasto nella barra laterale solo per
-    // gli admin")
+    // the mockups, a section of their own (lenzi, 2026-12-10: "Fai magari una sezione mockups"), public but the private ones
     { label: 'Mockups', icon: 'science', link: '/mockups' },
   ];
 

@@ -22,11 +22,13 @@ export interface SiteEntry {
   /** What else it reads from the server: refused to the public while the page is hidden. */
   resources?: readonly string[];
   /**
-   * A mockup, what it tries (lenzi, 2026-12-10: "Tieni i mockup nella pagina e rendili disponibili con un tasto nella
-   * barra laterale solo per gli admin"): the admin's only, never the public's, listed on the Mockups page.
+   * A mockup, what it tries, listed on the Mockups page. Public, as the pages the admin may hide (lenzi, 2026-12-10:
+   * "prima mettile pubbliche poi quando te lo dico, te lo metti privato"); private when lenzi says so (`private`).
    */
   mockup?: string;
-  /** The admin's only, never the public's (without a toggle on the Admin page): the Mockups page. */
+  /** A mockup lenzi made private: the admin's only, never the public's, without a toggle on the Admin page. */
+  private?: boolean;
+  /** The admin's only, never the public's (without a toggle on the Admin page). */
   admin?: boolean;
 }
 
@@ -60,8 +62,9 @@ export const SITE = [
   // the player bar laid out and spaced in several ways, each measured live (lenzi, 2026-12-10: "lo spacing di sta barra é
   // strano, fammi una pagina di mockups per l'impaginazione, controlla bene padding e margini")
   { path: 'player-layouts', title: 'Player layouts', mockup: "Spowk's player bar laid out and spaced in several ways, measured." },
-  // the mockups above, listed for the admin, from a button in the drawer
-  { path: 'mockups', title: 'Mockups', admin: true },
+  // the mockups above, listed, from a button in the drawer: public, as they are (lenzi, 2026-12-10: "Fai magari una
+  // sezione mockups")
+  { path: 'mockups', title: 'Mockups' },
   { path: 'libraries', title: 'Libraries', resources: ['kit-src/libraries.json'] },
   { path: 'history', title: 'History', resources: ['api/history'] },
   { path: 'admin', title: 'Admin', always: true },
@@ -96,13 +99,13 @@ interface Piece {
 export const componentKey = (id: string): string => `components/${id}`;
 
 /** Every page there is: the fixed ones, and one per piece of the registry (always public: they are the catalog). */
-export function sitePages(pieces: readonly Piece[]): SitePage[] {
-  const fixed = (SITE as readonly SiteEntry[]).map((entry) => ({
+export function sitePages(pieces: readonly Piece[], entries: readonly SiteEntry[] = SITE): SitePage[] {
+  const fixed = entries.map((entry) => ({
     key: entry.path,
     title: entry.title,
     always: entry.always === true,
     resources: [...(entry.file ? [`kit-src/${entry.file}`] : []), ...(entry.resources ?? [])],
-    admin: entry.admin === true || entry.mockup !== undefined,
+    admin: entry.admin === true || entry.private === true,
   }));
   const components = pieces.map((piece) => ({
     key: componentKey(piece.id),

@@ -17,14 +17,23 @@ describe('the pages of the catalog', () => {
   it('the catalog itself is always public: the overview, the components, each piece; so is the Admin page', () => {
     const toggled = pages.filter((page) => !page.always && !page.admin).map((page) => page.key);
     // the highlights' page (2026-12-01) is the admin's to hide, as the variables' it tunes
-    expect(toggled.sort()).toEqual(['ai-rules', 'highlights', 'history', 'libraries', 'rules', 'variables']);
-    // the mockups and their list, the admin's only (2026-12-10): never public, no toggle
+    expect(toggled.sort()).toEqual(['ai-rules', 'highlights', 'history', 'home-grainy', 'libraries', 'list-layouts', 'list-lens', 'lowk-fonts', 'mockups', 'player-layouts', 'rules', 'tab-lens', 'variables']);
+    // the mockups and their list are public, the admin's to hide (2026-12-10: "prima mettile pubbliche"); none private yet
     const adminOnly = pages.filter((page) => page.admin).map((page) => page.key);
-    expect(adminOnly.sort()).toEqual(['home-grainy', 'list-layouts', 'list-lens', 'lowk-fonts', 'mockups', 'player-layouts', 'tab-lens']);
+    expect(adminOnly).toEqual([]);
     expect(pages.filter((page) => page.admin).every((page) => !page.always)).toBe(true);
     const addButton = pages.find((page) => page.key === 'components/add-button')!;
     expect(addButton.always).toBe(true);
     expect(addButton.resources).toContain('kit-src/src/lib/add-button/README.md');
+  });
+
+  it('a mockup is public, as the pages the admin may hide, until lenzi makes it private: then the admin’s only', () => {
+    const [open, closed] = sitePages([], [
+      { path: 'open-mockup', title: 'Open', mockup: 'Public.' },
+      { path: 'closed-mockup', title: 'Closed', mockup: 'Private.', private: true },
+    ]);
+    expect(open).toMatchObject({ key: 'open-mockup', always: false, admin: false });
+    expect(closed).toMatchObject({ key: 'closed-mockup', always: false, admin: true });
   });
 
   it('every fixed page is a route with its title, and every route but the not-found page asks who is looking', () => {

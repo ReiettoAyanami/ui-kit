@@ -14,9 +14,9 @@ test('the site map lists the fixed pages and one page per piece, with what each 
     assert.ok(keys.includes(key), key || 'the overview');
   }
   // the catalog itself is always public; the documents' pages are the admin's to hide (the highlights', 2026-12-01, too)
-  assert.deepEqual(pages.filter((page) => !page.always && !page.admin).map((page) => page.key).sort(), ['ai-rules', 'highlights', 'history', 'libraries', 'rules', 'variables']);
-  // the mockups and their list are the admin's only (2026-12-10)
-  assert.deepEqual(pages.filter((page) => page.admin).map((page) => page.key).sort(), ['home-grainy', 'list-layouts', 'list-lens', 'lowk-fonts', 'mockups', 'tab-lens']);
+  assert.deepEqual(pages.filter((page) => !page.always && !page.admin).map((page) => page.key).sort(), ['ai-rules', 'highlights', 'history', 'home-grainy', 'libraries', 'list-layouts', 'list-lens', 'lowk-fonts', 'mockups', 'player-layouts', 'rules', 'tab-lens', 'variables']);
+  // the mockups and their list are public (2026-12-10: "prima mettile pubbliche"); a private one is the admin's only
+  assert.deepEqual(pages.filter((page) => page.admin).map((page) => page.key), []);
 });
 
 test('every file a page reads exists in the kit', async () => {

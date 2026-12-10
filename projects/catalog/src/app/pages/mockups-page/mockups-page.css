@@ -1,6 +1,17 @@
+/* as far from the page's edges as the mockups themselves (List layouts' page) */
 :host {
   display: grid;
   gap: 24px;
+  box-sizing: border-box;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+@media (max-width: 599px) {
+  :host {
+    padding: 8px 12px 32px;
+  }
 }
 
 .lead {
