@@ -716,6 +716,9 @@ export class HomeGrainyPage {
   protected readonly full = signal(false);
 
   // the hero's numbers, as the overview counts them (every page: the mockup is not hidden from anyone)
+  /** The name's catchphrase, and its letters, spread across the name's width. */
+  protected readonly catchphrase = "lenzi's own webkit";
+  protected readonly catchphraseLetters = [...this.catchphrase];
   protected readonly components = DOCS.length;
   protected readonly categories = CATEGORIES.filter((category) => DOCS.some((doc) => doc.category === category)).length;
 

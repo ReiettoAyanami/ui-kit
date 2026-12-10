@@ -56,11 +56,22 @@
   color: var(--mat-sys-on-surface);
 }
 
+/* the name and its catchphrase, as wide as the name */
+.name {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  width: max-content;
+}
+
+/* its letters spread from the name's first letter to its last (lenzi, 2026-12-10: "più piccola e dev'essere larga come
+   la scritta sopra") */
 .catchphrase {
-  /* close under the name: into the column's gap (28px), short of its letters */
-  margin: calc(-28px + 0.2em) 0 0 0.15em;
+  display: flex;
+  justify-content: space-between;
+  margin: 0.3em 0 0;
   font-family: var(--lenzi-font-accent);
-  font-size: clamp(20px, 2vw, 32px);
+  font-size: clamp(15px, 1.4vw, 24px);
   font-style: italic;
   line-height: 1.05;
   color: var(--mat-sys-primary);

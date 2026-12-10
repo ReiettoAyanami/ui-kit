@@ -235,8 +235,13 @@
         <!-- the overview's hero, as it is (overview-page.html) -->
         <section class="hero" [style.min-height.px]="heroHeight()">
           <div class="hero-words">
-            <p class="display">Lowk</p>
-            <p class="catchphrase">lenzi's own webkit</p>
+            <div class="name">
+              <p class="display">Lowk</p>
+              <p class="catchphrase">
+                <span class="cdk-visually-hidden">{{ catchphrase }}</span>
+                @for (letter of catchphraseLetters; track $index) {<span aria-hidden="true">{{ letter === ' ' ? '\u00a0' : letter }}</span>}
+              </p>
+            </div>
             <span class="explore"><span class="rule" aria-hidden="true"></span>Scroll to explore<mat-icon aria-hidden="true">south</mat-icon></span>
           </div>
           <div class="hero-side">

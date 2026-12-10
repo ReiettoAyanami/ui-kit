@@ -10,9 +10,15 @@
     <div class="hero-words">
       <!-- lenzi, 2026-12-06: "Just lowk is okay enough, change font in another one, more square one", then "no
            catchphrase" -->
-      <h1 class="display">Lowk</h1>
-      <!-- lenzi, 2026-12-06: "come catchfrase metti \"lenzi's own webkit\"" -->
-      <p class="catchphrase">lenzi's own webkit</p>
+      <div class="name">
+        <h1 class="display">Lowk</h1>
+        <!-- lenzi, 2026-12-06: "come catchfrase metti \"lenzi's own webkit\""; 2026-12-10: "più piccola e dev'essere
+             larga come la scritta sopra": its letters spread across the name's width -->
+        <p class="catchphrase">
+          <span class="cdk-visually-hidden">{{ catchphrase }}</span>
+          @for (letter of catchphraseLetters; track $index) {<span aria-hidden="true">{{ letter === ' ' ? '\u00a0' : letter }}</span>}
+        </p>
+      </div>
       <button class="explore" type="button" (click)="explore()">
         <span class="rule" aria-hidden="true"></span>Scroll to explore<mat-icon aria-hidden="true">south</mat-icon>
       </button>

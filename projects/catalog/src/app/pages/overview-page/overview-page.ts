@@ -69,6 +69,9 @@ export class OverviewPage {
 
   /** What whoever is looking may see (the admin chooses what the public sees). */
   private readonly shownDocs = computed(() => DOCS.filter((doc) => this.publicPages.shows(`components/${doc.id}`)));
+  /** The name's catchphrase, and its letters, spread across the name's width. */
+  protected readonly catchphrase = "lenzi's own webkit";
+  protected readonly catchphraseLetters = [...this.catchphrase];
   protected readonly components = computed(() => this.shownDocs().length);
   protected readonly categories = computed(() => CATEGORIES.filter((category) => this.shownDocs().some((doc) => doc.category === category)).length);
 
