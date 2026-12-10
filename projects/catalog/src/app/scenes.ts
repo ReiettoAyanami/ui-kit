@@ -9,21 +9,23 @@ import { LenziScene } from '@lenzi/ui-kit/backgrounds';
  * every blob and scared of the pointer; a fleet of glass blob-boids that take the light and one of lamp
  * blob-boids, each melting into its own material ("una flotta di boidi normali, una flotta di boidi blob vetro
  * ... per ogni flotta un blob grande, un/due blob piccoli dello stesso materiale"). The blobs can be thrown.
+ * In the hero's deep violets, not the accent's pinkish lilac (lenzi, 2026-12-10, of the overview's Scenes tile: "Cambia
+ * il colore ... più deep viola che sto rosino"): the large lamp the hero's large one, the rest a step lighter each.
  */
 export const HOME_SCENE: LenziScene = {
   name: 'Home',
   blobs: [
-    { material: 'lamp', size: 0.2 },
+    { material: 'lamp', size: 0.2, colour: '#5f00c0' },
     { material: 'glass', size: 0.2 },
-    { material: 'lamp', size: 0.085 },
+    { material: 'lamp', size: 0.085, colour: '#7424e0' },
     { material: 'glass', size: 0.085 },
-    { material: 'lamp', size: 0.065 },
+    { material: 'lamp', size: 0.065, colour: '#7424e0' },
     { material: 'glass', size: 0.065 },
   ],
   fleets: [
-    { kind: 'boid', count: 380, colonies: 4 },
+    { kind: 'boid', count: 380, colonies: 4, colour: '#8f5cf5' },
     { kind: 'blob-boid', material: 'glass', count: 42, colonies: 3 },
-    { kind: 'blob-boid', material: 'lamp', count: 48, colonies: 3 },
+    { kind: 'blob-boid', material: 'lamp', count: 48, colonies: 3, colour: '#6a12d4' },
   ],
   follow: 'flee',
   throwable: true,
@@ -33,9 +35,9 @@ export const HOME_SCENE: LenziScene = {
 export const HOME_PHONE_SCENE: LenziScene = {
   name: 'Home on a phone',
   blobs: [
-    { material: 'lamp', size: 0.2 },
+    { material: 'lamp', size: 0.2, colour: '#5f00c0' },
     { material: 'glass', size: 0.2 },
-    { material: 'lamp', size: 0.085 },
+    { material: 'lamp', size: 0.085, colour: '#7424e0' },
   ],
   fleets: [],
   throwable: true,
