@@ -15,6 +15,7 @@
     "three/src/**/*.spec.ts",
     "http/src/**/*.spec.ts",
     "backgrounds/src/**/*.spec.ts",
-    "svgs/src/**/*.spec.ts"
+    "svgs/src/**/*.spec.ts",
+    "media/src/**/*.spec.ts"
   ]
 }

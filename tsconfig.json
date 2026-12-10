@@ -24,6 +24,9 @@
       ],
       "@lenzi/ui-kit/svgs": [
         "./projects/kit/svgs/src/public-api.ts"
+      ],
+      "@lenzi/ui-kit/media": [
+        "./projects/kit/media/src/public-api.ts"
       ]
     },
     "noImplicitReturns": true,

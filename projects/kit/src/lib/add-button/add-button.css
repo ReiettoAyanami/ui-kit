@@ -3,7 +3,7 @@
 :host {
   position: fixed;
   right: 16px;
-  bottom: calc(16px + var(--lenzi-shell-tabs-clearance, 0px) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(16px + var(--lenzi-shell-tabs-clearance, 0px) + var(--lenzi-shell-dock-clearance, 0px) + env(safe-area-inset-bottom, 0px));
   z-index: 10;
 }
 

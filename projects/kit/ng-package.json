@@ -42,6 +42,11 @@
       "output": "docs/svgs"
     },
     {
+      "input": "media/src",
+      "glob": "**/*.md",
+      "output": "docs/media"
+    },
+    {
       "input": ".",
       "glob": "{RULES,AI-RULES}.md",
       "output": "."

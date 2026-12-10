@@ -227,6 +227,51 @@
   display: none;
 }
 
+/* The dock (lenziShellDock; lenzi, 2026-12-10, for Spowk's player): a bar that floats at the bottom of every page, inside
+   the safe area, over the page and under the windows; as tall as --lenzi-dock-height, which what is in it takes as its
+   own height. Above the bar of pages when that one is at the bottom (a phone); beside it when upright. The page ends
+   above it (its space), and so do the "+" and the version (--lenzi-shell-dock-clearance). Empty, it is not there. */
+:root {
+  --lenzi-dock-height: 80px;
+}
+
+@media (max-width: 599px) {
+  :root {
+    --lenzi-dock-height: 64px;
+  }
+}
+
+:root:has(.lenzi-shell-dock > *) {
+  --lenzi-shell-dock-clearance: calc(var(--lenzi-dock-height) + var(--lenzi-float-gap));
+}
+
+.lenzi-shell-dock {
+  display: none;
+}
+
+.lenzi-shell-content > .lenzi-shell-dock:has(> *) {
+  position: fixed;
+  right: calc(var(--lenzi-float-gap) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--lenzi-float-gap) + var(--lenzi-shell-tabs-clearance, 0px) + env(safe-area-inset-bottom, 0px));
+  left: calc(var(--lenzi-float-gap) + env(safe-area-inset-left, 0px));
+  z-index: 9;
+  display: block;
+}
+
+.lenzi-shell-dock-space {
+  height: var(--lenzi-shell-dock-clearance, 0px);
+}
+
+.lenzi-shell-bare > .lenzi-shell-content > .lenzi-shell-dock,
+.lenzi-shell-bare > .lenzi-shell-content > .lenzi-shell-dock-space {
+  display: none;
+}
+
+/* beside the upright bar of pages */
+.lenzi-shell-tabs-upright > .lenzi-shell-content > .lenzi-shell-dock:has(> *) {
+  left: calc(var(--lenzi-tab-rail-width, 56px) + 2 * var(--lenzi-float-gap) + env(safe-area-inset-left, 0px));
+}
+
 /* Wider than a phone, with navigation 'bar': the bar upright on the left, in place of the drawer (lenzi, 2026-11-25:
    "mettimela anche su pc al posto di quella che abbiamo adesso ma in verticale a sinistra"), floating in the middle of
    the screen's height; the page (the top bar too) starts after it, and nothing needs to keep clear of its bottom. */

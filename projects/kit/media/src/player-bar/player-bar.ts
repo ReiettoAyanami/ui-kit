@@ -1,0 +1,65 @@
+import { Component, booleanAttribute, computed, input, model, numberAttribute, output } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+
+import { LenziGlassSlider } from '@lenzi/ui-kit/backgrounds';
+
+import { LenziMediaItem, LenziRepeat, lenziPlayTime } from '../media';
+
+/**
+ * The bar of what plays (lenzi, 2026-12-10, Spowk: "Come il catalogo del kit": the page over the scene, the player in a
+ * glass bar at the bottom): the cover, the title bold and who made it under it; shuffle, previous, play or pause, next,
+ * repeat; where it is, as the wave of Android's music player, with the times either side; the volume. On a phone the
+ * cover, the words, play and next, and where it is as a line along its foot. Put in the shell's dock
+ * (`lenziShellDock`), it floats at the bottom of every page and the pages end above it.
+ */
+@Component({
+  selector: 'lenzi-player-bar',
+  imports: [LenziGlassSlider, MatButtonModule, MatIconModule, MatTooltipModule],
+  templateUrl: './player-bar.html',
+  styleUrl: './player-bar.css',
+  host: { role: 'region', '[attr.aria-label]': 'label()', '[class.idle]': '!item()' },
+})
+export class LenziPlayerBar {
+  /** What plays; none: the bar says nothing plays, its controls off. */
+  readonly item = input<LenziMediaItem | null>(null);
+  readonly playing = input(false, { transform: booleanAttribute });
+  /** Where it is and how long it lasts, in seconds. */
+  readonly position = input(0, { transform: numberAttribute });
+  readonly duration = input(0, { transform: numberAttribute });
+  readonly shuffle = model(false);
+  readonly repeat = model<LenziRepeat>('off');
+  /** 0 to 100. */
+  readonly volume = model(70);
+  /** Its name for a screen reader. */
+  readonly label = input('Player');
+
+  /** Play or pause pressed (the app decides which, from `playing`). */
+  readonly toggled = output<void>();
+  readonly previous = output<void>();
+  readonly next = output<void>();
+  /** A place in it chosen, in seconds. */
+  readonly seek = output<number>();
+  /** The cover or the words tapped: open what plays. */
+  readonly opened = output<void>();
+
+  protected readonly time = lenziPlayTime;
+  protected readonly share = computed(() => (this.duration() > 0 ? Math.min(1, Math.max(0, this.position() / this.duration())) : 0));
+  protected readonly repeatIcon = computed(() => (this.repeat() === 'one' ? 'repeat_one' : 'repeat'));
+  protected readonly repeatLabel = computed(() => ({ off: 'Repeat', all: 'Repeat one', one: 'Do not repeat' })[this.repeat()]);
+  private volumeBefore = 70;
+
+  protected cycleRepeat(): void {
+    this.repeat.set(({ off: 'all', all: 'one', one: 'off' } as const)[this.repeat()]);
+  }
+
+  protected toggleMute(): void {
+    if (this.volume() > 0) {
+      this.volumeBefore = this.volume();
+      this.volume.set(0);
+    } else {
+      this.volume.set(this.volumeBefore || 70);
+    }
+  }
+}

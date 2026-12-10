@@ -1,0 +1,4 @@
+<lenzi-cover-header [title]="title()" [kind]="kind()" [lines]="lines()" [cover]="cover()" [shape]="artist() ? 'round' : 'square'">
+  <button lenziCoverActions mat-flat-button type="button" (click)="press('play')"><mat-icon>play_arrow</mat-icon>Play</button>
+  <button lenziCoverActions mat-button type="button" (click)="press('shuffle')"><mat-icon>shuffle</mat-icon>Shuffle</button>
+</lenzi-cover-header>

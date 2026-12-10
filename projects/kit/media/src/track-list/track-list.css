@@ -1,0 +1,205 @@
+:host {
+  display: block;
+  --lenzi-track-columns: 40px minmax(0, 1fr) 72px;
+}
+
+:host(.with-album) {
+  --lenzi-track-columns: 40px minmax(0, 3fr) minmax(0, 2fr) 72px;
+}
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: var(--lenzi-track-columns);
+  gap: 16px;
+  align-items: center;
+  padding: 0 16px;
+}
+
+/* the header: what each column is, small, over a hairline */
+.head {
+  height: 36px;
+  margin-bottom: 8px;
+  border-bottom: var(--lenzi-border) solid var(--mat-sys-outline-variant);
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.head .clock {
+  justify-self: end;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover,
+.row:focus-visible {
+  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.number > * {
+  grid-area: 1 / 1;
+}
+
+/* pointed at, its number becomes play */
+.row .play {
+  opacity: 0;
+}
+
+.row:hover .index,
+.row:focus-visible .index {
+  opacity: 0;
+}
+
+.row:hover .play,
+.row:focus-visible .play {
+  opacity: 1;
+  color: var(--mat-sys-on-surface);
+}
+
+.main {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+.cover {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 6px;
+  background-color: var(--mat-sys-surface-container-high);
+}
+
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.words {
+  display: grid;
+  min-width: 0;
+}
+
+.title,
+.by,
+.album-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font: var(--mat-sys-body-large);
+  font-weight: 700;
+}
+
+.by,
+.album-name {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.length {
+  justify-self: end;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+/* the one that plays: its title in the accent */
+.current .title,
+.current .index {
+  color: var(--mat-sys-primary);
+}
+
+/* a moving sign in place of its number while it plays */
+.bars {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 14px;
+}
+
+.bars span {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background-color: var(--mat-sys-primary);
+  transform-origin: bottom;
+  animation: lenzi-track-bar 0.9s ease-in-out infinite alternate;
+}
+
+.bars span:nth-child(2) {
+  animation-delay: -0.3s;
+}
+
+.bars span:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+@keyframes lenzi-track-bar {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bars span {
+    animation: none;
+    transform: scaleY(0.7);
+  }
+}
+
+/* a phone: no header, no album */
+@media (max-width: 599px) {
+  :host,
+  :host(.with-album) {
+    --lenzi-track-columns: 28px minmax(0, 1fr) auto;
+  }
+
+  .head,
+  .album-name {
+    display: none;
+  }
+
+  .row {
+    gap: 12px;
+    padding: 6px 8px;
+  }
+}

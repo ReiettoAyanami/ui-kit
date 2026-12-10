@@ -13,3 +13,5 @@
   do not add a top margin for the bar.
 - Never: a second toolbar, a permanent side navigation, a bottom navigation bar, a drawer that stays open on
   desktop. lenzi chose the drawer on every screen.
+- A bar that stays at the bottom of every page (a player): `lenziShellDock` on it, once, in the shell. Never a
+  `position: fixed` bar of the app's own: the shell keeps the pages, the "+" and the version clear of the dock.

@@ -1,0 +1,16 @@
+<div class="stage">
+  <lenzi-player-bar
+    [item]="item()"
+    [playing]="playing()"
+    [position]="position()"
+    [duration]="duration()"
+    [(shuffle)]="shuffle"
+    [(repeat)]="repeat"
+    [(volume)]="volume"
+    (toggled)="toggle()"
+    (next)="move(1)"
+    (previous)="move(-1)"
+    (seek)="seek($event)"
+    (opened)="opened()"
+  />
+</div>

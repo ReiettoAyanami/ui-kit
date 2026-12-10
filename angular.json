@@ -34,7 +34,8 @@
               "../three/**/*.spec.ts",
               "../http/**/*.spec.ts",
               "../backgrounds/**/*.spec.ts",
-              "../svgs/**/*.spec.ts"
+              "../svgs/**/*.spec.ts",
+              "../media/**/*.spec.ts"
             ]
           }
         }

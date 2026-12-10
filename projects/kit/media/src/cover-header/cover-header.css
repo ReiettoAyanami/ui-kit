@@ -1,0 +1,83 @@
+:host {
+  display: flex;
+  gap: 32px;
+  align-items: flex-end;
+  --lenzi-cover-size: clamp(160px, 22vw, 240px);
+}
+
+.cover {
+  flex: none;
+  width: var(--lenzi-cover-size);
+  height: var(--lenzi-cover-size);
+  overflow: hidden;
+  border-radius: 16px;
+  background-color: var(--mat-sys-surface-container-high);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.45);
+}
+
+:host(.round) .cover {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.words {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.kind {
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* the one name the page shows large (RULES.md, Typography: the display font, once on a screen) */
+.title {
+  margin: 0 0 8px;
+  max-width: 100%;
+  font-family: var(--lenzi-font-display);
+  font-weight: 800;
+  font-size: clamp(36px, 6vw, 88px);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.actions:empty {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  :host {
+    flex-direction: column;
+    gap: 20px;
+    align-items: center;
+    text-align: center;
+    --lenzi-cover-size: min(62vw, 240px);
+  }
+
+  .words {
+    justify-items: center;
+  }
+}

@@ -39,6 +39,10 @@
     <ng-template #actions><ng-content select="[lenziShellActions]" /></ng-template>
     <div class="lenzi-shell-below"><ng-content select="[lenziShellBelow]" /></div>
     <ng-content />
+    <!-- a bar that stays at the bottom of every page (lenziShellDock: a player's; lenzi, 2026-12-10, Spowk): the pages end
+         above it (this space), it floats over them, above the bar of pages on a phone -->
+    <div class="lenzi-shell-dock-space" aria-hidden="true"></div>
+    <div class="lenzi-shell-dock"><ng-content select="[lenziShellDock]" /></div>
     <!-- the navigation as a bar, floating at the bottom (navigation 'bar', or 'auto' on a phone) -->
     <div class="lenzi-shell-tabs"><ng-content select="[lenziShellTabs]" /></div>
   </mat-sidenav-content>

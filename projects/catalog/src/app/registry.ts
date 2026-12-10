@@ -49,6 +49,7 @@ export const CATEGORIES = [
   'Layout',
   'Actions and inputs',
   'Data',
+  'Media',
   'Feedback',
   'Dialogs',
   'Services',
@@ -59,7 +60,7 @@ export const CATEGORIES = [
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export type Entry = '@lenzi/ui-kit' | '@lenzi/ui-kit/charts' | '@lenzi/ui-kit/three' | '@lenzi/ui-kit/http' | '@lenzi/ui-kit/backgrounds' | '@lenzi/ui-kit/svgs' | 'styles';
+export type Entry = '@lenzi/ui-kit' | '@lenzi/ui-kit/charts' | '@lenzi/ui-kit/three' | '@lenzi/ui-kit/http' | '@lenzi/ui-kit/backgrounds' | '@lenzi/ui-kit/svgs' | '@lenzi/ui-kit/media' | 'styles';
 
 export interface KitDoc {
   id: string;
@@ -106,6 +107,8 @@ const plain = (name: string, value: Value | undefined, standard: Value) => (valu
 
 /** A glass control's files: its own and the lens they share. */
 const glassControl = (folder: string) => [...['ts', 'html', 'css', 'spec.ts'].map((extension) => `backgrounds/src/glass-controls/${folder}/${folder}.${extension}`), 'backgrounds/src/glass-controls/lens.ts'];
+/** A media piece's files (`@lenzi/ui-kit/media`): its own and the types and time they share. */
+const mediaPiece = (folder: string) => [...['ts', 'html', 'css', 'spec.ts'].map((extension) => `media/src/${folder}/${folder}.${extension}`), 'media/src/media.ts'];
 const BACKGROUND_FILES = (folder: string) => ['ts', 'html', 'css', 'spec.ts'].map((extension) => `backgrounds/src/${folder}/${folder}.${extension}`);
 const GLOW_FILES = ['backgrounds/src/glow-background/glow-background.ts', 'backgrounds/src/glow-background/glow-background.css', 'backgrounds/src/engine/glow-engine.ts', 'backgrounds/src/engine/color.ts'];
 /** A knob's shapes: the kit's three and the blobs' (LenziGlassKnob, 2026-11-26). */
@@ -585,6 +588,95 @@ usageLanguage: 'html',
 </lenzi-shelf>`,
     usageLanguage: 'html',
     height: 420,
+  },
+  // Media ---------------------------------------------------------------------------------------
+  {
+    id: 'player-bar',
+    name: 'Player bar',
+    category: 'Media',
+    summary: 'The bar of what plays, at the bottom of every page: the cover and the title, the controls, the wave of where it is, the volume.',
+    api: '<lenzi-player-bar lenziShellDock>',
+    entry: '@lenzi/ui-kit/media',
+    origin: 'Spowk, the Spotify client (lenzi, 2026-12-10: the player "in una barra di vetro in basso")',
+    files: [...mediaPiece('player-bar'), 'src/lib/app-shell/app-shell.css'],
+    ...docs('media/src/player-bar'),
+    demo: () => import('./demos/player-bar-demo/player-bar-demo').then((m) => m.PlayerBarDemo),
+    controls: [{ key: 'nothing', label: 'Nothing playing', type: 'boolean', default: false, code: { match: /\[item\]="null"/ } }],
+    usage: (v) => `<lenzi-player-bar
+  lenziShellDock
+  [item]="${v['nothing'] === true ? 'null' : 'now()'}"
+  [playing]="playing()"
+  [position]="position()"
+  [duration]="duration()"
+  [(shuffle)]="shuffle"
+  [(repeat)]="repeat"
+  [(volume)]="volume"
+  (toggled)="player.toggle()"
+  (next)="player.next()"
+  (previous)="player.previous()"
+  (seek)="player.seek($event)"
+/>`,
+    usageLanguage: 'html',
+    height: 240,
+  },
+  {
+    id: 'track-list',
+    name: 'Track list',
+    category: 'Media',
+    summary: 'The tracks of a playlist, an album, a search: a row each, the title bold and who made it under it; a tap plays it.',
+    api: '<lenzi-track-list>',
+    entry: '@lenzi/ui-kit/media',
+    origin: 'Spowk, the Spotify client (lenzi, 2026-12-10)',
+    files: mediaPiece('track-list'),
+    ...docs('media/src/track-list'),
+    demo: () => import('./demos/track-list-demo/track-list-demo').then((m) => m.TrackListDemo),
+    controls: [
+      { key: 'album', label: 'Album column', type: 'boolean', default: true, code: { absent: /\[album\]="false"/ } },
+      { key: 'covers', label: 'Covers', type: 'boolean', default: true },
+    ],
+    usage: (v) => `<lenzi-track-list
+  [label]="playlist.name"
+  [tracks]="tracks()"${v['covers'] === false ? '' : '\n  covers'}${v['album'] === false ? '\n  [album]="false"' : ''}
+  [current]="nowId()"
+  [playing]="playing()"
+  (played)="player.playFrom(playlist, $event.index)"
+/>`,
+    usageLanguage: 'html',
+    height: 460,
+  },
+  {
+    id: 'cover-header',
+    name: 'Cover header',
+    category: 'Media',
+    summary: 'The top of a page of one thing with a cover: the cover large, the kind, the name in the display font, its facts and its actions.',
+    api: '<lenzi-cover-header>',
+    entry: '@lenzi/ui-kit/media',
+    origin: 'Spowk, the Spotify client (lenzi, 2026-12-10)',
+    files: mediaPiece('cover-header'),
+    ...docs('media/src/cover-header'),
+    demo: () => import('./demos/cover-header-demo/cover-header-demo').then((m) => m.CoverHeaderDemo),
+    controls: [
+      {
+        key: 'shape',
+        label: 'Cover',
+        type: 'select',
+        default: 'square',
+        options: [
+          { value: 'square', label: 'square (an album, a playlist)' },
+          { value: 'round', label: 'round (a person)' },
+        ],
+      },
+    ],
+    usage: (v) => `<lenzi-cover-header
+  kind="Album"
+  [title]="album.name"
+  [cover]="album.cover"
+  [lines]="[album.artist, album.year, album.length]"${v['shape'] === 'round' ? '\n  shape="round"' : ''}
+>
+  <button lenziCoverActions mat-flat-button (click)="play()"><mat-icon>play_arrow</mat-icon>Play</button>
+</lenzi-cover-header>`,
+    usageLanguage: 'html',
+    height: 380,
   },
   // Actions and inputs --------------------------------------------------------------------------
   {

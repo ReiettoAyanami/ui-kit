@@ -1,0 +1,48 @@
+<div class="head" aria-hidden="true">
+  <span class="number">#</span>
+  <span>Title</span>
+  @if (album()) {
+    <span class="album-name">Album</span>
+  }
+  <mat-icon class="clock" aria-hidden="true">schedule</mat-icon>
+</div>
+<ol class="rows" [attr.aria-label]="label()">
+  @for (track of tracks(); track track.id; let i = $index) {
+    <li>
+      <button
+        type="button"
+        class="row"
+        [class.current]="track.id === current()"
+        [attr.aria-current]="track.id === current() ? 'true' : null"
+        [attr.aria-label]="'Play ' + track.title + ', ' + track.by"
+        (click)="played.emit({ track, index: i })"
+      >
+        <span class="number">
+          @if (track.id === current() && playing()) {
+            <span class="bars" aria-hidden="true"><span></span><span></span><span></span></span>
+          } @else {
+            <span class="index">{{ i + 1 }}</span>
+            <mat-icon class="play" aria-hidden="true">play_arrow</mat-icon>
+          }
+        </span>
+        <span class="main">
+          @if (covers()) {
+            <span class="cover" aria-hidden="true">
+              @if (track.cover) {
+                <img [src]="track.cover" alt="" loading="lazy" />
+              }
+            </span>
+          }
+          <span class="words">
+            <span class="title">{{ track.title }}</span>
+            <span class="by">{{ track.by }}</span>
+          </span>
+        </span>
+        @if (album()) {
+          <span class="album-name">{{ track.album }}</span>
+        }
+        <span class="length">{{ time(track.duration) }}</span>
+      </button>
+    </li>
+  }
+</ol>
