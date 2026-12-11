@@ -25,16 +25,21 @@
     <div class="scroller">
       <div class="content">
         <!-- the frost: from the hero's foot to the page's end, cut by the grainy band at its top, whole under it -->
-        @if (band(); as image) {
-          <div
-            class="frost"
-            aria-hidden="true"
-            [class.see-mask]="view() === 'mask'"
-            [style.top.px]="frostTop()"
-            [style.--band]="image"
-            [style.--band-height.px]="bandHeight()"
-            [style.--frost-blur.px]="blurPx()"
-          ></div>
+        <!-- two of them, taking turns (2026-12-11, the frost was gone at every new mask: lenzi, "continua a flashare di
+             nero"): a new mask goes on the one not shown, which is shown once the mask has come in -->
+        @for (slot of slots; track slot) {
+          @if (masks()[slot]; as image) {
+            <div
+              class="frost"
+              aria-hidden="true"
+              [class.waiting]="active() !== slot"
+              [class.see-mask]="view() === 'mask'"
+              [style.top.px]="frostTop()"
+              [style.--band]="image"
+              [style.--band-height.px]="bandHeight()"
+              [style.--frost-blur.px]="blurPx()"
+            ></div>
+          }
         }
 
         <div class="stage" [style.zoom]="stage().scale">

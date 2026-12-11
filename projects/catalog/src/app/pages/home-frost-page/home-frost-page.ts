@@ -29,11 +29,20 @@ export const FROST_BLURS: Readonly<Record<FrostBlur, number>> = { light: 10, med
 /** The home is laid out as on a window this wide, then shrunk to the screen (as on the Home grainy page). */
 const DESIGN_WIDTH = 1440;
 
-/** The band the frost comes in over, px of the home's layout: under it the frost is whole. */
-export const FROST_BAND = 560;
+/**
+ * The band the frost comes in over, px of the home's layout: under it the frost is whole. Shorter, so a little sharper
+ * (lenzi, 2026-12-11: "rendi la sfocatura meno lunga, leggermente più netta"; it was 560).
+ */
+export const FROST_BAND = 380;
+
+/** How far above the hero's foot the frost starts, px of the home's layout (lenzi, 2026-12-11: "Fallo partire da leggermente più in alto"). */
+export const FROST_RAISE = 56;
 
 /** At most this many pictures a second for the dynamic mask (each one drawn, then made a picture for CSS's mask). */
 const MASK_FPS = 15;
+
+/** Frames a new mask waits on the frost not shown before that frost is shown. */
+const SWAP_FRAMES = 3;
 
 /**
  * The kit's grainy gradients as a mask over the band: black (clear) at the top, white (frosted) at the foot, three
@@ -162,13 +171,21 @@ export class HomeFrostPage {
   });
   /** The hero's height on the stage, as the home's: the window's less the top bar. */
   protected readonly heroHeight = computed(() => Math.max(420, this.stage().height - 112));
-  /** Where the frost starts on the screen: right under "Scroll to explore", the hero's foot. */
-  protected readonly frostTop = computed(() => this.heroHeight() * this.stage().scale);
+  /** Where the frost starts on the screen: a little above the hero's foot, by "Scroll to explore". */
+  protected readonly frostTop = computed(() => (this.heroHeight() - FROST_RAISE) * this.stage().scale);
   /** The band it comes in over, px on the screen. */
   protected readonly bandHeight = computed(() => Math.round(FROST_BAND * this.stage().scale));
 
-  /** The band's mask as a CSS image; null until the first is drawn. */
-  protected readonly band = signal<string | null>(null);
+  /**
+   * The band's mask as a CSS image, on two frosts taking turns; null until the first is drawn. A new mask goes on the
+   * one not shown and it is shown a few frames later, when the browser has the picture: put straight on the frost
+   * shown, the frost was gone until the picture came in, nearly always with a new one every 66 ms (lenzi, 2026-12-11:
+   * "continua a flashare di nero").
+   */
+  protected readonly masks = signal<readonly [string | null, string | null]>([null, null]);
+  /** Which of the two frosts is shown. */
+  protected readonly active = signal(0);
+  protected readonly slots = [0, 1] as const;
   /** No WebGL here: the kit's grainy gradients cannot be drawn, so the band is a plain gradient. */
   protected readonly unavailable = signal(false);
 
@@ -176,7 +193,8 @@ export class HomeFrostPage {
 
   private renderer: GrainyRenderer | null = null;
   private canvas: HTMLCanvasElement | null = null;
-  private shown: string | null = null;
+  /** The picture each frost has, to let it go when it is replaced. */
+  private readonly urls: [string | null, string | null] = [null, null];
   private run = 0;
 
   constructor() {
@@ -205,7 +223,7 @@ export class HomeFrostPage {
     });
     destroyRef.onDestroy(() => {
       this.run++;
-      this.swap(null);
+      this.release();
       this.renderer?.dispose();
       this.renderer = null;
     });
@@ -215,8 +233,9 @@ export class HomeFrostPage {
   private start(gradient: FrostGradient, width: number, height: number): void {
     const run = ++this.run;
     if (gradient === 'css' || !this.renderer) {
-      this.swap(null);
-      this.band.set(gradient === 'css' ? cssGrainyImage(width, height) : 'linear-gradient(#000 15%, #fff 90%)');
+      this.release();
+      this.active.set(0);
+      this.masks.set([gradient === 'css' ? cssGrainyImage(width, height) : 'linear-gradient(#000 15%, #fff 90%)', null]);
       return;
     }
     const view = this.document.defaultView;
@@ -230,7 +249,7 @@ export class HomeFrostPage {
         if (url) URL.revokeObjectURL(url);
         return;
       }
-      if (url) this.swap(url);
+      if (url) await this.swap(url, run);
       if (gradient === 'dynamic') {
         const spent = (view?.performance.now() ?? 0) - at;
         setTimeout(next, Math.max(0, 1000 / MASK_FPS - spent));
@@ -259,11 +278,38 @@ export class HomeFrostPage {
     return url;
   }
 
-  /** Shows a mask and lets the one before it go. */
-  private swap(url: string | null): void {
-    const before = this.shown;
-    this.shown = url;
-    if (url) this.band.set(`url("${url}")`);
-    if (before) setTimeout(() => URL.revokeObjectURL(before), 500);
+  /**
+   * Puts a mask on the frost not shown, waits until the browser has drawn it there (a few frames: the picture is
+   * decoded when it is first drawn), then shows that frost and hides the other, in one change.
+   */
+  private async swap(url: string, run: number): Promise<void> {
+    const next = this.masks()[this.active()] === null ? this.active() : 1 - this.active();
+    const before = this.urls[next];
+    this.urls[next] = url;
+    this.masks.update((masks) => (next === 0 ? [`url("${url}")`, masks[1]] : [masks[0], `url("${url}")`]));
+    if (before) URL.revokeObjectURL(before);
+    if (next !== this.active()) {
+      await this.frames(SWAP_FRAMES);
+      if (run !== this.run) return;
+      this.active.set(next);
+    }
+  }
+
+  /** Waits that many frames. */
+  private frames(count: number): Promise<void> {
+    const view = this.document.defaultView;
+    return new Promise((done) => {
+      const step = (left: number) => (left <= 0 || !view ? done() : view.requestAnimationFrame(() => step(left - 1)));
+      step(count);
+    });
+  }
+
+  /** Lets both pictures go. */
+  private release(): void {
+    for (const slot of this.slots) {
+      const url = this.urls[slot];
+      if (url) setTimeout(() => URL.revokeObjectURL(url), 500);
+      this.urls[slot] = null;
+    }
   }
 }

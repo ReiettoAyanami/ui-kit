@@ -282,6 +282,11 @@ app-lowk-name {
   pointer-events: none;
 }
 
+/* The one not shown, its new mask coming in (no frost on frost meanwhile: never both at once) */
+.frost.waiting {
+  opacity: 0;
+}
+
 /* The mask: the mask itself, white where it frosts */
 .frost.see-mask {
   -webkit-backdrop-filter: none;
