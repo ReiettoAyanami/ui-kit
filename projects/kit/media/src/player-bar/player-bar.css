@@ -138,14 +138,16 @@
 .side {
   grid-area: side;
   display: flex;
-  gap: 4px;
+  gap: 8px;
   align-items: center;
   justify-content: flex-end;
   min-width: 0;
 }
 
-/* a control: 40 round, its icon 24 in the muted text colour on a solid circle (lenzi, 2026-12-11: "metti ogni icona
-   su un cerchio solido"), the text colour pointed at */
+/* a control: 34 round, its icon 20 in the muted text colour on a solid circle (lenzi, 2026-12-11: "metti ogni icona
+   su un cerchio solido", then "leggermente piú spacing tra questi tasti e leggermente piú piccoli ... il play piú
+   grande dei lati": they were 40 and 24, 4 apart at the end; play stays 40), the text colour pointed at; all their
+   middles on the line's */
 .icon,
 .play {
   position: relative;
@@ -163,16 +165,17 @@
 }
 
 .icon {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   background-color: var(--mat-sys-surface-container-highest);
   color: var(--mat-sys-on-surface-variant);
 }
 
-.icon mat-icon {
-  width: 24px;
-  height: 24px;
-  font-size: 24px;
+.icon mat-icon,
+.ghost mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
 }
 
 .icon:not(:disabled):hover {
@@ -275,8 +278,8 @@
   top: 50%;
   left: 50%;
   display: grid;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   color: var(--mat-sys-on-surface);
   translate: -50% -50%;
   pointer-events: none;
@@ -339,8 +342,8 @@
 /* the volume's icon: muted, the waves go out and the slash is drawn from the foot up, cutting the speaker; below half,
    the outer wave out */
 .speaker {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   overflow: visible;
   fill: currentColor;
 }

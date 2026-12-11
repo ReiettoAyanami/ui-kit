@@ -21,9 +21,10 @@ bottom; and "i pezzi nuovi ... nel kit").
   it is, as wide as all of it, with its times. The cover 76, square, as tall as both lines, corner 12.
 - **Liquid Glass** behind it, bending whatever the app, a little blur, **a dark grey**, a little see-through (2026-12-11,
   after a violet ever darker and less saturated: "grigio meglio mi sa"); no border (highlights or a border, never both).
-- **Play white**, as the knobs, 40 (its icon 28); the other buttons 40 (icons 24), **each on a solid circle**
-  (lenzi, 2026-12-11: "metti ogni icona su un cerchio solido"). Shuffle and repeat on are in the accent, with a dot
-  under them; repeat goes off, all, one.
+- **Play white**, as the knobs, 40 (its icon 28); the other buttons 34 (icons 20), 8 apart at the end, **each on a
+  solid circle** (lenzi, 2026-12-11: "metti ogni icona su un cerchio solido"), their middles on the line's
+  ("leggermente piú spacing tra questi tasti e leggermente piú piccoli ... il play piú grande dei lati"). Shuffle and
+  repeat on are in the accent, with a dot under them; repeat goes off, all, one.
 - **Where it is: the track's bars, as SoundCloud's** (`LenziSoundWave` as the slider's rail): its loudness along it
   (`peaks`), alive with the sound (`level`), dots that grow into round bars when it plays, still when paused. The knob
   the upright pill, 8 × 28, its lens strong (`KNOB_STRONG_LENS`).
