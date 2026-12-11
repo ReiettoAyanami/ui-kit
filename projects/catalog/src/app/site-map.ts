@@ -75,6 +75,11 @@ export const SITE = [
   { path: 'player-spacing', title: 'Player spacing', mockup: "Spowk's bar spaced up and down three ways, its lines measured; the lyrics' window on hover." },
   // H perfected, a page of its own (lenzi, 2026-12-11: "the h let's make me a page")
   { path: 'player-h', title: 'Player H', mockup: "Spowk's bar H perfected: H as chosen and H refined, each measured." },
+  // Spowk's home as a mosaic, piece by piece (lenzi, 2026-12-11: "let's make some mockups for the homepage, I want a
+  // mosaic like thing ... we gotta do something to replace not existing images and rework the individual tabs a bit")
+  { path: 'spowk-home', title: 'Spowk home', mockup: "Spowk's home as a mosaic: one wall, ribbons, a spotlight." },
+  { path: 'spowk-covers', title: 'Spowk covers', mockup: "What stands for a missing cover on Spowk's home: a monogram, four of its own, a type cover." },
+  { path: 'spowk-cards', title: 'Spowk cards', mockup: "Spowk's home's card: caption, tinted, frosted." },
   { path: 'player-glass', title: 'Player glass', mockup: "Spowk's player bar of Liquid Glass: squarer, the volume in a popup, the knob's light." },
   // the mockups above, listed, from a button in the drawer: public, as they are (lenzi, 2026-12-10: "Fai magari una
   // sezione mockups")

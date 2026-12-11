@@ -1,0 +1,494 @@
+/* Spowk's home, mockups: the mosaics, the missing covers, the cards (the Player H page's frame). */
+.page {
+  box-sizing: border-box;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 24px;
+}
+
+.parts .on {
+  background-color: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 48px;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+
+.choose {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.note {
+  max-width: 90ch;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* Spowk's page, dark, as the app has it behind its glass */
+.stage {
+  min-width: 0;
+  padding: 24px;
+  border-radius: 24px;
+  background-color: var(--mat-sys-surface-container-lowest);
+  overflow: hidden;
+}
+
+/* ---- the mosaic: never a grid, never columns; uneven widths, each starting a little lower or higher ---- */
+
+.wall {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+}
+
+.spot {
+  /* its own width, grown a little so a row reaches across (never past a third more: still uneven) */
+  flex: 1 1 auto;
+  width: min(var(--w), calc(50% - 8px));
+  max-width: calc(var(--w) * 1.3);
+  margin-top: var(--drop);
+}
+
+.row-title {
+  margin: 16px 0 8px;
+  font: var(--mat-sys-title-large);
+  font-weight: 700;
+}
+
+.row-title:first-child {
+  margin-top: 0;
+}
+
+/* a row, sideways within itself: uneven widths, staggered up and down */
+.ribbon {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.ribbon .spot {
+  flex: none;
+  width: var(--w);
+}
+
+/* the spotlight: what was played last in its cover's colour, the quick ones staggered beside it */
+.spotlight-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.spotlight {
+  display: flex;
+  flex: 1 1 440px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 24px;
+  padding: 24px;
+  border-radius: 28px;
+  background: linear-gradient(140deg, var(--tint), color-mix(in srgb, var(--tint) 35%, black));
+  color: white;
+}
+
+.spotlight-cover {
+  width: 180px;
+  height: 180px;
+  border-radius: 16px;
+  object-fit: cover;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
+}
+
+.spotlight-words {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.spotlight-title {
+  font: var(--mat-sys-display-small);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.spotlight .line {
+  color: rgb(255 255 255 / 0.75);
+}
+
+.spotlight-play {
+  margin-top: 8px;
+}
+
+.quick {
+  display: flex;
+  flex: 1 1 320px;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 10px;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(calc(var(--w) * 0.8), 100%);
+  height: 56px;
+  margin-top: var(--drop);
+  overflow: hidden;
+  border-radius: 12px;
+  background-color: var(--mat-sys-surface-container-high);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+
+.pill:hover {
+  background-color: var(--mat-sys-surface-container-highest);
+}
+
+.pill-art {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  container-type: inline-size;
+}
+
+.pill .title {
+  padding-right: 12px;
+}
+
+/* ---- a card: caption (the default), tinted, frosted ---- */
+
+.card {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.art {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 12px;
+  background-color: var(--mat-sys-surface-container-high);
+  container-type: inline-size;
+}
+
+.round .art {
+  border-radius: 50%;
+}
+
+.cover-img,
+.four img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.title,
+.line,
+.eyebrow {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}
+
+.line {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.eyebrow {
+  font: var(--mat-sys-label-small);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mat-sys-primary);
+}
+
+/* caption: the cover, its words under it; the pointer lifts it and Play comes up in its corner */
+.caption {
+  gap: 2px;
+}
+
+.caption .art {
+  margin-bottom: 8px;
+  transition: translate 200ms cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 200ms;
+}
+
+.caption:hover .art,
+.caption:focus-visible .art {
+  translate: 0 -4px;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.45);
+}
+
+.play {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.4);
+}
+
+.caption .play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  opacity: 0;
+  translate: 0 8px;
+  transition: opacity 150ms, translate 250ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.caption.round .play {
+  right: 14%;
+  bottom: 14%;
+}
+
+.caption:hover .play,
+.caption:focus-visible .play {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* tinted: the card in its cover's colour, the cover inset, white words */
+.tinted {
+  gap: 12px;
+  padding: 12px;
+  border-radius: 20px;
+  background-color: var(--tint);
+  color: white;
+  transition: translate 200ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.tinted:hover {
+  translate: 0 -3px;
+}
+
+.tinted .art {
+  box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
+}
+
+.tinted .words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding-right: 44px;
+}
+
+.tinted .line {
+  color: rgb(255 255 255 / 0.72);
+}
+
+.tinted .play {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 36px;
+  height: 36px;
+  background-color: white;
+  color: black;
+}
+
+/* frosted: the cover all over it, its words on frosted glass at its foot, its kind in a corner */
+.frosted {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 20px;
+  color: white;
+}
+
+.frosted .art {
+  position: absolute;
+  inset: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.frosted .kind {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background-color: rgb(20 18 24 / 0.4);
+  backdrop-filter: blur(12px);
+}
+
+.frosted .kind mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.frosted .strip {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background-color: rgb(20 18 24 / 0.42);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+.frosted .line {
+  color: rgb(255 255 255 / 0.75);
+}
+
+/* ---- what stands for a missing cover ---- */
+
+/* its initials, large, on two colours of its own */
+.monogram {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--a) 70%, black), color-mix(in srgb, var(--b) 40%, black));
+  font-size: 38cqi;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: rgb(255 255 255 / 0.92);
+}
+
+/* a playlist: its first four tracks' covers */
+.four {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+}
+
+/* an artist or an album: its kind's sign on a colour of its own */
+.sign {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--a) 55%, black), color-mix(in srgb, var(--a) 18%, black));
+  color: rgb(255 255 255 / 0.8);
+}
+
+.sign mat-icon {
+  width: auto;
+  height: auto;
+  font-size: 40cqi;
+}
+
+/* a grainy gradient of its own, its name set on it, as Spotify's mixes */
+.type {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 25% 20%, color-mix(in srgb, var(--b) 85%, transparent), transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--a) 80%, black), #0e0c12);
+}
+
+.type::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.45;
+}
+
+.type-name {
+  position: absolute;
+  z-index: 1;
+  right: 9%;
+  bottom: 8%;
+  left: 9%;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13cqi;
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: white;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* on a round cover (an artist) the name in its middle, where the circle has room */
+.round .type-name {
+  top: 50%;
+  bottom: auto;
+  translate: 0 -50%;
+  text-align: center;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 32px;
+  }
+
+  .stage {
+    padding: 16px 12px;
+  }
+
+  .spotlight-cover {
+    width: 120px;
+    height: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption .art,
+  .caption .play,
+  .tinted {
+    transition: none;
+  }
+}
