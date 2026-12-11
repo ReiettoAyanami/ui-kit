@@ -39,9 +39,9 @@ const DESIGN_WIDTH = 1440;
 /**
  * The band the frost comes in over, px of the home's layout: under it the frost is whole. Shorter, so a little sharper
  * (lenzi, 2026-12-11: "rendi la sfocatura meno lunga, leggermente più netta", then "La linea tra non blur e blur ci
- * mette ancora troppo"; it was 560, then 380).
+ * mette ancora troppo", then "molto più netto"; it was 560, then 380, then 220).
  */
-export const FROST_BAND = 220;
+export const FROST_BAND = 100;
 
 /** How far above the hero's foot the frost starts, px of the home's layout (lenzi, 2026-12-11: "Fallo partire da leggermente più in alto"). */
 export const FROST_RAISE = 56;
