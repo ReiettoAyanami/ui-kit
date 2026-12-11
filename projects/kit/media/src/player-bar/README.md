@@ -37,8 +37,8 @@ bottom; and "i pezzi nuovi ... nel kit").
   speaker drawn so it moves: muted, the waves go out and the slash is drawn from the foot up.
 - **The lyrics** (only when the app gives `lyrics`): the pointer on the button, a small window with the line sung now,
   one line, the next coming up from under it ("mostra solo una linea nel preview con animazione da giù a su"). It comes
-  **out of the button** on the menus' spring ("rimetti l'animazione che parte da sopra il tasto") to **over the bar's
-  middle**, 420 by 48, **solid in the cover's colour**, white words ("centra la preview delle lyrics, ma rendila solida
+  **out of the button** on the menus' spring ("rimetti l'animazione che parte da sopra il tasto") to **over the button** ("metti la preview sopra al
+  tasto"; its middle on the button's, within the bar), 420 by 48, **solid in the cover's colour**, white words ("centra la preview delle lyrics, ma rendila solida
   di sottofondo e fagli prendere il colore dell album"; the colour read from the cover, `lenziCoverColor`: the cover
   must allow it, CORS, else the theme's deep violet). Pressed, **their page** over the whole window, under the bar ("no
   popup an actual page like spotify", "with the new bar of course"), **grown from the line's box** ("fallo diventare
@@ -68,7 +68,7 @@ bottom; and "i pezzi nuovi ... nel kit").
 | variable | `--lenzi-player-tint` | colour | the cover's | the lyrics' line and page (set by the bar from the cover) |
 | const | `PLAYER_GLASS` | | | its glass: the bar of pages', blurred 3 px |
 | const | `PLAYER_KNOB_SPRING`, `PLAYER_PAGE_SPRING` | | | the knob's spring, the lyrics' page's |
-| function | `playerVolumeBox(bar, window)`, `playerLyricBox(bar)` | `Box` | | where the volume's menu and the lyrics' line stand open |
+| function | `playerVolumeBox(bar, window)`, `playerLyricBox(button, bar)` | `Box` | | where the volume's menu and the lyrics' line stand open |
 | output | `toggled` | `void` | | play or pause pressed |
 | output | `previous`, `next` | `void` | | |
 | output | `seek` | `number` | | a place chosen, seconds (the wave, or a line of the lyrics) |

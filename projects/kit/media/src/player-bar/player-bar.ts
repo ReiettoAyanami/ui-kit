@@ -46,10 +46,14 @@ export function playerVolumeBox(bar: Box, window: { width: number }): Box {
   return { x, y: -8 - VOLUME_MENU.height, width, height: VOLUME_MENU.height };
 }
 
-/** Where the lyrics' line stands open: 8 over the bar, in its middle, never wider than it. */
-export function playerLyricBox(bar: { width: number }): Box {
+/**
+ * Where the lyrics' line stands open: 8 over the bar, over its button (lenzi, 2026-12-11: "metti la preview sopra al
+ * tasto"), its middle on the button's as far as the bar's sides let it; never wider than the bar.
+ */
+export function playerLyricBox(button: Box, bar: { width: number }): Box {
   const width = Math.min(LYRIC_BOX.width, bar.width);
-  return { x: (bar.width - width) / 2, y: -8 - LYRIC_BOX.height, width, height: LYRIC_BOX.height };
+  const x = Math.max(0, Math.min(bar.width - width, button.x + button.width / 2 - width / 2));
+  return { x, y: -8 - LYRIC_BOX.height, width, height: LYRIC_BOX.height };
 }
 
 /**
@@ -378,7 +382,7 @@ export class LenziPlayerBar {
     const button = this.lyricsButton()?.nativeElement;
     const menu = this.lyricBox()?.nativeElement;
     if (!button || !menu) return null;
-    return { frame: this.bar().nativeElement, button, menu, to: (_button, bar) => playerLyricBox(bar), radius: LYRIC_BOX.radius };
+    return { frame: this.bar().nativeElement, button, menu, to: (button, bar) => playerLyricBox(button, bar), radius: LYRIC_BOX.radius };
   }
 
   private cancel(): void {

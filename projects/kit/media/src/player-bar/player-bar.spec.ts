@@ -121,9 +121,12 @@ describe('LenziPlayerBar', () => {
     expect(playerVolumeBox({ x: 200, y: 0, width: 880, height: 100 }, { width: 1280 })).toEqual({ x: 880 - 288, y: -64, width: 288, height: 56 });
     // a narrow window: within it, 8 in
     expect(playerVolumeBox({ x: 8, y: 0, width: 300, height: 64 }, { width: 280 })).toEqual({ x: 0, y: -64, width: 264, height: 56 });
-    // the lyrics' line: over the bar's middle, never wider than it
-    expect(playerLyricBox({ width: 880 })).toEqual({ x: 230, y: -56, width: 420, height: 48 });
-    expect(playerLyricBox({ width: 300 })).toEqual({ x: 0, y: -56, width: 300, height: 48 });
+    // the lyrics' line: over its button, within the bar, never wider than it
+    const button = (x: number) => ({ x, y: 12, width: 40, height: 40 });
+    expect(playerLyricBox(button(400), { width: 880 })).toEqual({ x: 210, y: -56, width: 420, height: 48 });
+    expect(playerLyricBox(button(828), { width: 880 })).toEqual({ x: 460, y: -56, width: 420, height: 48 });
+    expect(playerLyricBox(button(10), { width: 880 })).toEqual({ x: 0, y: -56, width: 420, height: 48 });
+    expect(playerLyricBox(button(250), { width: 300 })).toEqual({ x: 0, y: -56, width: 300, height: 48 });
   });
 
   it("takes a cover's colour, its colourful pixels first, deep enough for white words", () => {
