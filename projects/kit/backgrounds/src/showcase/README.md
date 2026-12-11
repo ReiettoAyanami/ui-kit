@@ -14,15 +14,19 @@ shelf.
 
 - **One slide at a time, large; the list of every slide beside it** (under it as a row of names where the showcase is
   narrow, under 720 px of its own width). Each name bold, what the slide shows under it.
-- **They take turns by themselves** (`interval`, 7 s by default): a line under the current name fills for as long as it
-  stays. **They hold** while pointed at or focused, out of sight, or with the tab hidden; **"Pause"** stops them (WCAG
+- **They take turns by themselves** (`interval`, 7 s by default). **The clock is a row of dots under the list, beside
+  Pause** (lenzi, 2026-12-11, list layouts: "come definitiva perfavore implementa la B7b · B7, a shape into a bar"): a
+  dot a slide, each a shape of the kit's at random (never a circle), small (9 px); the current one's shape goes into a
+  thin bar (28 by 9) that fills left to right for as long as the slide stays, and back out of it when the next comes. A
+  tap on a dot shows its slide. **They hold** while pointed at or focused, out of sight, or with the tab hidden; **"Pause"** stops them (WCAG
   2.2.2: whatever moves by itself can be stopped), "Play" starts them again. **With reduced motion they start stopped.**
 - **Only the slide on show is made**: a slide that moves (a scene, a chart) runs only while it is shown.
 - A slide rises into place (8 px, 300 ms) as every panel that appears; none of it with reduced motion.
 - **The list is tabs**: a tap or Enter shows a slide; the arrows walk the list, Home and End go to its ends.
 - **The list is a `LenziGlassList`** (lenzi, 2026-11-26: "fai in modo che l'highlight della selezione sia una lente di
   liquid glass bianchina/violacea"): the slide on show under a lens of Liquid Glass, milky white and violet, that slides
-  to the next; the clock under its name. In `@lenzi/ui-kit/backgrounds` with it.
+  to the next; its entries with B's measures (72 tall, 16 either side, none between; 48 where it is a row). No panel
+  of its own behind it: the showcase is the panel (lenzi, 2026-12-11: "qui senza panel dietro"). In `@lenzi/ui-kit/backgrounds` with it.
 - **It is a panel of the page** (`.lenzi-surface`): in an app of Liquid Glass it is glass. What a slide holds sits on it
   with no panel of its own: never glass on glass.
 - A slide that leads somewhere says so with a button inside it ("Open the page"), never by making the whole slide a link.

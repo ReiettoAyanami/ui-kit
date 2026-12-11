@@ -89,3 +89,23 @@ export function knownShapes(names: readonly string[] | null | undefined): BlobSh
   const known = (names ?? []).filter((name): name is BlobShapeName => name in BLOB_SHAPES);
   return known.length ? known : DEFAULT_BLOB_SHAPES;
 }
+
+/**
+ * The outline of a thin bar with round ends, in the same box as the shapes (they reach 1 from the middle) and with as many
+ * points, each where the ray at its angle meets the bar: so a shape's outline goes into it point by point, and back out
+ * (lenzi, 2026-12-06: "forma che transiziona a bar", then "the bar thinner"; the showcase's dots, 2026-12-11: B7b).
+ * `length`: from its middle to an end; `thick`: from its middle to a side.
+ */
+export function barOutline(points = 48, length = 3, thick = 0.55): string {
+  const flat = length - thick;
+  const corners: string[] = [];
+  for (let i = 0; i < points; i++) {
+    const angle = (i / points) * Math.PI * 2;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    let t = Math.abs(s) > 1e-6 ? thick / Math.abs(s) : Infinity;
+    if (Math.abs(c * t) > flat) t = flat * Math.abs(c) + Math.sqrt(Math.max(0, thick * thick - flat * flat * s * s));
+    corners.push(`${(c * t).toFixed(3)} ${(s * t).toFixed(3)}`);
+  }
+  return `M${corners.join('L')}Z`;
+}

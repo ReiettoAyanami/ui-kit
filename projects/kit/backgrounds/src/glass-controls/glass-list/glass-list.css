@@ -13,7 +13,9 @@
   position: relative;
   display: flex;
   flex-direction: var(--lenzi-glass-list-direction, column);
-  gap: 4px;
+  /* B's spacing (lenzi, 2026-12-11, list layouts: B7b "come definitiva", on B's measures): Material 3's list, two
+     lines 72 tall, 16 either side, none between */
+  gap: 0;
   min-width: 0;
   /* Room round the entries for what a scrolling row would cut: the focus ring, and the lens grown on its way (lenzi,
      2026-11-26: "la lista ha gli stessi primi problemi degli altri selettori, come vedi si taglia", as the segmented
@@ -35,9 +37,11 @@
   display: flex;
   flex: none;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
   min-width: 0;
-  padding: 8px 14px 12px;
+  min-height: var(--lenzi-glass-list-entry-height, 72px);
+  padding: 8px 16px;
   border: none;
   border-radius: var(--lenzi-glass-list-radius);
   background: none;

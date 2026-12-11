@@ -3,13 +3,17 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { NgTemplateOutlet } from '@angular/common';
 
+import { BLOB_SHAPE_NAMES, barOutline, shapeOutline } from '../engine/shapes';
 import { LenziGlassList, LenziGlassListItem } from '../glass-controls/glass-list/glass-list';
 import { LenziShowcaseSlide } from './showcase-slide';
+
+/** Each showcase's own ids for its dots' clips. */
+let showcases = 0;
 
 /**
  * A showcase (lenzi, 2026-11-26, choosing proposal F for the catalog's components: "Fai la f, ma nella vetrina ci
  * circolano i pezzi / vari esempi di come utilizzarli"): one large slide at a time, live, and beside it the list of
- * every slide; they take turns by themselves, the list's bar filling while one is on show. Pointed at or focused, it
+ * every slide; they take turns by themselves, the current dot's bar filling while one is on show. Pointed at or focused, it
  * holds; out of sight, or with the tab hidden, it holds; "Pause" stops it, and with reduced motion it starts stopped.
  * The App Store's Today and Apple TV's top shelf. Its slides are `<ng-template lenziShowcaseSlide>`: only the one on
  * show is made.
@@ -49,6 +53,18 @@ export class LenziShowcase {
     return count ? ((Math.round(this.index()) % count) + count) % count : 0;
   });
 
+  /**
+   * Each slide's dot, a shape of the kit's drawn at random (never a circle: a dot is one already), its outline in a box
+   * from -1 to 1; the current one's goes into the bar (lenzi, 2026-12-11: list layouts B7b, "a shape into a bar").
+   */
+  protected readonly dotShapes = computed(() => {
+    const names = BLOB_SHAPE_NAMES.filter((name) => name !== 'circle');
+    return this.slides().map(() => shapeOutline(names[Math.floor(Math.random() * names.length)]!, 48));
+  });
+  private readonly bar = barOutline();
+  /** This showcase's id, for its dots' clips. */
+  protected readonly uid = `lenzi-showcase-${++showcases}`;
+
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -86,6 +102,11 @@ export class LenziShowcase {
   /** The next slide: its time is up (the bar filled), or asked. */
   next(): void {
     this.go(this.shown() + 1);
+  }
+
+  /** A dot's outline as CSS's path(): its shape, or the bar for the slide on show. */
+  protected dotPath(index: number): string {
+    return `path('${index === this.shown() ? this.bar : this.dotShapes()[index]}')`;
   }
 
   protected toggle(): void {

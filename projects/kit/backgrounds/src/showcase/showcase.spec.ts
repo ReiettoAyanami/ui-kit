@@ -47,10 +47,27 @@ describe('LenziShowcase', () => {
     fixture.detectChanges();
     expect(made()).toEqual(['figure']);
     expect(fixture.componentInstance.index()).toBe(2);
-    element.querySelector('.fill')!.dispatchEvent(new Event('animationend'));
+    element.querySelector('.dot-clock')!.dispatchEvent(new Event('animationend'));
     fixture.detectChanges();
     expect(made()).toEqual(['slider']);
     expect(fixture.componentInstance.index()).toBe(0);
+  });
+
+  it('has a dot a slide beside Pause: each a shape, the current one a bar; a tap on a dot shows its slide', async () => {
+    const { fixture, made, element } = await make();
+    const dots = () => Array.from(element.querySelectorAll<HTMLButtonElement>('.dot'));
+    expect(dots().length).toBe(3);
+    expect(dots()[0]!.classList).toContain('current');
+    const path = (i: number) => dots()[i]!.querySelector<SVGPathElement>('.dot-track')!.style.getPropertyValue('d');
+    // the bar is the same for any slide; a shape is not a bar
+    const bar = path(0);
+    expect(path(1)).not.toBe(bar);
+    dots()[1]!.click();
+    fixture.detectChanges();
+    expect(made()).toEqual(['switch']);
+    expect(dots()[1]!.getAttribute('aria-current')).toBe('true');
+    expect(path(1)).toBe(bar);
+    expect(path(0)).not.toBe(bar);
   });
 
   it('walks the list with the arrows, Home and End', async () => {
@@ -69,11 +86,11 @@ describe('LenziShowcase', () => {
     showcase.paused.set(false);
     fixture.detectChanges();
     expect(showcase.running()).toBe(true);
-    expect(element.querySelector('.fill')!.classList).toContain('running');
+    expect(element.querySelector('.dot-clock')!.classList).toContain('running');
     host.dispatchEvent(new Event('pointerenter'));
     fixture.detectChanges();
     expect(showcase.running()).toBe(false);
-    expect(element.querySelector('.fill')!.classList).not.toContain('running');
+    expect(element.querySelector('.dot-clock')!.classList).not.toContain('running');
     host.dispatchEvent(new Event('pointerleave'));
     const pause = element.querySelector<HTMLButtonElement>('.pause')!;
     expect(pause.textContent).toContain('Pause');

@@ -7,7 +7,9 @@ bianchina/violacea").
 
 ## Rules
 
-- **Each entry a name, bold, and a caption under it** (one line of what it is); whole words.
+- **Each entry a name, bold, and a caption under it** (one line of what it is); whole words. **B's measures**
+  (lenzi, 2026-12-11, list layouts B7b "come definitiva", kept from B, Material 3's list): two lines 72 tall
+  (`--lenzi-glass-list-entry-height`), 16 either side, none between.
 - **The chosen entry is under a lens of Liquid Glass, milky white and violet** (`--lenzi-glass-list-lens`: the primary
   colour, 60%, in white; 20% of it at rest). A tap on another entry, or the arrows, slide the lens there: on its way it
   is clear glass, a little larger; it settles as it lands (`landing`: solid and dark, the kit's since 2026-12-02;
@@ -49,7 +51,7 @@ bianchina/violacea").
 
 ## Variables
 
-`--lenzi-glass-list-lens` (its tint), `--lenzi-glass-list-radius` (`--lenzi-panel-radius`), `--lenzi-glass-list-direction`,
+`--lenzi-glass-list-lens` (its tint), `--lenzi-glass-list-radius` (`--lenzi-panel-radius`), `--lenzi-glass-list-entry-height` (72px), `--lenzi-glass-list-direction`,
 `--lenzi-glass-list-captions`, `--lenzi-glass-list-wrap`; `--mat-sys-primary`, `--lenzi-border-focus`; the glass:
 `GLASS_LIST_LENS`, `LENS_BENDING` (`glass-controls/lens.ts`).
 

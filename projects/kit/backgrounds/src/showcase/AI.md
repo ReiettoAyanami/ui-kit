@@ -6,7 +6,8 @@
   example of ("A player's volume"): one fact each, no "·".
 - A slide is live content laid out with a little grid or flex of the page's own; it has no panel, border or fill of its
   own (the showcase is the panel). A button inside it leads on ("Open the page").
-- Do not drive it with a timer of your own: the showcase turns, holds and stops by itself. `[(index)]` only to start
+- Do not drive it with a timer of your own: the showcase turns, holds and stops by itself (its clock is the current
+  dot's bar, beside Pause). `[(index)]` only to start
   elsewhere or to know which is shown.
 - Over a background, outside an app of Liquid Glass, give it `[lenziLit]="lit()"` as every panel.
 - Never put it inside a card or a bento tile: it is the panel.

@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
-import { BLOB_SHAPE_NAMES, shapeOutline } from '@lenzi/ui-kit/backgrounds';
+import { BLOB_SHAPE_NAMES, barOutline, shapeOutline } from '@lenzi/ui-kit/backgrounds';
 
-import { LIST_LENS_TUNING, LensList, barOutline, lensPress, lensTravel, listLensGlass, outlinePath } from './lens-list';
+import { LIST_LENS_TUNING, LensList, lensPress, lensTravel, listLensGlass, outlinePath } from './lens-list';
 
 const ITEMS = [
   { name: 'One', caption: 'The first' },

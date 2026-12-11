@@ -22,6 +22,7 @@ import {
   LENS_OVERSHOOT,
   LenziLiquidGlassSettings,
   TAB_LENS_SETTINGS,
+  barOutline,
   glassLens,
   rubberBand,
   shapeOutline,
@@ -169,26 +170,6 @@ export function lensTravel(entries: number): number {
 /** The same for the press that takes it under the finger: 300 from three entries on, 15 more an entry less. */
 export function lensPress(entries: number): number {
   return Math.round(300 + Math.max(0, 3 - Math.abs(entries)) * 15);
-}
-
-/**
- * The outline of a thin bar with round ends, in the same box as the kit's shapes (they reach 1 from the middle) and as
- * many points, each where the ray at its angle meets the bar: so a shape's outline goes into it point by point (lenzi,
- * 2026-12-06: "forma che transiziona a bar", then "the bar thinner"). `length`: from its middle to an end; `thick`:
- * from its middle to a side.
- */
-export function barOutline(points = 48, length = 3, thick = 0.55): string {
-  const flat = length - thick;
-  const corners: string[] = [];
-  for (let i = 0; i < points; i++) {
-    const angle = (i / points) * Math.PI * 2;
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
-    let t = Math.abs(s) > 1e-6 ? thick / Math.abs(s) : Infinity;
-    if (Math.abs(c * t) > flat) t = flat * Math.abs(c) + Math.sqrt(Math.max(0, thick * thick - flat * flat * s * s));
-    corners.push(`${(c * t).toFixed(3)} ${(s * t).toFixed(3)}`);
-  }
-  return `M${corners.join('L')}Z`;
 }
 
 /**
