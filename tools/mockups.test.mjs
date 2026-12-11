@@ -30,7 +30,8 @@ test('every mockup has a "Choose this" on its proposals', async () => {
     if (BEFORE_THE_RULE.has(key)) continue;
     const html = (await templates(routes, key)).join('\n');
     assert.match(html, /<app-choose-button\b/, `/${key}: a mockup's proposals each have <app-choose-button page="${key}" …> (the rule of 2026-12-11)`);
-    assert.match(html, new RegExp(`page="${key}"`), `/${key}: its <app-choose-button> names its own page`);
+    // its own page named, or bound (a page in two modes: Player spacing and Player H)
+    assert.match(html, new RegExp(`page="${key}"|\\[page\\]=`), `/${key}: its <app-choose-button> names its own page`);
   }
   for (const key of BEFORE_THE_RULE) assert.ok(mockups.includes(key), `${key} is not a mockup any more: take it out of BEFORE_THE_RULE`);
 });

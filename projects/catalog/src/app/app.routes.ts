@@ -35,6 +35,7 @@ const PAGES: Record<SitePath, Pick<Route, 'loadComponent' | 'data'>> = {
   'player-layouts': { loadComponent: () => import('./pages/player-layouts-page/player-layouts-page').then((m) => m.PlayerLayoutsPage) },
   'menu-open': { loadComponent: () => import('./pages/menu-open-page/menu-open-page').then((m) => m.MenuOpenPage) },
   'player-spacing': { loadComponent: () => import('./pages/player-spacing-page/player-spacing-page').then((m) => m.PlayerSpacingPage) },
+  'player-h': { loadComponent: () => import('./pages/player-spacing-page/player-spacing-page').then((m) => m.PlayerSpacingPage), data: { variant: 'h' } },
   'player-glass': { loadComponent: () => import('./pages/player-glass-page/player-glass-page').then((m) => m.PlayerGlassPage) },
   'list-layouts': { loadComponent: () => import('./pages/list-layouts-page/list-layouts-page').then((m) => m.ListLayoutsPage) },
   'list-lens': { loadComponent: () => import('./pages/list-lens-page/list-lens-page').then((m) => m.ListLensPage) },

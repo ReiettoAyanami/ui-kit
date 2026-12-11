@@ -73,6 +73,8 @@ export const SITE = [
   // the bar's spacing up and down, and the lyrics' window (lenzi, 2026-12-11: "abbiamo sempre problemi di spacing in
   // verticale ora, fammi dei nuovi mockup"; "un effetto hover che apre una finestrella con la linea corrente di testo")
   { path: 'player-spacing', title: 'Player spacing', mockup: "Spowk's bar spaced up and down three ways, its lines measured; the lyrics' window on hover." },
+  // H perfected, a page of its own (lenzi, 2026-12-11: "the h let's make me a page")
+  { path: 'player-h', title: 'Player H', mockup: "Spowk's bar H perfected: H as chosen and H refined, each measured." },
   { path: 'player-glass', title: 'Player glass', mockup: "Spowk's player bar of Liquid Glass: squarer, the volume in a popup, the knob's light." },
   // the mockups above, listed, from a button in the drawer: public, as they are (lenzi, 2026-12-10: "Fai magari una
   // sezione mockups")

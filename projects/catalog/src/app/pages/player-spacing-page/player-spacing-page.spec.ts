@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { LYRICS, PlayerSpacingPage, SPACING_MOCKS, clock, lineAt } from './player-spacing-page';
+import { H_MOCKS, LYRICS, PlayerSpacingPage, SPACING_MOCKS, clock, lineAt } from './player-spacing-page';
 
 describe('PlayerSpacingPage', () => {
   it('gives the line sung at a second: the last that started, none before the first', () => {
@@ -17,21 +17,30 @@ describe('PlayerSpacingPage', () => {
   // the proposals' "Choose this" asks the kit's server; no server here
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] }));
 
-  function make() {
+  function make(variant: 'spacing' | 'h' = 'spacing') {
     const fixture: ComponentFixture<PlayerSpacingPage> = TestBed.createComponent(PlayerSpacingPage);
+    fixture.componentRef.setInput('variant', variant);
     fixture.detectChanges();
     return { fixture, page: fixture.nativeElement as HTMLElement };
   }
 
-  it('shows the bar as it is, three proposals, each its own, and H refined', () => {
+  it('shows the bar as it is and three proposals, each its own', () => {
     const { page } = make();
     expect(page.querySelectorAll('[data-bar]').length).toBe(SPACING_MOCKS.length);
-    expect(SPACING_MOCKS.map((m) => m.layout)).toEqual(['now', 'h', 'h2', 'i', 'j']);
+    expect(SPACING_MOCKS.map((m) => m.layout)).toEqual(['now', 'h', 'i', 'j']);
   });
 
-  it('gives every bar a "Choose this" for its page', () => {
-    const { page } = make();
-    expect(page.querySelectorAll('app-choose-button').length).toBe(SPACING_MOCKS.length);
+  it('as the Player H page, shows H as chosen and H refined', () => {
+    const { page } = make('h');
+    expect([...page.querySelectorAll<HTMLElement>('[data-bar]')].map((bar) => bar.dataset['bar'])).toEqual(['h', 'h2']);
+    expect(H_MOCKS[0]).toEqual(SPACING_MOCKS.find((m) => m.key === 'h'));
+  });
+
+  it('gives every bar a "Choose this", for its own page', () => {
+    for (const [variant, count] of [['spacing', SPACING_MOCKS.length], ['h', H_MOCKS.length]] as const) {
+      const { page } = make(variant);
+      expect(page.querySelectorAll('app-choose-button').length).toBe(count);
+    }
   });
 
   it('every bar plays and pauses, repeats, mutes; all of them the same song', () => {

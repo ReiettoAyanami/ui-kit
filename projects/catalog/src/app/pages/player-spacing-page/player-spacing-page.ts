@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { LenziFigure, LenziPillOption, LenziPillToggle } from '@lenzi/ui-kit';
 import { KNOB_STRONG_LENS, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass } from '@lenzi/ui-kit/backgrounds';
@@ -36,6 +36,34 @@ export const SPACING_MOCKS: SpacingMock[] = [
     note: 'Everything on two lines. On the first the title and the artist, the controls and the end’s buttons, all their middles at 32; on the second the wave, as wide as all of it, and its times. The cover as tall as both.',
     spec: ['100 tall, 880 wide, corners 24', 'Top 12, the first line 40, 12, the wave 24, foot 12', 'Cover 76, square, corner 12', 'The words a block of 36 in the first line', 'Play 40 (icon 24), the rest 40 (icon 24)', 'The knob 28 on the wave: 10 from play, 10 from the foot'],
   },
+  {
+    key: 'i',
+    layout: 'i',
+    name: 'I · One line',
+    note: 'Everything on one line, its middle the bar’s: the cover, the words, the controls, the wave between its times, the end’s buttons.',
+    spec: ['72 tall, 960 wide, corners 20', '12 over and under everything', 'Cover 48, corner 8', 'Play 44, the rest 40', 'The wave 24 between its times, the knob 28 on it: 10 from the top and the foot'],
+  },
+  {
+    key: 'j',
+    layout: 'j',
+    name: 'J · The wave on the edge',
+    note: 'The wave is the bar’s top edge, half over it; under it everything on one line. Where it is never crowds the controls; its times left out (where it is, said only to a screen reader).',
+    spec: ['84 tall, 880 wide, corners 20', 'The wave 24 on the top edge, its middle on it', '12 under the wave’s half, then the line 48, 12 over the foot', 'Cover 48, corner 8', 'Play 44, the rest 40'],
+  },
+];
+
+/**
+ * The Player H page (lenzi, 2026-12-11: "the h let's make me a page", after "Continuiamo da ieri dall H ... facciamo
+ * modo di perfezionare il design"): H as it was chosen on Player spacing, and H perfected, each measured the same way.
+ */
+export const H_MOCKS: SpacingMock[] = [
+  {
+    key: 'h',
+    layout: 'h',
+    name: 'H · Two lines',
+    note: 'Everything on two lines. On the first the title and the artist, the controls and the end’s buttons, all their middles at 32; on the second the wave, as wide as all of it, and its times. The cover as tall as both.',
+    spec: ['100 tall, 880 wide, corners 24', 'Top 12, the first line 40, 12, the wave 24, foot 12', 'Cover 76, square, corner 12', 'The words a block of 36 in the first line', 'Play 40 (icon 24), the rest 40 (icon 24)', 'The knob 28 on the wave: 10 from play, 10 from the foot'],
+  },
   // H perfected, not a proposal of its own (lenzi, 2026-12-11: "Continuiamo da ieri dall H ... facciamo modo di
   // perfezionare il design"): what the measures found wrong in it, put right
   {
@@ -50,20 +78,6 @@ export const SPACING_MOCKS: SpacingMock[] = [
       'The end’s buttons 8 apart (were 4), as previous, play and next',
       'Kept: the first line 40 with every middle at 32, 10 from play to the knob, play in the middle of the bar',
     ],
-  },
-  {
-    key: 'i',
-    layout: 'i',
-    name: 'I · One line',
-    note: 'Everything on one line, its middle the bar’s: the cover, the words, the controls, the wave between its times, the end’s buttons.',
-    spec: ['72 tall, 960 wide, corners 20', '12 over and under everything', 'Cover 48, corner 8', 'Play 44, the rest 40', 'The wave 24 between its times, the knob 28 on it: 10 from the top and the foot'],
-  },
-  {
-    key: 'j',
-    layout: 'j',
-    name: 'J · The wave on the edge',
-    note: 'The wave is the bar’s top edge, half over it; under it everything on one line. Where it is never crowds the controls; its times left out (where it is, said only to a screen reader).',
-    spec: ['84 tall, 880 wide, corners 20', 'The wave 24 on the top edge, its middle on it', '12 under the wave’s half, then the line 48, 12 over the foot', 'Cover 48, corner 8', 'Play 44, the rest 40'],
   },
 ];
 
@@ -166,7 +180,11 @@ const DURATION = 227;
   host: { '(document:keydown.escape)': 'closeLyrics()', '(document:pointerdown)': 'outside($event)' },
 })
 export class PlayerSpacingPage {
-  protected readonly mocks = SPACING_MOCKS;
+  /** Which page: Player spacing (the bar spaced three ways), or Player H (H perfected); from the route's data. */
+  readonly variant = input<'spacing' | 'h'>('spacing');
+  /** The page's key, for its "Choose this" (lenzi, 2026-12-11: "un tasto che automaticamente di conferma il design"). */
+  protected readonly pageKey = computed(() => (this.variant() === 'h' ? 'player-h' : 'player-spacing'));
+  protected readonly mocks = computed(() => (this.variant() === 'h' ? H_MOCKS : SPACING_MOCKS));
   protected readonly peaks = PEAKS;
   protected readonly duration = DURATION;
   protected readonly strongLens = KNOB_STRONG_LENS;

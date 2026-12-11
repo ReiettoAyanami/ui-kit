@@ -1,23 +1,32 @@
-<!-- The bar's spacing up and down, and the lyrics' window (lenzi, 2026-12-11). -->
+<!-- The bar's spacing up and down, and the lyrics' window (lenzi, 2026-12-11); and the Player H page, H perfected. -->
 <main class="page" [class.guides]="guides()">
-  <p class="lead">
-    Up and down, a bar reads calm when what it holds stands on few lines and the room between them is even. The dashed
-    lines across each bar are where the middles of its things are, measured by the browser; under it how many there are,
-    the room over and under everything, and between play and the wave's knob.
-  </p>
-  <p class="lead">
-    Every bar works, and they all play the same song: play and pause, previous and next, drag the wave, shuffle, repeat,
-    mute. The lyrics have a button of their own at the end: the pointer on it opens a little window with the line being
-    sung and the next one; pressed, it opens the lyrics' menu, the line sung now lit and kept in its middle (a line
-    pressed plays from there).
-  </p>
+  @if (variant() === 'h') {
+    <p class="lead">
+      H, the bar chosen on Player spacing ("Mi piace la H, tienila cosi com'é e continuiamo da li"), perfected here
+      before it goes into the kit's player bar. Each version is measured as on Player spacing: the dashed lines are
+      where the middles of its things are, and under it the room over and under everything, and between play and the
+      wave's knob. Every bar plays, seeks and has the lyrics' button (its window on the pointer, its menu pressed).
+    </p>
+  } @else {
+    <p class="lead">
+      Up and down, a bar reads calm when what it holds stands on few lines and the room between them is even. The dashed
+      lines across each bar are where the middles of its things are, measured by the browser; under it how many there are,
+      the room over and under everything, and between play and the wave's knob.
+    </p>
+    <p class="lead">
+      Every bar works, and they all play the same song: play and pause, previous and next, drag the wave, shuffle, repeat,
+      mute. The lyrics have a button of their own at the end: the pointer on it opens a little window with the line being
+      sung and the next one; pressed, it opens the lyrics' menu, the line sung now lit and kept in its middle (a line
+      pressed plays from there).
+    </p>
+  }
   <lenzi-pill-toggle class="toggle" [options]="guideOptions" [(value)]="guides" />
 
-  @for (mock of mocks; track mock.key) {
+  @for (mock of mocks(); track mock.key) {
     <section class="proposal" [attr.aria-label]="mock.name">
       <div class="head">
         <span class="name">{{ mock.name }}</span>
-        <app-choose-button class="choose" page="player-spacing" [option]="mock.key" [name]="mock.name" />
+        <app-choose-button class="choose" [page]="pageKey()" [option]="mock.key" [name]="mock.name" />
         <span class="note">{{ mock.note }}</span>
       </div>
       <div class="stage">
