@@ -8,7 +8,7 @@ import { GRAINY, GrainyRenderer, LenziGlassOption, LenziGlassSegmented, LenziGra
 import { CATEGORIES, DOCS } from '../../registry';
 import { LowkName } from '../../shared/lowk-name/lowk-name';
 import { OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../../scenes';
-import { FROST_BRIGHTNESS, FROST_SATURATE, FROST_TINT, FROST_TINT_ALPHA, FrostGrain } from './frost-grain';
+import { FROST_BRIGHTNESS, FROST_SATURATE, FROST_TINT, FROST_TINT_ALPHA, FrostGrain, FrostGrainLook } from './frost-grain';
 
 /**
  * The grainy gradient the frost is masked by (lenzi, 2026-12-11: "Fammi mockup sia per grainy normale, grainy nostro
@@ -144,6 +144,30 @@ export class HomeFrostPage {
     { value: 'static', label: 'Ours, static' },
     { value: 'plain', label: 'Plain blur' },
   ];
+
+  /**
+   * The grain on the frost, a row of its own (lenzi, 2026-12-11: "Il nostro deve essere un po' granato deve essere più
+   * 'frosted' … creale su un'altra riga del selector", "fai tre proposte"): the frame's grain over the blur, alone, or
+   * mixed into it (`frost-grain.ts`).
+   */
+  protected readonly grainLooks: readonly LenziGlassOption<FrostGrainLook>[] = [
+    { value: 'none', label: 'No grain' },
+    { value: 'over', label: 'Grain over the blur' },
+    { value: 'alone', label: 'Grain alone' },
+    { value: 'mix', label: 'Grain in the blur' },
+  ];
+  protected readonly grainLook = signal<FrostGrainLook | null>('none');
+  /** A grain is chosen: the canvas draws the whole frost. */
+  protected readonly grained = computed(() => (this.grainLook() ?? 'none') !== 'none');
+  protected readonly grainAbout = computed(
+    () =>
+      ({
+        none: '',
+        over: 'Grain over the blur: the frame’s own grain (its light and contrast, turned into dots) laid on the frost as specks of light; more of them where something bright is behind.',
+        alone: 'Grain alone: no blur; what is behind shows only through the frame’s dots, the page between them, so the grain itself does the frosting.',
+        mix: 'Grain in the blur: the blur itself grained, a little lighter on the frame’s dots and darker between them.',
+      })[this.grainLook() ?? 'none'],
+  );
   protected readonly gradient = signal<FrostGradient | null>('dynamic');
 
   protected readonly blurs: readonly LenziGlassOption<FrostBlur>[] = [
@@ -205,6 +229,10 @@ export class HomeFrostPage {
    * frames late); the CSS frost then starts under the band.
    */
   protected readonly live = signal(false);
+  /** The canvas's band is cut by the CSS mask (a grain over a mask that is not the dynamic one). */
+  protected readonly masked = signal(false);
+  /** The frost's height under its top, px on the screen (the canvas covers it all when a grain is chosen). */
+  protected readonly frostHeight = signal(0);
 
   /**
    * The band's mask as a CSS image, on two frosts taking turns; null until the first is drawn. A new mask goes on the
@@ -250,10 +278,11 @@ export class HomeFrostPage {
     // a new mask for every gradient and size; the dynamic one drawn again and again while it is chosen
     effect(() => {
       const gradient = this.gradient() ?? 'dynamic';
+      const grained = this.grained();
       const width = this.stage().width;
       const height = this.bandHeight();
       if (!ready()) return;
-      untracked(() => this.start(gradient, width, height));
+      untracked(() => this.start(gradient, grained, width, height));
     });
     destroyRef.onDestroy(() => {
       this.run++;
@@ -266,25 +295,33 @@ export class HomeFrostPage {
   }
 
   /** Draws the masks of one choice; an earlier run stops at its next picture. */
-  private start(gradient: FrostGradient, width: number, height: number): void {
+  private start(gradient: FrostGradient, grained: boolean, width: number, height: number): void {
     const run = ++this.run;
     this.live.set(false);
+    this.masked.set(false);
+    // with a grain, the canvas draws the whole frost, its band cut by the CSS mask chosen
+    const drawn = () => {
+      if (!grained || !this.grain) return;
+      this.masked.set(true);
+      this.loop(run);
+    };
     if (gradient === 'plain') {
       this.release();
       this.active.set(0);
       this.masks.set([PLAIN_BAND, null]);
+      drawn();
       return;
     }
     if (gradient === 'css' || !this.renderer) {
       this.release();
       this.active.set(0);
       this.masks.set([gradient === 'css' ? cssGrainyImage(width, height) : 'linear-gradient(#000 15%, #fff 90%)', null]);
+      drawn();
       return;
     }
-    const view = this.document.defaultView;
     if (gradient === 'static' || !this.grain) {
       void this.paint(frostLook(), width, height).then((url) => {
-        if (url && run === this.run) void this.swap(url, run);
+        if (url && run === this.run) void this.swap(url, run).then(() => run === this.run && drawn());
         else if (url) URL.revokeObjectURL(url);
       });
       return;
@@ -293,6 +330,12 @@ export class HomeFrostPage {
     this.release();
     this.active.set(0);
     this.masks.set(['linear-gradient(#000, #000)', null]);
+    this.loop(run);
+  }
+
+  /** The canvas drawn at every frame while `run` holds. */
+  private loop(run: number): void {
+    const view = this.document.defaultView;
     this.live.set(true);
     if (!view) return;
     let frame = 0;
@@ -327,6 +370,11 @@ export class HomeFrostPage {
     const under = layer.getBoundingClientRect();
     if (box.width < 1 || under.width < 1 || under.height < 1) return;
     const dpr = Math.min(2, this.document.defaultView?.devicePixelRatio || 1);
+    const grainLook = this.grainLook() ?? 'none';
+    // with a grain, all the frost under the band too
+    const frost = element.querySelector('.frost') as HTMLElement | null;
+    if (grainLook !== 'none' && frost && frost.offsetHeight !== this.frostHeight()) this.frostHeight.set(frost.offsetHeight);
+    const rest = grainLook !== 'none' ? Math.max(0, this.frostHeight() - this.bandHeight()) : this.fadeHeight();
     grain.draw(picture, {
       over: {
         left: (box.left - under.left) / under.width,
@@ -337,9 +385,11 @@ export class HomeFrostPage {
       base: this.base(),
       width: Math.round(box.width * dpr),
       band: Math.round(this.bandHeight() * dpr),
-      fade: Math.round(this.fadeHeight() * dpr),
+      fade: Math.round(rest * dpr),
       blur: this.blurPx() * dpr,
       view: this.view() ?? 'frost',
+      grain: grainLook,
+      masked: this.masked(),
     });
   }
 

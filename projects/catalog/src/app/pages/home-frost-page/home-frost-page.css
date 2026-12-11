@@ -289,6 +289,20 @@ app-lowk-name {
   mask-position: 0 0;
 }
 
+/* With a grain the canvas draws the whole frost: the CSS frost hidden under it */
+.frost.covered {
+  opacity: 0;
+}
+
+/* The canvas's band cut by the CSS mask chosen, as the CSS frost's is (a grain over a mask that is not the dynamic one) */
+.band.masked {
+  mask-image: var(--band), linear-gradient(#000 calc(var(--band-height) * 0.65), #fff var(--band-height));
+  mask-mode: luminance;
+  mask-size: 100% var(--band-height), 100% 100%;
+  mask-position: 0 0, 0 0;
+  mask-repeat: no-repeat;
+}
+
 /* The dynamic band: its grain and its frost, drawn at every frame; over the frost, under the page */
 .band {
   position: absolute;

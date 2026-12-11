@@ -17,7 +17,21 @@
  *    frames late): what is behind blurred as the CSS frost blurs it (a Gaussian of the same radius, the frost's edges
  *    mirrored as Chrome's backdrop-filter mirrors them), saturate, brightness and the dark tint of `.frost`; under the
  *    band it gives way to the CSS frost over `fade` px, the two the same picture.
+ *
+ * 6. a grain on the frost itself (lenzi, 2026-12-11: "Il nostro deve essere un po' granato deve essere più 'frosted'",
+ *    "un blur grainy dinamico come quello delle proposte per la home … magari metterlo sopra il blur o da solo o un
+ *    mischio … fai tre proposte"): the same light and contrast map, over the whole frost and without the band's ramp,
+ *    diffused into dots; then `over`: specks of light over the blur; `alone`: no blur, the frame behind shown only
+ *    through the dots; `mix`: the blur itself grained, lighter on the dots and darker between them. With a grain the
+ *    canvas draws the whole frost, the band and all under it (the CSS frost hidden); with the CSS masks (`masked`) the
+ *    band's cut is CSS's, laid on the canvas.
  */
+
+/** The grain on the frost: none, specks of light over the blur, the grain alone (no blur), the blur grained. */
+export type FrostGrainLook = 'none' | 'over' | 'alone' | 'mix';
+
+/** How many of the frame's dots each grain keeps (1: as many as its light says). */
+const GRAIN_GAIN: Readonly<Record<FrostGrainLook, number>> = { none: 0, over: 0.5, alone: 1, mix: 0.5 };
 
 /** The grain's tiles, px: each pixel diffuses the error of its tile up to itself. */
 const DITHER_TILE = 8;
@@ -49,8 +63,15 @@ export interface FrostFrame {
   /** The band's width and height, device px. */
   width: number;
   band: number;
-  /** Under the band, px over which the drawn frost gives way to the CSS frost under it. */
+  /**
+   * Under the band, px over which the drawn frost gives way to the CSS frost under it; with a grain, the px of the frost
+   * under the band, all drawn whole.
+   */
   fade: number;
+  /** The grain on the frost. */
+  grain: FrostGrainLook;
+  /** The band's cut is a CSS mask on the canvas (the frost drawn whole there), not the dots drawn here. */
+  masked: boolean;
   /** The blur's radius (CSS's: its standard deviation), device px. */
   blur: number;
   /** The frost, or the mask (white where it frosts). */
@@ -87,6 +108,7 @@ uniform vec3 uBase;
 uniform vec4 uOver; // left, top, right, bottom of the band over the picture, its top 0
 uniform float uLod;
 uniform float uContrast;
+uniform float uGain; // above 0: the frost's grain, as many dots as this share of the light, no ramp
 float lightOf(vec3 c) {
   vec3 d = max(c - uBase, 0.0);
   return max(max(d.r, d.g), d.b) / max(1.0 - min(min(uBase.r, uBase.g), uBase.b), 1e-3);
@@ -100,6 +122,10 @@ void main() {
   // whole where it is bright, fewer and fewer dots as it falls off; its edges and folds added (Home grainy's density)
   float v = pow(smoothstep(0.0, 0.72, light), 1.35);
   v = clamp(v + uContrast * (light - round_), 0.0, 1.0);
+  if (uGain > 0.0) {
+    o = vec4(v * uGain, 0.0, 0.0, 1.0);
+    return;
+  }
   // the band: nothing at its top, whole at its foot; between, as many dots as the frame says, more and more of them
   float ramp = smoothstep(0.08, 0.95, down);
   o = vec4(ramp * mix(v, 1.0, ramp), 0.0, 0.0, 1.0);
@@ -208,6 +234,12 @@ void main() {
 const FROST = `${HEAD}
 uniform sampler2D uBlur;
 uniform sampler2D uDots;
+uniform sampler2D uGrain; // the frost's grain, at the canvas's size
+uniform sampler2D uScene;
+uniform vec4 uOver;
+uniform float uSceneLod;
+uniform vec3 uBase;
+uniform ivec3 uMode; // the grain (0 none, 1 over, 2 alone, 3 mix); the band cut by CSS (1); the frost under it whole (1)
 uniform vec3 uSize; // width, band, fade px
 uniform float uFirst;
 uniform float uGrid;
@@ -217,20 +249,30 @@ uniform int uMask;
 void main() {
   float y = uSize.y + uSize.z - gl_FragCoord.y; // px from the band's top
   float alpha;
-  if (y < uSize.y) {
+  if (y < uSize.y && uMode.y == 1) {
+    alpha = 1.0;
+  } else if (y < uSize.y) {
     float dot_ = texelFetch(uDots, ivec2(int(gl_FragCoord.x), int(uSize.y - y)), 0).r;
     // .frost's second mask: linear-gradient(#000 65% of the band, #fff at its foot), added to the dots
     float ramp = clamp((y - 0.65 * uSize.y) / (0.35 * uSize.y), 0.0, 1.0);
     alpha = dot_ + ramp * (1.0 - dot_);
   } else {
-    alpha = 1.0 - clamp((y - uSize.y) / max(uSize.z, 1.0), 0.0, 1.0);
+    alpha = uMode.z == 1 ? 1.0 : 1.0 - clamp((y - uSize.y) / max(uSize.z, 1.0), 0.0, 1.0);
   }
   if (uMask == 1) {
     o = vec4(vec3(alpha), alpha);
     return;
   }
-  vec2 size = vec2(textureSize(uBlur, 0));
-  vec3 c = texture(uBlur, vec2(gl_FragCoord.x / uGrid / size.x, (y - uFirst) / uGrid / size.y)).rgb;
+  float g = uMode.x == 0 ? 0.0 : texelFetch(uGrain, ivec2(gl_FragCoord.xy), 0).r;
+  vec3 c;
+  if (uMode.x == 2) {
+    // the grain alone: the frame behind where the dots are, the page between them
+    vec2 at = vec2(mix(uOver.x, uOver.z, gl_FragCoord.x / uSize.x), 1.0 - (uOver.y + y / uSize.y * (uOver.w - uOver.y)));
+    c = mix(uBase, textureLod(uScene, at, uSceneLod).rgb, g);
+  } else {
+    vec2 size = vec2(textureSize(uBlur, 0));
+    c = texture(uBlur, vec2(gl_FragCoord.x / uGrid / size.x, (y - uFirst) / uGrid / size.y)).rgb;
+  }
   float s = uLook.x;
   mat3 saturate_ = mat3(
     0.213 + 0.787 * s, 0.213 - 0.213 * s, 0.213 - 0.213 * s,
@@ -239,6 +281,9 @@ void main() {
   c = clamp(saturate_ * c, 0.0, 1.0);
   c = clamp(c * uLook.y, 0.0, 1.0);
   c = mix(c, uTint, uLook.z);
+  // specks of light over the blur; or the blur grained, lighter on the dots, darker between them
+  if (uMode.x == 1) c = mix(c, vec3(1.0), 0.14 * g);
+  else if (uMode.x == 3) c = clamp(c * mix(0.84, 1.22, g), 0.0, 1.0);
   o = vec4(c * alpha, alpha);
 }`;
 
@@ -258,6 +303,8 @@ interface Target {
 export class FrostGrain {
   private density: Target | null = null;
   private dots: Target | null = null;
+  private grainDensity: Target | null = null;
+  private grainDots: Target | null = null;
   private across: Target | null = null;
   private down: Target | null = null;
   private readonly scene: WebGLTexture;
@@ -299,11 +346,11 @@ export class FrostGrain {
       }
       return { program, uniforms: new Map(names.map((name) => [name, gl!.getUniformLocation(program, name)])) };
     };
-    const density = compile(DENSITY, ['uScene', 'uBase', 'uOver', 'uLod', 'uContrast']);
+    const density = compile(DENSITY, ['uScene', 'uBase', 'uOver', 'uLod', 'uContrast', 'uGain']);
     const dither = compile(DITHER, ['uDensity']);
     const across = compile(BLUR_ACROSS, ['uScene', 'uOver', 'uOut', 'uGrid', 'uSigma', 'uRadius', 'uLod']);
     const down = compile(BLUR_DOWN, ['uRows', 'uSpan', 'uFirst', 'uGrid', 'uSigma', 'uRadius']);
-    const frost = compile(FROST, ['uBlur', 'uDots', 'uSize', 'uFirst', 'uGrid', 'uLook', 'uTint', 'uMask']);
+    const frost = compile(FROST, ['uBlur', 'uDots', 'uGrain', 'uScene', 'uOver', 'uSceneLod', 'uBase', 'uMode', 'uSize', 'uFirst', 'uGrid', 'uLook', 'uTint', 'uMask']);
     if (!density || !dither || !across || !down || !frost) return null;
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -355,7 +402,7 @@ export class FrostGrain {
   /** One frame of the band, from `picture` (the scene's canvas). False when the picture cannot be read (no size yet). */
   draw(picture: HTMLCanvasElement, frame: FrostFrame, contrast = 1): boolean {
     const gl = this.gl;
-    const { over, base, width, band, fade, blur, view } = frame;
+    const { over, base, width, band, fade, blur, view, grain, masked } = frame;
     if (!picture.width || !picture.height || width < 1 || band < 1) return false;
     const height = band + fade;
     if (this.canvas.width !== width || this.canvas.height !== height) {
@@ -388,10 +435,29 @@ export class FrostGrain {
       gl.uniform4f(u('uOver'), over.left, over.top, over.right, over.bottom);
       gl.uniform1f(u('uLod'), 4);
       gl.uniform1f(u('uContrast'), contrast);
+      gl.uniform1f(u('uGain'), 0);
     });
     this.dots = this.target(this.dots, width, band, gl.NEAREST, false);
     this.bind(0, this.density.texture);
     this.run(this.dots, this.passes.dither, (u) => gl.uniform1i(u('uDensity'), 0));
+
+    // the frost's grain, over the whole canvas: the same map, no ramp, its rows from the band's top to the canvas's foot
+    const deep = over.top + perRow * height;
+    if (grain !== 'none') {
+      this.grainDensity = this.target(this.grainDensity, width, height, gl.NEAREST, false);
+      this.bind(0, this.scene);
+      this.run(this.grainDensity, this.passes.density, (u) => {
+        gl.uniform1i(u('uScene'), 0);
+        gl.uniform3f(u('uBase'), base[0], base[1], base[2]);
+        gl.uniform4f(u('uOver'), over.left, over.top, over.right, deep);
+        gl.uniform1f(u('uLod'), 4);
+        gl.uniform1f(u('uContrast'), contrast);
+        gl.uniform1f(u('uGain'), GRAIN_GAIN[grain]);
+      });
+      this.grainDots = this.target(this.grainDots, width, height, gl.NEAREST, false);
+      this.bind(0, this.grainDensity.texture);
+      this.run(this.grainDots, this.passes.dither, (u) => gl.uniform1i(u('uDensity'), 0));
+    }
 
     // the blur, on a coarser grid as wide as the band, its rows from the first seen to the last a frost px needs
     const grid = 2 ** Math.max(0, Math.min(4, Math.floor(Math.log2(Math.max(1, blur / BLUR_GRID_SIGMA)))));
@@ -426,10 +492,18 @@ export class FrostGrain {
     // the band on the canvas
     this.bind(0, this.down.texture);
     this.bind(1, this.dots.texture);
+    this.bind(2, (grain !== 'none' ? this.grainDots : this.dots)!.texture);
+    this.bind(3, this.scene);
     gl.disable(gl.BLEND);
     this.run(null, this.passes.frost, (u) => {
       gl.uniform1i(u('uBlur'), 0);
       gl.uniform1i(u('uDots'), 1);
+      gl.uniform1i(u('uGrain'), 2);
+      gl.uniform1i(u('uScene'), 3);
+      gl.uniform4f(u('uOver'), over.left, over.top, over.right, over.bottom);
+      gl.uniform1f(u('uSceneLod'), Math.log2(Math.max(1, texels)));
+      gl.uniform3f(u('uBase'), base[0], base[1], base[2]);
+      gl.uniform3i(u('uMode'), ['none', 'over', 'alone', 'mix'].indexOf(grain), masked ? 1 : 0, grain !== 'none' ? 1 : 0);
       gl.uniform3f(u('uSize'), width, band, fade);
       gl.uniform1f(u('uFirst'), first);
       gl.uniform1f(u('uGrid'), grid);

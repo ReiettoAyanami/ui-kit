@@ -15,6 +15,10 @@
       <mat-icon aria-hidden="true">open_in_full</mat-icon>Whole window
     </button>
   </div>
+  <!-- the grain on the frost, a row of its own (lenzi, 2026-12-11: "creale su un'altra riga del selector") -->
+  <div class="choices">
+    <lenzi-glass-segmented label="Grain" [options]="grainLooks" [(value)]="grainLook" />
+  </div>
 
   <section #screen class="screen lenzi-backdrop" [class.full]="full()" aria-label="The home, frosted under its hero">
     <!-- the hero's blobs behind the page, fixed to the screen: the page scrolls over them as over the home's background -->
@@ -33,7 +37,8 @@
               class="frost"
               aria-hidden="true"
               [class.waiting]="active() !== slot"
-              [class.under]="live()"
+              [class.under]="live() && !masked()"
+              [class.covered]="live() && grained()"
               [class.see-mask]="view() === 'mask'"
               [style.top.px]="frostTop()"
               [style.--band]="image"
@@ -51,9 +56,12 @@
           #band
           class="band"
           aria-hidden="true"
-          [hidden]="!live()"
+          [hidden]="!live() || (masked() && !masks()[active()])"
+          [class.masked]="masked()"
+          [style.--band]="masks()[active()]"
+          [style.--band-height.px]="bandHeight()"
           [style.top.px]="frostTop()"
-          [style.height.px]="bandHeight() + fadeHeight()"
+          [style.height.px]="grained() ? frostHeight() : bandHeight() + fadeHeight()"
         ></canvas>
 
         <div class="stage" [style.zoom]="stage().scale">
@@ -132,6 +140,9 @@
 
   <div class="about">
     <p class="about-words">{{ about() }}</p>
+    @if (grainAbout()) {
+      <p class="about-words">{{ grainAbout() }}</p>
+    }
     @if (unavailable()) {
       <p class="about-words">No WebGL here: the kit’s grainy gradients cannot be drawn, so the band is a plain gradient.</p>
     }

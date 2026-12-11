@@ -48,4 +48,18 @@ describe('HomeFrostPage', () => {
     expect(frost.style.getPropertyValue('--band')).toBe(PLAIN_BAND);
     expect(page.textContent).toContain('Plain blur: no grain');
   });
+
+  it('the grain on the frost, a row of its own: none, over the blur, alone, in the blur', () => {
+    const fixture = TestBed.createComponent(HomeFrostPage);
+    fixture.detectChanges();
+    TestBed.tick();
+    const page = fixture.nativeElement as HTMLElement;
+    const labels = [...page.querySelectorAll<HTMLElement>('button')].map((b) => b.textContent?.trim());
+    for (const label of ['No grain', 'Grain over the blur', 'Grain alone', 'Grain in the blur']) expect(labels).toContain(label);
+    [...page.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent?.trim() === 'Grain alone')!.click();
+    fixture.detectChanges();
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Grain alone: no blur');
+  });
 });
