@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
 import { LenziPhone } from '@lenzi/ui-kit';
 
@@ -131,6 +132,26 @@ describe('LenziSceneBackground', () => {
     await fixture.whenStable();
     expect(element.querySelector('lenzi-blob-flock-background')).toBeNull();
     expect(element.querySelector('lenzi-blob-background')).not.toBeNull();
+  });
+
+  it('keeps its picture readable only when asked (keepPicture), for both of its backgrounds', async () => {
+    @Component({ imports: [LenziSceneBackground], template: '<lenzi-scene [scene]="scene()" [keepPicture]="keep()" fill="box" />' })
+    class Keeping {
+      readonly scene = signal<LenziScene>(HOME);
+      readonly keep = signal(false);
+    }
+    const fixture = TestBed.createComponent(Keeping);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const keeps = () => fixture.debugElement.query(By.css('lenzi-blob-flock-background, lenzi-blob-background')).componentInstance.keepPicture();
+    expect(keeps()).toBe(false);
+    fixture.componentInstance.keep.set(true);
+    fixture.detectChanges();
+    expect(keeps()).toBe(true);
+    fixture.componentInstance.scene.set({ ...HOME, fleets: [] });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(keeps()).toBe(true);
   });
 
   it("on a phone draws its phone's scene, if it has one, and changes with the window", async () => {

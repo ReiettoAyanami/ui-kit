@@ -125,6 +125,7 @@ contenente boidi, blob, boidi-blob").
 | input | `phoneScene` | `LenziScene \| null` | `null` | what it draws on a phone instead |
 | input | `fill` | `'page' \| 'box'` | `'page'` | behind the page, or behind its box |
 | input | `animate` | `boolean` | `true` | off: a still frame |
+| input | `keepPicture` | `boolean` | `false` | its last picture stays readable in its canvas (preserveDrawingBuffer), for a piece that makes something from what is behind it (the frosted home's grain, 2026-12-11); costs a copy of every picture |
 | input | `editing` | `boolean` | `false` | being made: no fleets, the blobs still on their places |
 | function | `sceneLayout(scene)` | `LenziSceneLayout` | | the scene as the backgrounds take it |
 

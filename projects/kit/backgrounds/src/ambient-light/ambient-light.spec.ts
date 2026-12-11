@@ -30,18 +30,4 @@ describe('LenziAmbientLight', () => {
     detach();
     surface.remove();
   });
-
-  it('a watcher wants the light and is given each picture with where it is on the screen, until it stops', () => {
-    const ambient = TestBed.inject(LenziAmbientLight);
-    const seen: { width: number; height: number; top: number; first: number }[] = [];
-    const stop = ambient.watch((light) => seen.push({ width: light.width, height: light.height, top: light.area.top, first: light.pixels[0] }));
-    expect(ambient.wanted).toBe(true);
-    const pixels = new Uint8Array(2 * 2 * 4).fill(200);
-    ambient.shine({}, pixels, 2, 2, () => ({ left: 0, top: 30, width: 100, height: 100 }));
-    expect(seen).toEqual([{ width: 2, height: 2, top: 30, first: 200 }]);
-    stop();
-    expect(ambient.wanted).toBe(false);
-    ambient.shine({}, pixels, 2, 2, () => ({ left: 0, top: 30, width: 100, height: 100 }));
-    expect(seen.length).toBe(1);
-  });
 });

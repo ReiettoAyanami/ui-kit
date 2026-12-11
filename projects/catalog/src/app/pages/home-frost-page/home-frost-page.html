@@ -19,7 +19,7 @@
   <section #screen class="screen lenzi-backdrop" [class.full]="full()" aria-label="The home, frosted under its hero">
     <!-- the hero's blobs behind the page, fixed to the screen: the page scrolls over them as over the home's background -->
     <div class="layer lenzi-backdrop" aria-hidden="true">
-      <lenzi-scene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
+      <lenzi-scene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" keepPicture />
     </div>
 
     <div class="scroller">

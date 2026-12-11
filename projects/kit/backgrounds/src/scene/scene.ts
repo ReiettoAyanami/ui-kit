@@ -190,6 +190,8 @@ export class LenziSceneBackground {
   readonly fill = input<LenziBackgroundFill>('page');
   /** It moves; off: a still frame. */
   readonly animate = input(true, { transform: booleanAttribute });
+  /** Its last picture stays readable in its canvas, for a piece that reads what is behind it (the background's `keepPicture`). */
+  readonly keepPicture = input(false, { transform: booleanAttribute });
   /**
    * Being made (a scene maker, paused): no fleets ("the fleet should only be visible when playing the
    * simulation"), the blobs still on their places (they do not wander: "not subject to phisics"), nothing thrown.

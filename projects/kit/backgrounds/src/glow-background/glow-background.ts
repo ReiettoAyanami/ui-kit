@@ -111,6 +111,12 @@ export abstract class LenziGlowBackground implements OnChanges {
   readonly pauseUnfocused = input(true, { transform: booleanAttribute });
   /** It lights the page's lit surfaces (`lenziLit`). */
   readonly lights = input(true, { transform: booleanAttribute });
+  /**
+   * Its last picture stays readable in its canvas (WebGL's preserveDrawingBuffer), for a piece that makes something
+   * from what is behind it (2026-12-11, the frosted home's grain made from the frame: lenzi, "in base agli oggetti
+   * dietro e al contrasto"). Read when the background starts. Off by default: it costs a copy of every picture.
+   */
+  readonly keepPicture = input(false, { transform: booleanAttribute });
 
   /** No WebGL2 here: the styles show a still picture instead. */
   protected readonly unavailable = signal(false);
@@ -178,7 +184,7 @@ export abstract class LenziGlowBackground implements OnChanges {
       this.readColours();
       const canvas = this.document.createElement('canvas');
       canvas.style.cssText = 'display:block;width:100%;height:100%';
-      const engine = GlowEngine.create(canvas);
+      const engine = GlowEngine.create(canvas, this.keepPicture());
       if (!engine) {
         this.unavailable.set(true);
         return;

@@ -266,11 +266,14 @@ export class GlowEngine {
   private readonly redFloat: boolean;
   private disposed = false;
 
-  /** null where there is no WebGL2 (the background then shows a still picture in CSS). */
-  static create(canvas: HTMLCanvasElement): GlowEngine | null {
+  /**
+   * null where there is no WebGL2 (the background then shows a still picture in CSS). `keepPicture`: its last picture
+   * stays in the canvas after it is shown, so another piece can read it at any time (WebGL's preserveDrawingBuffer).
+   */
+  static create(canvas: HTMLCanvasElement, keepPicture = false): GlowEngine | null {
     let gl: WebGL2RenderingContext | null = null;
     try {
-      gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance' });
+      gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: keepPicture });
     } catch {
       gl = null;
     }

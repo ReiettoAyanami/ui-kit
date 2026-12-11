@@ -4,6 +4,7 @@
   <lenzi-blob-flock-background
     [fill]="fill()"
     [animate]="animate() && !making"
+    [keepPicture]="keepPicture()"
     [blobSpecs]="shown.blobs"
     [travel]="travel()"
     [boidFlocks]="making ? noFleets : shown.boidFlocks"
@@ -19,6 +20,7 @@
   <lenzi-blob-background
     [fill]="fill()"
     [animate]="animate() && !making"
+    [keepPicture]="keepPicture()"
     [blobSpecs]="shown.blobs"
     [travel]="travel()"
     [currents]="making ? null : shown.currents"

@@ -63,6 +63,7 @@ change from one into another and melt into each other where they meet, glowing o
 | input | `size` | `number`, share of the smaller side | `0.2` |
 | input | `sizeVariety` | `number` 0..1 | `0.45` |
 | input | `travel` | `number` 0..1 | `0.6` |
+| input | `keepPicture` | `boolean` | `false` | (every glowing background) its last picture stays readable in its canvas, for a piece that reads what is behind it (the frosted home's grain, 2026-12-11) |
 | input | `morph` | `number` (1: a new shape about every 6 s) | `0.5` |
 | input | `spin` | `number`, turns a minute | `1.2` |
 | input | `shapes` | `string[]` (`BLOB_SHAPE_NAMES`) | `DEFAULT_BLOB_SHAPES` |

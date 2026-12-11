@@ -10,3 +10,5 @@
   `lenziPhone()` for this): the scene changes it with the window.
 - Keep a scene JSON: no functions, no class instances, nothing a link could not carry.
 - Never: two scenes on one page; a scene inside a card (a scene in a box is `fill="box"` in a `.lenzi-backdrop`).
+- `keepPicture` only when a piece reads the scene's canvas (the frosted home's grain made from the frame, 2026-12-11):
+  off by default, it costs a copy of every picture.
