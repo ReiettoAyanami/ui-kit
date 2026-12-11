@@ -18,9 +18,13 @@ import { FROST_BRIGHTNESS, FROST_SATURATE, FROST_TINT, FROST_TINT_ALPHA, FrostGr
  *   implementare un modo per generare il grain dalla mappa di contrasto generata dal frame"; 2026-12-11: "in base agli
  *   oggetti dietro e al contrasto", "non muovere la maschera a caso"): the scene's picture behind the band, its light
  *   and contrast map, its error diffused into dots (`frost-grain.ts`); nothing moves it but the frame;
- * - `static`: the kit's grainy gradients, still.
+ * - `static`: the kit's grainy gradients, still;
+ * - `plain`: no grain, the blur coming in along a plain gradient (lenzi, 2026-12-11: "Fammi un opzione con blur normale").
  */
-export type FrostGradient = 'css' | 'dynamic' | 'static';
+export type FrostGradient = 'css' | 'dynamic' | 'static' | 'plain';
+
+/** The plain blur's mask over the band: clear at its top, whole at its foot, no grain. */
+export const PLAIN_BAND = 'linear-gradient(#000, #fff)';
 
 /** What the screen shows: the frost, or the mask it is cut by (white: frosted, black: clear). */
 export type FrostView = 'frost' | 'mask';
@@ -138,6 +142,7 @@ export class HomeFrostPage {
     { value: 'css', label: 'Grainy (CSS)' },
     { value: 'dynamic', label: 'Ours, dynamic' },
     { value: 'static', label: 'Ours, static' },
+    { value: 'plain', label: 'Plain blur' },
   ];
   protected readonly gradient = signal<FrostGradient | null>('dynamic');
 
@@ -165,6 +170,7 @@ export class HomeFrostPage {
         css: 'Grainy (CSS): the common grainy gradient, a gradient with a fractal noise over it and its contrast raised; the noise is the same everywhere, so the edge is a fine even static.',
         dynamic: 'Ours, dynamic: the grain made from the frame behind, at every frame, as Home grainy’s smoke: the light and contrast of what is behind the band, turned into dots; they change only when what is behind does.',
         static: 'Ours, static: the kit’s grainy gradients, still; the same lumps and dust as dynamic, the edge where it is.',
+        plain: 'Plain blur: no grain, the blur simply coming in from clear to whole down the band.',
       })[this.gradient() ?? 'dynamic'],
   );
 
@@ -263,6 +269,12 @@ export class HomeFrostPage {
   private start(gradient: FrostGradient, width: number, height: number): void {
     const run = ++this.run;
     this.live.set(false);
+    if (gradient === 'plain') {
+      this.release();
+      this.active.set(0);
+      this.masks.set([PLAIN_BAND, null]);
+      return;
+    }
     if (gradient === 'css' || !this.renderer) {
       this.release();
       this.active.set(0);

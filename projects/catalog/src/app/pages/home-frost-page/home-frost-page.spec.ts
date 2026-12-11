@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { FROST_BLURS, FROST_SPOTS, HomeFrostPage, cssGrainySvg, frostLook } from './home-frost-page';
+import { FROST_BLURS, FROST_SPOTS, HomeFrostPage, PLAIN_BAND, cssGrainySvg, frostLook } from './home-frost-page';
 
 describe('HomeFrostPage', () => {
   it('the common grainy gradient: black to white, a fractal noise over it, its contrast tripled, at the size asked', () => {
@@ -31,5 +31,21 @@ describe('HomeFrostPage', () => {
     expect(frost.style.getPropertyValue('--frost-blur')).toBe(`${FROST_BLURS.medium}px`);
     expect(frost.style.getPropertyValue('--band')).toContain('linear-gradient');
     expect(page.textContent).toContain('No WebGL here');
+  });
+
+  it('the plain blur: no grain, a plain gradient over the band', () => {
+    const fixture = TestBed.createComponent(HomeFrostPage);
+    fixture.detectChanges();
+    TestBed.tick();
+    const page = fixture.nativeElement as HTMLElement;
+    const plain = [...page.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent?.trim() === 'Plain blur');
+    expect(plain).toBeDefined();
+    plain!.click();
+    fixture.detectChanges();
+    TestBed.tick();
+    fixture.detectChanges();
+    const frost = page.querySelector<HTMLElement>('.frost')!;
+    expect(frost.style.getPropertyValue('--band')).toBe(PLAIN_BAND);
+    expect(page.textContent).toContain('Plain blur: no grain');
   });
 });
