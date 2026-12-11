@@ -5,54 +5,11 @@ import { LenziPillOption, LenziPillToggle } from '@lenzi/ui-kit';
 import { KNOB_STRONG_LENS, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass } from '@lenzi/ui-kit/backgrounds';
 import { LenziSoundWave } from '@lenzi/ui-kit/media';
 
-/** Where a thing is and how large, px. */
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+import { Box, SpringState, morphBox, smooth, springStep } from '../../shared/spring';
 
-/** A spring's place and speed, and where it is going (0 closed, 1 open). */
-export interface SpringState {
-  x: number;
-  v: number;
-  target: number;
-}
-
-/**
- * One step of a spring, as SwiftUI's (its `response`, s: how long one swing takes without damping; its `damping`, 1 no
- * bounce, less a bounce: SwiftUI's `bounce` is 1 less it). In small steps, so a long frame does not throw it off; from
- * the place and speed it has, so opening it again while it closes carries on from where it is, as iOS does.
- */
-export function springStep(state: SpringState, dt: number, response: number, damping: number): SpringState {
-  const stiffness = (2 * Math.PI / response) ** 2;
-  const friction = (4 * Math.PI * damping) / response;
-  const steps = Math.max(1, Math.ceil(dt * 480));
-  const h = dt / steps;
-  let { x, v } = state;
-  for (let i = 0; i < steps; i++) {
-    v += (-stiffness * (x - state.target) - friction * v) * h;
-    x += v * h;
-  }
-  return Math.abs(x - state.target) < 0.0005 && Math.abs(v) < 0.005 ? { x: state.target, v: 0, target: state.target } : { x, v, target: state.target };
-}
-
-/** The box between the button and the menu at `p` (0 the button, 1 the menu, past them as the spring bounces). */
-export function morphBox(from: Box, to: Box, p: number): Box {
-  const lerp = (a: number, b: number) => a + (b - a) * p;
-  const width = Math.max(0, lerp(from.width, to.width));
-  const height = Math.max(0, lerp(from.height, to.height));
-  const cx = lerp(from.x + from.width / 2, to.x + to.width / 2);
-  const cy = lerp(from.y + from.height / 2, to.y + to.height / 2);
-  return { x: cx - width / 2, y: cy - height / 2, width, height };
-}
-
-/** 0 before `a`, 1 after `b`, smooth between. */
-export function smooth(a: number, b: number, x: number): number {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-}
+// the springs are shared with Player H (shared/spring); kept here too, where they were made
+export { morphBox, smooth, springStep };
+export type { Box, SpringState };
 
 type MenuId = 'more' | 'volume';
 

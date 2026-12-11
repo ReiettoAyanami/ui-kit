@@ -1,10 +1,37 @@
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { LenziFigure, LenziPillOption, LenziPillToggle } from '@lenzi/ui-kit';
 import { KNOB_STRONG_LENS, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass } from '@lenzi/ui-kit/backgrounds';
 import { LenziSoundWave } from '@lenzi/ui-kit/media';
 
 import { ChooseButton } from '../../shared/choose-button/choose-button';
+import { Box, MorphMenus, MorphParts, SpringState, springStep } from '../../shared/spring';
+
+/** A bar's two menus out of their buttons (Menu open's, lenzi 2026-12-11: "implementa la finestra di ieri per il volume e le lyrics"). */
+export type MenuKind = 'volume' | 'lyrics';
+
+/** The volume's menu, at the bar's end (Menu open's). */
+const VOLUME_MENU = { width: 288, height: 56, radius: 20 };
+/** The lyrics' menu, over the bar's middle, as Spotify's lyrics (lenzi, 2026-12-11: "le lyrics centrale ... più effetto spotify"). */
+const LYRICS_MENU = { width: 560, height: 288, radius: 28 };
+
+/**
+ * Where a menu stands open, from its button's box and its frame's: 8 over the bar's top; the volume's at the bar's end,
+ * the lyrics' over its middle (never past the frame's sides, 8 in).
+ */
+export function menuBox(kind: MenuKind, bar: Box, frame: Box): Box {
+  const size = kind === 'volume' ? VOLUME_MENU : LYRICS_MENU;
+  const width = Math.min(size.width, frame.width - 16);
+  const x = kind === 'volume' ? bar.x + bar.width - width : bar.x + (bar.width - width) / 2;
+  return { x: Math.max(8, Math.min(frame.width - 8 - width, x)), y: bar.y - 8 - size.height, width, height: size.height };
+}
+
+/**
+ * The knob's way back to the start on a new song (lenzi, 2026-12-11: "fare l'effetto spring l'handle torna indietro
+ * quando torna indietro al next song"): a spring a little slower than the menus' (the way is longer), with their bounce.
+ */
+export const HANDLE_SPRING = { responseMs: 420, bounce: 30 };
 
 /** A bar on the page: its layout. Every bar plays, seeks and has the lyrics' button: its window on the pointer, its menu pressed. */
 export interface SpacingMock {
@@ -174,10 +201,10 @@ const DURATION = 227;
 
 @Component({
   selector: 'app-player-spacing-page',
-  imports: [ChooseButton, LenziFigure, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass, LenziPillToggle, LenziSoundWave, MatIconModule],
+  imports: [ChooseButton, LenziFigure, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass, LenziPillToggle, LenziSoundWave, MatIconModule, NgTemplateOutlet],
   templateUrl: './player-spacing-page.html',
   styleUrl: './player-spacing-page.css',
-  host: { '(document:keydown.escape)': 'closeLyrics()', '(document:pointerdown)': 'outside($event)' },
+  host: { '(document:keydown.escape)': 'closeMenus()', '(document:pointerdown)': 'outside($event)', '(window:resize)': 'morphs.placeAll()' },
 })
 export class PlayerSpacingPage {
   /** Which page: Player spacing (the bar spaced three ways), or Player H (H perfected); from the route's data. */
@@ -205,26 +232,49 @@ export class PlayerSpacingPage {
   protected readonly scrubbing = signal(false);
   protected readonly shuffle = signal(true);
   protected readonly repeat = signal<'off' | 'all' | 'one'>('off');
-  protected readonly muted = signal(false);
+  /** The volume, 0 to 100; 0 muted (Menu open's: its menu holds the slider and the speaker that mutes). */
+  protected readonly volume = signal(70);
+  protected readonly muted = computed(() => this.volume() === 0);
+  private volumeBefore = 70;
   protected readonly current = computed(() => lineAt(this.position()));
-  /** The line after the one sung now. */
-  protected readonly nextLine = computed(() => {
-    const index = (this.current()?.index ?? -1) + 1;
-    return index < LYRICS.length ? LYRICS[index]![1] : null;
-  });
   protected readonly lyrics = LYRICS;
+
+  /**
+   * The knob on its way to where the song is after a jump (a new song, back to the start, a line of the lyrics), on a
+   * spring, in seconds: past the start as it bounces (lenzi, 2026-12-11: "fare l'effetto spring l'handle torna
+   * indietro quando torna indietro al next song"); null when it follows the song.
+   */
+  private readonly handle = signal<number | null>(null);
+  /** Where the knob and the wave's played part are, s (within the song). */
+  protected readonly shown = computed(() => Math.min(DURATION, Math.max(0, this.handle() ?? this.position())));
+  /** How far past the start the knob bounces, px (the rail's px for each second, measured when it set off). */
+  protected readonly past = computed(() => {
+    const at = this.handle();
+    return at !== null && at < 0 ? (at / DURATION) * this.railWidth : 0;
+  });
+  private railWidth = 0;
+  private spring: SpringState | null = null;
+  private springFrame: number | null = null;
+
   /**
    * The lyrics' button (lenzi, 2026-12-11: "intendevo una cosa fissa tipo sul tasto per il menu delle lyrics"): the
-   * pointer on it, a little window with the line sung now (`peek`, the bar's key); pressed, the lyrics' menu, every
-   * line, the one sung now lit (`open`).
+   * pointer on it, a little window with the line sung now, one line, the next coming up from under it (`peek`, the
+   * bar's key; lenzi, 2026-12-11: "mostra solo una linea nel preview con animazione da giù a su"); pressed, the lyrics'
+   * menu out of the button over the bar's middle.
    */
   protected readonly peek = signal<string | null>(null);
-  protected readonly open = signal<string | null>(null);
+  /** The menu open, `<bar>:<kind>` (one at a time, on every bar). */
+  protected readonly menu = signal<string | null>(null);
   private closing: ReturnType<typeof setTimeout> | null = null;
   private opening: ReturnType<typeof setTimeout> | null = null;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly view = this.host.ownerDocument.defaultView;
+  private readonly still = !!this.view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  /** The menus out of their buttons, each on its spring (Menu open's). */
+  protected readonly morphs = new MorphMenus(this.view, (key) => this.parts(key));
 
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const host = this.host;
     const destroyRef = inject(DestroyRef);
     // it plays: a tenth of a second every tenth; at the end, again from the start (repeating) or stopped
     const playing = setInterval(() => {
@@ -232,9 +282,9 @@ export class PlayerSpacingPage {
       const next = this.position() + 0.1;
       if (next < DURATION) this.position.set(next);
       else if (this.repeat() === 'off') {
-        this.position.set(0);
+        this.jump(0);
         this.playing.set(false);
-      } else this.position.set(0);
+      } else this.jump(0);
     }, 100);
     const letGo = () => this.scrubbing.set(false);
     host.ownerDocument.addEventListener('pointerup', letGo);
@@ -244,6 +294,7 @@ export class PlayerSpacingPage {
         const next: Record<string, Vertical | null> = {};
         for (const bar of host.querySelectorAll<HTMLElement>('[data-bar]')) next[bar.dataset['bar']!] = vertical(bar);
         this.measures.set(next);
+        this.morphs.placeAll();
       };
       const timer = setTimeout(update, 400);
       const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
@@ -253,17 +304,29 @@ export class PlayerSpacingPage {
         observer?.disconnect();
       });
     });
-    // the menu keeps the line sung now in its middle as the song goes on
+    // the menu open, out of its button; the others back into theirs
+    effect(() => {
+      const open = this.menu();
+      const keys = this.mocks().flatMap((mock) => [`${mock.key}:volume`, `${mock.key}:lyrics`]);
+      untracked(() => this.morphs.show(open, keys));
+    });
+    // the lyrics' menu keeps the line sung now a third of the way down as the song goes on (as Spotify's); opened, it
+    // is there at once
+    let shownIn: string | null = null;
     effect(() => {
       const index = this.current()?.index;
-      const open = this.open();
+      const open = this.menu();
       untracked(() => {
-        if (index === undefined || !open) return;
+        const opened = open !== shownIn;
+        shownIn = open;
+        if (index === undefined || !open?.endsWith(':lyrics')) return;
         // once it is drawn; only its list scrolls, never the page
         setTimeout(() => {
-          const list = host.querySelector<HTMLElement>('.lyrics-menu .all');
+          const list = host.querySelector<HTMLElement>(`[data-menu="${open}"] .all`);
           const line = list?.querySelector<HTMLElement>(`[data-line="${index}"]`);
-          if (list && line) list.scrollTo?.({ top: line.offsetTop - list.clientHeight / 2 + line.offsetHeight / 2, behavior: 'smooth' });
+          if (!list || !line) return;
+          const top = line.offsetTop - list.clientHeight * 0.35 + line.offsetHeight / 2;
+          list.scrollTo?.({ top, behavior: opened || this.still ? 'auto' : 'smooth' });
         });
       });
     });
@@ -272,21 +335,56 @@ export class PlayerSpacingPage {
       host.ownerDocument.removeEventListener('pointerup', letGo);
       host.ownerDocument.removeEventListener('pointercancel', letGo);
       this.cancel();
+      this.morphs.destroy();
+      if (this.springFrame !== null) this.view?.cancelAnimationFrame(this.springFrame);
     });
   }
 
+  /** The wave dragged: the knob under the finger, no spring. */
   protected seek(seconds: number): void {
+    this.stopSpring();
     this.position.set(Math.min(DURATION, Math.max(0, seconds)));
+  }
+
+  /** A jump (a new song, back to the start, a line of the lyrics): the song there at once, the knob after it on a spring. */
+  protected jump(seconds: number): void {
+    const from = this.handle() ?? this.position();
+    const to = Math.min(DURATION, Math.max(0, seconds));
+    this.position.set(to);
+    if (this.still || !this.view?.requestAnimationFrame || Math.abs(from - to) < 0.5) return this.stopSpring();
+    this.railWidth = this.host.querySelector('.seek')?.getBoundingClientRect().width ?? 0;
+    this.spring = { x: from, v: this.spring?.v ?? 0, target: to };
+    this.handle.set(from);
+    if (this.springFrame !== null) return;
+    let last = this.view.performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!this.spring) return;
+      // it lands where the song is now (it goes on playing meanwhile); in seconds, so it rests within a twentieth
+      this.spring = springStep({ ...this.spring, target: this.position() }, dt, HANDLE_SPRING.responseMs / 1000, 1 - HANDLE_SPRING.bounce / 100, 0.05);
+      if (this.spring.x === this.spring.target && this.spring.v === 0) return this.stopSpring();
+      this.handle.set(this.spring.x);
+      this.springFrame = this.view!.requestAnimationFrame(tick);
+    };
+    this.springFrame = this.view.requestAnimationFrame(tick);
+  }
+
+  private stopSpring(): void {
+    if (this.springFrame !== null) this.view?.cancelAnimationFrame(this.springFrame);
+    this.springFrame = null;
+    this.spring = null;
+    this.handle.set(null);
   }
 
   /** Previous: back to the start (a few seconds in, the start of this song; there is one song here). */
   protected previous(): void {
-    this.seek(0);
+    this.jump(0);
   }
 
   /** Next: one song here, so from its start again, playing. */
   protected next(): void {
-    this.seek(0);
+    this.jump(0);
     this.playing.set(true);
   }
 
@@ -294,10 +392,21 @@ export class PlayerSpacingPage {
     this.repeat.update((r) => ({ off: 'all', all: 'one', one: 'off' } as const)[r]);
   }
 
+  protected toggleMute(): void {
+    if (this.volume() > 0) {
+      this.volumeBefore = this.volume();
+      this.volume.set(0);
+    } else this.volume.set(this.volumeBefore || 70);
+  }
+
+  protected isOpen(bar: string, kind: MenuKind): boolean {
+    return this.menu() === `${bar}:${kind}`;
+  }
+
   /** On the lyrics' button: the window after a moment (a pointer only passing by opens nothing); not over its menu. */
   protected peekLyrics(key: string): void {
     this.cancel();
-    if (this.open() === key || this.peek() === key) return;
+    if (this.isOpen(key, 'lyrics') || this.peek() === key) return;
     this.opening = setTimeout(() => this.peek.set(key), 120);
   }
 
@@ -308,24 +417,45 @@ export class PlayerSpacingPage {
     this.closing = setTimeout(() => this.peek.set(null), 160);
   }
 
-  /** Pressed: its menu, or closed again; the window gives way to it. */
-  protected toggleLyrics(key: string): void {
+  /** A menu's button pressed: its menu out of it, or back into it; the lyrics' window gives way to it. */
+  protected toggleMenu(bar: string, kind: MenuKind): void {
     this.cancel();
     this.peek.set(null);
-    this.open.update((open) => (open === key ? null : key));
+    const key = `${bar}:${kind}`;
+    this.menu.update((open) => (open === key ? null : key));
   }
 
-  protected closeLyrics(): void {
-    this.open.set(null);
+  protected closeMenus(): void {
+    this.menu.set(null);
   }
 
   /** A press outside the open menu and its button closes it. */
   protected outside(event: Event): void {
-    const open = this.open();
+    const open = this.menu();
     const target = event.target as Element | null;
     if (!open || !target?.closest) return;
-    if (target.closest('.lyrics-menu') || target.closest('.lyrics-button')) return;
-    this.open.set(null);
+    if (target.closest(`[data-menu="${open}"]`) || target.closest(`[data-menu-button="${open}"]`)) return;
+    this.menu.set(null);
+  }
+
+  /** A menu's parts as they are now: its frame the bar's stage, its box open from the bar's. */
+  private parts(key: string): MorphParts | null {
+    const [bar, kind] = key.split(':') as [string, MenuKind];
+    const barElement = this.host.querySelector<HTMLElement>(`[data-bar="${bar}"]`);
+    const frame = barElement?.closest<HTMLElement>('.stage');
+    const button = this.host.querySelector<HTMLElement>(`[data-menu-button="${key}"]`);
+    const menu = this.host.querySelector<HTMLElement>(`[data-menu="${key}"]`);
+    if (!barElement || !frame || !button || !menu) return null;
+    const origin = frame.getBoundingClientRect();
+    const rect = barElement.getBoundingClientRect();
+    const barBox: Box = { x: rect.left - origin.left, y: rect.top - origin.top, width: rect.width, height: rect.height };
+    return {
+      frame,
+      button,
+      menu,
+      to: (_button, frameBox) => menuBox(kind, barBox, frameBox),
+      radius: kind === 'volume' ? VOLUME_MENU.radius : LYRICS_MENU.radius,
+    };
   }
 
   private cancel(): void {

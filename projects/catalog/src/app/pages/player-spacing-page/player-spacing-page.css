@@ -424,112 +424,232 @@
 
 /* ---- the lyrics' button at the bar's end (lenzi, 2026-12-11: "un effetto hover che apre una finestrella con la linea
    corrente di testo per le lyrics", then "intendevo una cosa fissa tipo sul tasto per il menu delle lyrics"): the
-   pointer on it, a little window with the line sung now; pressed, the lyrics' menu. Both grow out of its corner. ---- */
+   pointer on it, a little window with the line sung now, one line (lenzi, 2026-12-11: "mostra solo una linea nel
+   preview con animazione da giù a su"); pressed, the lyrics' menu out of the button. ---- */
 
-.bar,
-.lyrics-menu {
-  isolation: isolate;
-}
-
-.lyric,
-.lyrics-menu {
+.lyric {
   position: absolute;
   z-index: 3;
   right: 0;
   bottom: calc(100% + 8px);
-  box-sizing: border-box;
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
-  transform-origin: calc(100% - 32px) 100%;
-}
-
-.lyric {
   display: grid;
-  gap: 2px;
   width: 360px;
+  max-width: 100%;
   padding: 12px 16px;
   border-radius: 16px;
   pointer-events: none;
+  transform-origin: calc(100% - 32px) 100%;
 }
 
-.lyrics-menu {
-  width: 400px;
-  border-radius: 20px;
-}
-
-/* every line, the one sung now lit and kept in its middle, those gone dimmer; a line pressed plays from there */
-.all {
-  position: relative;
-  display: grid;
-  box-sizing: border-box;
-  max-height: 272px;
-  padding: 12px 8px;
-  overflow-y: auto;
-  scrollbar-width: none;
-  mask-image: linear-gradient(transparent, #000 40px, #000 calc(100% - 40px), transparent);
-}
-
-.verse {
-  padding: 6px 12px;
-  border: 0;
-  border-radius: 12px;
-  font: var(--mat-sys-title-small);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
-  color: var(--mat-sys-on-surface-variant);
-  text-align: start;
-  background: none;
-  cursor: pointer;
-  transition: color 300ms ease, scale 300ms ease;
-  transform-origin: 0 50%;
-}
-
-.verse.gone {
-  color: color-mix(in srgb, var(--mat-sys-on-surface-variant) 55%, transparent);
-}
-
-.verse.sung-now {
-  color: var(--mat-sys-on-surface);
-  font-weight: 800;
-  scale: 1.04;
-}
-
-.verse:hover,
-.verse:focus-visible {
-  background: rgb(255 255 255 / 0.08);
-}
-
-/* one line at a time, the old going up as the new comes from under it */
+/* one line at a time: the old going up and out as the new comes up from under it */
 .sung {
   position: relative;
   height: 24px;
   overflow: hidden;
 }
 
-.sung.next {
-  height: 20px;
-}
-
 .line {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  font: var(--mat-sys-title-small);
-  font-size: 16px;
+  font: var(--mat-sys-title-medium);
   font-weight: 700;
   line-height: 24px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.next .line {
-  font: var(--mat-sys-body-medium);
-  line-height: 20px;
+.line.quiet {
   color: var(--mat-sys-on-surface-variant);
 }
 
-.line.quiet {
-  color: var(--mat-sys-on-surface-variant);
+/* ---- a menu out of its button (Menu open's, lenzi 2026-12-11: "implementa la finestra di ieri per il volume e le
+   lyrics"): its box, corners, what it holds and the button's icon written by its spring (shared/spring) ---- */
+
+.morph {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  visibility: hidden;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+  isolation: isolate;
+}
+
+.ghost {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  color: var(--mat-sys-on-surface);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* what it holds, at its own size open (set by its spring), scaled with the box from its corner */
+.content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  transform-origin: 0 0;
+}
+
+.level {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 3ch;
+  column-gap: 8px;
+  align-items: center;
+  padding: 0 16px 0 8px;
+}
+
+.percent {
+  font: var(--mat-sys-label-large);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---- the lyrics' menu as Spotify's: its glass in the song's colour (the tint much stronger), every line large and
+   bold, the one sung now white, those sung a little dim, those to come dim; the line sung now a third of the way down,
+   the list fading at its edges ---- */
+
+.lyrics-menu .glass {
+  --tint: 55%;
+}
+
+.all {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 24px 20px 96px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, #000 48px, #000 calc(100% - 64px), transparent);
+}
+
+.verse {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  font: var(--mat-sys-headline-small);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, transparent);
+  text-align: start;
+  background: none;
+  cursor: pointer;
+  transition: color 300ms ease;
+}
+
+.verse.gone {
+  color: color-mix(in srgb, var(--mat-sys-on-surface) 70%, transparent);
+}
+
+.verse.sung-now {
+  color: var(--mat-sys-on-surface);
+}
+
+.verse:hover,
+.verse:focus-visible {
+  color: var(--mat-sys-on-surface);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* ---- its button a ✕ while its menu is out (Menu open's): its icon turns away as the ✕ turns in, on a spring ---- */
+
+.face,
+.close {
+  display: grid;
+  grid-area: 1 / 1;
+  transition:
+    opacity 140ms ease,
+    rotate 360ms cubic-bezier(0.3, 1.45, 0.5, 1),
+    scale 360ms cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+
+.icon .close {
+  opacity: 0;
+  rotate: -90deg;
+  scale: 0.4;
+}
+
+.icon.x .face {
+  opacity: 0;
+  rotate: 90deg;
+  scale: 0.4;
+}
+
+.icon.x .close {
+  opacity: 1;
+  rotate: 0deg;
+  scale: 1;
+  color: var(--mat-sys-on-surface);
+}
+
+/* ---- the volume's icon (Menu open's): muted, the waves go out and the slash is drawn from the foot up; below half,
+   the outer wave out ---- */
+
+.speaker {
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.slash,
+.cut {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 25;
+  stroke-dashoffset: 25;
+  transition: stroke-dashoffset 220ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.slash {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.cut {
+  stroke: #000;
+  stroke-width: 5.5;
+}
+
+.muted :is(.slash, .cut) {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 320ms cubic-bezier(0.2, 0.9, 0.3, 1.15) 90ms;
+}
+
+.wave {
+  transform-box: view-box;
+  transform-origin: 9px 12px;
+  transition:
+    opacity 200ms ease 120ms,
+    scale 260ms cubic-bezier(0.3, 1.4, 0.5, 1) 120ms;
+}
+
+.wave.inner {
+  transition-delay: 160ms;
+}
+
+.muted .wave,
+.low .wave.outer {
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 160ms ease,
+    scale 200ms ease;
+}
+
+.muted .wave.inner {
+  transition-delay: 50ms;
 }
 
 .pop-in {
@@ -540,12 +660,13 @@
   animation: pop-out 140ms ease forwards;
 }
 
+/* the new line from under, with a little spring; the old up and away */
 .line-in {
-  animation: line-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: line-in 420ms cubic-bezier(0.3, 1.35, 0.5, 1);
 }
 
 .line-out {
-  animation: line-out 260ms ease forwards;
+  animation: line-out 280ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 @keyframes pop-in {
@@ -582,5 +703,14 @@
   .line-in,
   .line-out {
     animation-duration: 1ms;
+  }
+
+  .slash,
+  .cut,
+  .wave,
+  .face,
+  .close,
+  .verse {
+    transition: none !important;
   }
 }
