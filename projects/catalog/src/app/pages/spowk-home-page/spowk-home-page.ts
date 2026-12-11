@@ -218,7 +218,7 @@ export function initialsOf(title: string): string {
   selector: 'app-spowk-home-page',
   imports: [ChooseButton, MatButtonModule, MatIconModule, MockupComment, NgTemplateOutlet, RouterLink, RouterLinkActive],
   templateUrl: './spowk-home-page.html',
-  styleUrl: './spowk-home-page.css',
+  styleUrls: ['./spowk-home-page.css', './spowk-home-cards.css'],
 })
 export class SpowkHomePage {
   private readonly choices = inject(MockupChoices);

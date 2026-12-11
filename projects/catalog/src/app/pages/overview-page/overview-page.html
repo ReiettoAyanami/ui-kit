@@ -9,8 +9,8 @@
   <!-- The home's frost (lenzi, 2026-12-11, from the Home frost mockup: "tieni queste impostazioni e aggiungile alla
        home", "blur strong"): from a little above the hero's foot the background turns to frosted glass, coming in along
        a plain gradient, with the common static grain blended into it (shared/home-frost). Behind the tiles. -->
-  <div class="frost" aria-hidden="true" [style.top.px]="frostTop()" [style]="frostStyle"></div>
-  <div class="frost-grain" aria-hidden="true" [style.top.px]="frostTop()" [style]="frostStyle"></div>
+  <div class="frost" aria-hidden="true" [style.top.px]="frostTop()" [style.left.px]="-frostReach().left" [style.right.px]="-frostReach().right" [style.bottom.px]="-frostReach().bottom" [style]="frostStyle"></div>
+  <div class="frost-grain" aria-hidden="true" [style.top.px]="frostTop()" [style.left.px]="-frostReach().left" [style.right.px]="-frostReach().right" [style.bottom.px]="-frostReach().bottom" [style]="frostStyle"></div>
 
   <section #hero class="hero">
     <div class="hero-words">
