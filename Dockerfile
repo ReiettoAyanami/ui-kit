@@ -26,11 +26,12 @@ ENV NODE_ENV=production \
     PAGES_FILE=/app/data/pages.json \
     SCENES_FILE=/app/data/scenes.json \
     BACKGROUNDS_FILE=/app/data/backgrounds.json \
+    CHOICES_FILE=/app/data/choices.json \
     SITE_PAGES_FILE=/app/site-pages.json
 WORKDIR /app/server
 COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
-COPY server/server.mjs server/tokens.mjs server/auth.mjs server/history.mjs server/pages.mjs server/scenes.mjs server/backgrounds.mjs ./
+COPY server/server.mjs server/tokens.mjs server/auth.mjs server/history.mjs server/pages.mjs server/scenes.mjs server/backgrounds.mjs server/choices.mjs ./
 COPY --from=build /workspace/dist/catalog/browser /app/public
 COPY --from=build /workspace/projects/kit/src/styles/tokens.json /app/tokens/tokens.json
 # the catalog's pages and what each reads (npm run build → npm run pages): what the public may be given

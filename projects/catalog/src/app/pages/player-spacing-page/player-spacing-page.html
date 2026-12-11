@@ -17,6 +17,7 @@
     <section class="proposal" [attr.aria-label]="mock.name">
       <div class="head">
         <span class="name">{{ mock.name }}</span>
+        <app-choose-button class="choose" page="player-spacing" [option]="mock.key" [name]="mock.name" />
         <span class="note">{{ mock.note }}</span>
       </div>
       <div class="stage">

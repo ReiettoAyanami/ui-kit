@@ -235,7 +235,16 @@
 
 .head {
   display: grid;
-  gap: 2px;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+
+/* the proposal's "Choose this", across from its name */
+.choose {
+  grid-row: 1 / span 2;
+  grid-column: 2;
 }
 
 .name {
@@ -339,6 +348,36 @@
     'cover where where where where';
   row-gap: 12px;
   column-gap: 16px;
+}
+
+/* H refined (lenzi, 2026-12-11: "perfezionare il design"): 12 + 40 + 12 + 26 + 12 = 102, the wave at the top of its
+   26 so the knob (28 on 24) ends 12 over the foot; the cover 78, as tall as both; the end's buttons 8 apart and 8 into
+   the padding, so the last glyph stands as far in as the cover and the end time under it */
+.dock.h2 {
+  --w: 880px;
+}
+
+.h2 .bar {
+  --h: 102px;
+  --r: 24px;
+  --cover: 78px;
+  --play: 40px;
+  grid-template-columns: 78px minmax(0, 1fr) auto minmax(0, 1fr) 78px;
+  grid-template-rows: 40px 26px;
+  grid-template-areas:
+    'cover who controls side side'
+    'cover where where where where';
+  row-gap: 12px;
+  column-gap: 16px;
+}
+
+.h2 .where {
+  align-self: start;
+}
+
+.h2 .side {
+  gap: 8px;
+  margin-right: -8px;
 }
 
 /* I: one line, its middle the bar's: 12 + 48 + 12 = 72 */

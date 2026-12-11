@@ -4,10 +4,12 @@ import { LenziFigure, LenziPillOption, LenziPillToggle } from '@lenzi/ui-kit';
 import { KNOB_STRONG_LENS, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass } from '@lenzi/ui-kit/backgrounds';
 import { LenziSoundWave } from '@lenzi/ui-kit/media';
 
+import { ChooseButton } from '../../shared/choose-button/choose-button';
+
 /** A bar on the page: its layout. Every bar plays, seeks and has the lyrics' button: its window on the pointer, its menu pressed. */
 export interface SpacingMock {
   key: string;
-  layout: 'now' | 'h' | 'i' | 'j';
+  layout: 'now' | 'h' | 'h2' | 'i' | 'j';
   name: string;
   note: string;
   spec: string[];
@@ -33,6 +35,21 @@ export const SPACING_MOCKS: SpacingMock[] = [
     name: 'H · Two lines',
     note: 'Everything on two lines. On the first the title and the artist, the controls and the end’s buttons, all their middles at 32; on the second the wave, as wide as all of it, and its times. The cover as tall as both.',
     spec: ['100 tall, 880 wide, corners 24', 'Top 12, the first line 40, 12, the wave 24, foot 12', 'Cover 76, square, corner 12', 'The words a block of 36 in the first line', 'Play 40 (icon 24), the rest 40 (icon 24)', 'The knob 28 on the wave: 10 from play, 10 from the foot'],
+  },
+  // H perfected, not a proposal of its own (lenzi, 2026-12-11: "Continuiamo da ieri dall H ... facciamo modo di
+  // perfezionare il design"): what the measures found wrong in it, put right
+  {
+    key: 'h2',
+    layout: 'h2',
+    name: 'H refined',
+    note: 'H with what its measures found wrong put right: as much room under everything as over it, the end as far in as the cover, one rhythm between all the buttons.',
+    spec: [
+      '102 tall (was 100): the knob, 28 on a wave of 24, stuck out 2 into the foot; now 12 over everything and 12 under it',
+      'Cover 78 (was 76), still as tall as both lines',
+      'The ⋯ stood 20 from the end, the cover 12 from the start: the end’s buttons go 8 into the padding, as the 3:47 under them',
+      'The end’s buttons 8 apart (were 4), as previous, play and next',
+      'Kept: the first line 40 with every middle at 32, 10 from play to the knob, play in the middle of the bar',
+    ],
   },
   {
     key: 'i',
@@ -143,7 +160,7 @@ const DURATION = 227;
 
 @Component({
   selector: 'app-player-spacing-page',
-  imports: [LenziFigure, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass, LenziPillToggle, LenziSoundWave, MatIconModule],
+  imports: [ChooseButton, LenziFigure, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass, LenziPillToggle, LenziSoundWave, MatIconModule],
   templateUrl: './player-spacing-page.html',
   styleUrl: './player-spacing-page.css',
   host: { '(document:keydown.escape)': 'closeLyrics()', '(document:pointerdown)': 'outside($event)' },

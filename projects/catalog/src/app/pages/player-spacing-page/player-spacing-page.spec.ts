@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { LYRICS, PlayerSpacingPage, SPACING_MOCKS, clock, lineAt } from './player-spacing-page';
@@ -12,16 +14,24 @@ describe('PlayerSpacingPage', () => {
     expect(clock(227)).toBe('3:47');
   });
 
+  // the proposals' "Choose this" asks the kit's server; no server here
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] }));
+
   function make() {
     const fixture: ComponentFixture<PlayerSpacingPage> = TestBed.createComponent(PlayerSpacingPage);
     fixture.detectChanges();
     return { fixture, page: fixture.nativeElement as HTMLElement };
   }
 
-  it('shows the bar as it is and three proposals, each its own', () => {
+  it('shows the bar as it is, three proposals, each its own, and H refined', () => {
     const { page } = make();
     expect(page.querySelectorAll('[data-bar]').length).toBe(SPACING_MOCKS.length);
-    expect(new Set(SPACING_MOCKS.filter((m) => m.layout !== 'now').map((m) => m.layout)).size).toBe(3);
+    expect(SPACING_MOCKS.map((m) => m.layout)).toEqual(['now', 'h', 'h2', 'i', 'j']);
+  });
+
+  it('gives every bar a "Choose this" for its page', () => {
+    const { page } = make();
+    expect(page.querySelectorAll('app-choose-button').length).toBe(SPACING_MOCKS.length);
   });
 
   it('every bar plays and pauses, repeats, mutes; all of them the same song', () => {

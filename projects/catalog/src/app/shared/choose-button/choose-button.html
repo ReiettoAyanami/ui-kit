@@ -1,0 +1,10 @@
+@if (chosen()) {
+  <span class="chosen" role="status"><mat-icon>check_circle</mat-icon>Chosen</span>
+} @else if (server.admin()) {
+  <button mat-stroked-button type="button" [disabled]="saving()" [attr.aria-label]="'Choose ' + name()" (click)="choose()">
+    <mat-icon>check</mat-icon>Choose this
+  </button>
+}
+@if (failed(); as why) {
+  <span class="failed" role="alert">{{ why }}</span>
+}

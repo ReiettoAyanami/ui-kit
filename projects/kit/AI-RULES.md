@@ -69,6 +69,13 @@ styles, the fonts, `provideLenziKit({ appId })` and the interceptor. Then the ap
   and at 1280 px, and measure (no overflow, the borders, the contrast). Never present a visual change
   you have not seen.
 - **Present a finished result in one go**, with what you chose and what lenzi should try.
+- **Every mockup has a "Choose this" on each proposal** (lenzi, 2026-12-11: "quando mi fai i mockup ogni
+  volta voglio un tasto che automaticamente di conferma il design che voglio"): `<app-choose-button
+  page="<the page's key>" [option]="<the proposal's key>" [name]="<its name>" />` next to the proposal's
+  name (catalog `shared/choose-button`). Pressed by lenzi (signed in as admin), it keeps the choice on the
+  kit's server, one a page (`.kit/choices.json`, `GET /api/choices`); the chosen one reads "Chosen" to
+  everyone. **Read the choice from there** before going on with a mockup, rather than asking which one he
+  picked. `tools/mockups.test.mjs` fails a new mockup without it.
 - **When an approved design exists, implement it fully**; do not drift with choices of your own.
 - **Never push, publish or release without asking.** Commit on the working branch (`dev`).
 

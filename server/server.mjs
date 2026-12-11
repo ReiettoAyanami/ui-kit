@@ -12,7 +12,8 @@
 // sees (pages.mjs): the catalog itself is always public; of everything else the public gets only what
 // a public page reads (closed by default, from the pages the build wrote down). And the admin keeps
 // scenes (scenes.mjs): the gallery of the catalog's Scenes page, the admin's alone; and chooses each page's
-// background (backgrounds.mjs), which everyone reads, with the scenes of the gallery it names.
+// background (backgrounds.mjs), which everyone reads, with the scenes of the gallery it names. On the mockups
+// the admin confirms the design chosen (choices.mjs), which everyone reads.
 import Fastify from 'fastify';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, extname, join, posix, resolve, sep } from 'node:path';
@@ -20,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createAuth, sessionCookie } from './auth.mjs';
 import { createBackgrounds } from './backgrounds.mjs';
+import { createChoices } from './choices.mjs';
 import { createHistory, publicEntry } from './history.mjs';
 import { createPages } from './pages.mjs';
 import { SCENE_STORE_LIMITS, createScenes, invalidScene } from './scenes.mjs';
@@ -71,6 +73,7 @@ function problem(reply, status, code, title, detail, errors = []) {
  *   with it the public reads only what the public pages read; without it (development) nothing is refused
  * @param {string | null} [options.scenesPath] where the admin's scenes are kept (none: only while it runs)
  * @param {string | null} [options.backgroundsPath] where the pages' backgrounds are kept (none: only while it runs)
+ * @param {string | null} [options.choicesPath] where the designs chosen on the mockups are kept (none: only while it runs)
  * @param {boolean} [options.trustProxy] behind a reverse proxy: its word on https and on the address
  * @param {boolean} [options.logger]
  */
@@ -88,6 +91,7 @@ export async function buildServer({
   sitePagesPath = null,
   scenesPath = null,
   backgroundsPath = null,
+  choicesPath = null,
   trustProxy = false,
   logger = false,
 } = {}) {
@@ -97,6 +101,7 @@ export async function buildServer({
   const pages = await createPages({ path: pagesPath, sitePagesPath });
   const scenes = createScenes(scenesPath);
   const backgrounds = await createBackgrounds(backgroundsPath);
+  const choices = await createChoices(choicesPath);
 
   const signedIn = (request) => auth.signedIn(request.headers.cookie);
   /** Answers why not and gives false, unless the admin is signed in. */
@@ -418,6 +423,36 @@ export async function buildServer({
     },
   );
 
+  // The designs chosen on the mockups (lenzi, 2026-12-11: "un tasto che automaticamente di conferma il design che
+  // voglio"): everyone reads them (the page marks the chosen one), but a hidden page's only the admin; the admin chooses.
+  function shownChoices(request) {
+    const admin = signedIn(request);
+    return { pages: Object.fromEntries(Object.entries(choices.all()).filter(([key]) => admin || !pages.isHidden(key))) };
+  }
+
+  app.get('/api/choices', async (request) => shownChoices(request));
+
+  app.put(
+    '/api/choices',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          required: ['page', 'option'],
+          properties: { page: { type: 'string' }, option: { type: ['string', 'null'] }, name: { type: 'string' } },
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!adminOnly(request, reply)) return reply;
+      const { page, option, name } = request.body;
+      const reason = choices.invalid(page, option, name, pages.exists);
+      if (reason) return problem(reply, 400, 'invalid-choice', 'Invalid choice', reason);
+      await choices.set(page, option, name);
+      return shownChoices(request);
+    },
+  );
+
   if (publicDir) {
     const { default: fastifyStatic } = await import('@fastify/static');
     await app.register(fastifyStatic, { root: publicDir, wildcard: false });
@@ -441,7 +476,7 @@ export async function buildServer({
 // TOKENS_CSS (the files), TOKENS_VALUES (saved values kept apart: Docker), HISTORY_FILE (the saves),
 // PAGES_FILE (the pages hidden from the public), SITE_PAGES_FILE (the catalog's pages, from its build:
 // needed to serve the catalog), SCENES_FILE (the scenes the admin keeps), BACKGROUNDS_FILE (the pages'
-// backgrounds), TRUST_PROXY ("true" behind a reverse proxy).
+// backgrounds), CHOICES_FILE (the designs chosen on the mockups), TRUST_PROXY ("true" behind a reverse proxy).
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   // Serving the catalog without knowing its pages would serve every file of the kit to anyone.
   if (process.env.PUBLIC_DIR && !process.env.SITE_PAGES_FILE) {
@@ -462,6 +497,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     sitePagesPath: process.env.SITE_PAGES_FILE || null,
     scenesPath: process.env.SCENES_FILE || null,
     backgroundsPath: process.env.BACKGROUNDS_FILE || null,
+    choicesPath: process.env.CHOICES_FILE || null,
     trustProxy: process.env.TRUST_PROXY === 'true',
     logger: true,
   });
