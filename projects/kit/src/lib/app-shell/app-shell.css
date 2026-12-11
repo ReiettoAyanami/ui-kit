@@ -234,7 +234,8 @@
    phone); beside it when upright. The page ends above it (its space), and so do the "+" and the version
    (--lenzi-shell-dock-clearance). Empty, it is not there. */
 :root {
-  --lenzi-dock-height: 76px;
+  /* the player bar H (lenzi, 2026-12-11): 12 + 40 + 12 + 24 + 12 */
+  --lenzi-dock-height: 100px;
 }
 
 @media (max-width: 599px) {

@@ -1,10 +1,14 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 
-import { LenziPlayerBar, LenziRepeat } from '@lenzi/ui-kit/media';
+import { LenziLyricLine, LenziPlayerBar, LenziRepeat } from '@lenzi/ui-kit/media';
 
 import { DemoEvents } from '../../shared/demo-events';
 import { Values } from '../../registry';
 import { demoCover } from '../media-covers';
+import { LYRICS } from '../../pages/player-spacing-page/player-spacing-page';
+
+/** A made-up song's words, synced (the Player H page's), for the lyrics' button and page. */
+const DEMO_LYRICS: LenziLyricLine[] = LYRICS.map(([at, text]) => ({ at, text }));
 
 const TRACKS = [
   { title: 'Night Drive', by: 'Lowk', duration: 225 },
@@ -36,6 +40,7 @@ export class PlayerBarDemo {
     return { ...track, cover: demoCover(track.title) };
   });
   protected readonly duration = computed(() => TRACKS[this.index()]!.duration);
+  protected readonly lyrics = computed(() => (this.empty() ? null : DEMO_LYRICS));
 
   constructor() {
     const timer = setInterval(() => {

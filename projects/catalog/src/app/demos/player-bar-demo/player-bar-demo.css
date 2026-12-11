@@ -1,6 +1,6 @@
 .stage {
   display: grid;
   align-content: end;
-  min-height: 200px;
+  min-height: 240px;
   padding: 16px;
 }

@@ -1,71 +1,173 @@
-<div class="bar">
+<!-- the volume's icon: Material's speaker, drawn so it moves (muted, the waves go out and the slash is drawn from the
+     foot up: lenzi, 2026-12-11, "vorrei che lo slash partisse dal basso verso l'alto") -->
+<ng-template #speaker let-volume let-id="id">
+  <svg class="speaker" viewBox="0 0 24 24" aria-hidden="true" [class.muted]="volume === 0" [class.low]="volume > 0 && volume < 50">
+    <mask [attr.id]="'lenzi-player-cut-' + id" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+      <rect width="24" height="24" fill="#fff" />
+      <path class="cut" d="M20.5 20.5 L3.5 3.5" />
+    </mask>
+    <g [attr.mask]="'url(#lenzi-player-cut-' + id + ')'">
+      <path d="M3 9v6h4l5 5V4L7 9H3z" />
+      <path class="wave inner" d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
+      <path class="wave outer" d="M14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />
+    </g>
+    <path class="slash" d="M20.5 20.5 L3.5 3.5" />
+  </svg>
+</ng-template>
+
+<!-- the lyrics' page over the window, as Spotify's, under the bar (lenzi, 2026-12-11: "no popup an actual page like
+     spotify", "with the new bar of course"): out of the lyrics' button as iOS opens an app -->
+@if (lyrics(); as lines) {
+  <div #layer class="layer" [class.open]="lyricsOpen()">
+    <div #page class="page" role="dialog" aria-label="Lyrics" [attr.aria-hidden]="!lyricsOpen()">
+      <mat-icon class="ghost" aria-hidden="true">lyrics</mat-icon>
+      <div class="content">
+        <div class="all">
+          <div class="verses">
+            @for (line of lines; track $index; let i = $index) {
+              <button
+                type="button"
+                class="verse"
+                [class.sung-now]="current()?.index === i"
+                [class.gone]="(current()?.index ?? -1) > i"
+                [attr.data-line]="i"
+                [attr.aria-current]="current()?.index === i"
+                [attr.tabindex]="lyricsOpen() ? 0 : -1"
+                (click)="seek.emit(line.at)"
+              >
+                {{ line.text }}
+              </button>
+            } @empty {
+              <span class="verse quiet">No words for this one</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<div #bar class="bar">
   <!-- its glass: Liquid Glass tinted violet, behind what it holds -->
   <div #glass class="glass" aria-hidden="true"></div>
+  <button type="button" class="cover" tabindex="-1" aria-hidden="true" [disabled]="!item()" (click)="opened.emit()">
+    @if (item()?.cover; as cover) {
+      <img [src]="cover" alt="" />
+    }
+  </button>
   <button type="button" class="now" [disabled]="!item()" (click)="opened.emit()">
-    <span class="cover" aria-hidden="true">
-      @if (item()?.cover; as cover) {
-        <img [src]="cover" alt="" />
-      }
-    </span>
-    <span class="words">
-      <span class="title">{{ item()?.title ?? 'Nothing is playing' }}</span>
-      @if (item(); as now) {
-        <span class="by">{{ now.by }}</span>
-      }
-    </span>
+    <span class="title">{{ item()?.title ?? 'Nothing is playing' }}</span>
+    @if (item(); as now) {
+      <span class="by">{{ now.by }}</span>
+    }
   </button>
 
-  <div class="middle">
-    <div class="controls">
-      <button type="button" class="icon wide-only" [class.on]="shuffle()" [attr.aria-pressed]="shuffle()" aria-label="Shuffle" matTooltip="Shuffle" [disabled]="!item()" (click)="shuffle.set(!shuffle())">
-        <mat-icon>shuffle</mat-icon>
-      </button>
-      <button type="button" class="icon wide-only" aria-label="Previous" matTooltip="Previous" [disabled]="!item()" (click)="previous.emit()">
-        <mat-icon>skip_previous</mat-icon>
-      </button>
-      <button type="button" class="play" [attr.aria-label]="playing() ? 'Pause' : 'Play'" [disabled]="!item()" (click)="toggled.emit()">
-        <mat-icon>{{ playing() ? 'pause' : 'play_arrow' }}</mat-icon>
-      </button>
-      <button type="button" class="icon" aria-label="Next" matTooltip="Next" [disabled]="!item()" (click)="next.emit()">
-        <mat-icon>skip_next</mat-icon>
-      </button>
-      <button type="button" class="icon wide-only" [class.on]="repeat() !== 'off'" [attr.aria-label]="repeatLabel()" [matTooltip]="repeatLabel()" [disabled]="!item()" (click)="cycleRepeat()">
-        <mat-icon>{{ repeatIcon() }}</mat-icon>
-      </button>
-    </div>
-    <div class="progress wide-only">
-      <span class="time start">{{ time(position()) }}</span>
-      <lenzi-glass-slider
-        class="seek"
-        label="Position"
-        track="given"
-        [min]="0"
-        [max]="duration() || 1"
-        [value]="position()"
-        [valueText]="time(position()) + ' of ' + time(duration())"
-        [disabled]="!item()"
-        (valueChange)="seek.emit($event)"
-      >
-        <!-- where it is: the track's bars, as SoundCloud's, alive with the sound -->
-        <lenzi-sound-wave lenziSliderFill [peaks]="peaks()" [progress]="share()" [level]="level() ?? 1" [playing]="playing()" />
-        <!-- the upright pill (lenzi, 2026-12-10: "come handle a questo punto usa la pillola verticale") -->
-        <lenzi-glass-knob shape="bar" />
-      </lenzi-glass-slider>
-      <span class="time end">{{ time(duration()) }}</span>
-    </div>
+  <div class="controls">
+    <button type="button" class="icon wide-only" aria-label="Previous" matTooltip="Previous" [disabled]="!item()" (click)="previous.emit()">
+      <mat-icon>skip_previous</mat-icon>
+    </button>
+    <button type="button" class="play" [attr.aria-label]="playing() ? 'Pause' : 'Play'" [disabled]="!item()" (click)="toggled.emit()">
+      <mat-icon>{{ playing() ? 'pause' : 'play_arrow' }}</mat-icon>
+    </button>
+    <button type="button" class="icon" aria-label="Next" matTooltip="Next" [disabled]="!item()" (click)="next.emit()">
+      <mat-icon>skip_next</mat-icon>
+    </button>
   </div>
 
   <div class="side wide-only">
-    <button type="button" class="icon" [attr.aria-label]="volume() > 0 ? 'Mute' : 'Unmute'" [matTooltip]="volume() > 0 ? 'Mute' : 'Unmute'" (click)="toggleMute()">
-      <mat-icon>{{ volume() === 0 ? 'volume_off' : volume() < 50 ? 'volume_down' : 'volume_up' }}</mat-icon>
+    <button type="button" class="icon" [class.on]="shuffle()" [attr.aria-pressed]="shuffle()" aria-label="Shuffle" matTooltip="Shuffle" [disabled]="!item()" (click)="shuffle.set(!shuffle())">
+      <mat-icon>shuffle</mat-icon>
     </button>
-    <lenzi-glass-slider class="volume" label="Volume" [(value)]="volume" [valueText]="volume() + ' %'">
-      <!-- the lying pill, as much smaller than the kit's as the rail is thinner (lenzi, 2026-12-10: "Quando scali scala
-           anche i pomelli") -->
-      <lenzi-glass-knob shape="capsule" [width]="18" [height]="8" />
-    </lenzi-glass-slider>
+    <button type="button" class="icon" [class.on]="repeat() !== 'off'" [attr.aria-label]="repeatLabel()" [matTooltip]="repeatLabel()" [disabled]="!item()" (click)="cycleRepeat()">
+      <mat-icon>{{ repeatIcon() }}</mat-icon>
+    </button>
+    <!-- the volume: its menu out of it (the catalog's Menu open), the button a cross while it is out -->
+    <button
+      #volumeButton
+      type="button"
+      class="icon"
+      [class.x]="volumeOpen()"
+      aria-label="Volume"
+      [attr.aria-expanded]="volumeOpen()"
+      (click)="toggleVolume()"
+    >
+      <span class="face"><ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: 'button' }" /></span>
+      <mat-icon class="close" aria-hidden="true">close</mat-icon>
+    </button>
+    @if (lyrics() !== null) {
+      <!-- the lyrics: the pointer on it, the line sung now; pressed, their page -->
+      <button
+        #lyricsButton
+        type="button"
+        class="icon"
+        [class.x]="lyricsOpen()"
+        [attr.aria-label]="lyricsOpen() ? 'Close lyrics' : 'Lyrics'"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="lyricsOpen()"
+        (mouseenter)="peekLyrics()"
+        (mouseleave)="leave()"
+        (focus)="peekLyrics()"
+        (blur)="leave()"
+        (click)="toggleLyrics()"
+      >
+        <mat-icon class="face">lyrics</mat-icon>
+        <mat-icon class="close" aria-hidden="true">close</mat-icon>
+      </button>
+    }
   </div>
 
+  <div class="where wide-only">
+    <span class="time start">{{ time(position()) }}</span>
+    <lenzi-glass-slider
+      class="seek"
+      label="Position"
+      track="given"
+      [min]="0"
+      [max]="duration() || 1"
+      [value]="shown()"
+      [valueText]="time(position()) + ' of ' + time(duration())"
+      [disabled]="!item()"
+      (valueChange)="seekTo($event)"
+      (pointerdown)="scrubbing.set(true)"
+    >
+      <!-- where it is: the track's bars, as SoundCloud's, alive with the sound -->
+      <lenzi-sound-wave lenziSliderFill [peaks]="peaks()" [progress]="share()" [level]="level() ?? 1" [playing]="playing()" />
+      <!-- the upright pill, 8 × 28, its lens strong (lenzi, 2026-12-11); on a jump it springs after the song -->
+      <lenzi-glass-knob shape="bar" [width]="8" [height]="28" [lensGlass]="strongLens" [style.translate]="past() + 'px 0'" />
+    </lenzi-glass-slider>
+    <span class="time end">{{ time(duration()) }}</span>
+  </div>
+
+  <!-- the volume's menu, where its spring puts it between its button and its place over the bar's end -->
+  <div #volumeMenu class="morph" role="group" aria-label="Volume">
+    <div class="menu-glass" aria-hidden="true"></div>
+    <span class="ghost" aria-hidden="true">
+      <ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: 'ghost' }" />
+    </span>
+    <div class="content level">
+      <button type="button" class="icon" [attr.aria-label]="muted() ? 'Unmute' : 'Mute'" [attr.tabindex]="volumeOpen() ? 0 : -1" (click)="toggleMute()">
+        <ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: 'menu' }" />
+      </button>
+      <lenzi-glass-slider class="volume" label="Volume" [(value)]="volume" [valueText]="volume() + ' %'" />
+      <span class="percent">{{ volume() }}</span>
+    </div>
+  </div>
+
+  <!-- the pointer on the lyrics' button: the line sung now, one line, the next coming up from under it -->
+  @if (peek() && lyrics()) {
+    <div class="lyric" role="status" aria-label="Lyrics" animate.enter="pop-in" animate.leave="pop-out">
+      <div class="sung">
+        @if (current(); as line) {
+          @for (one of [line]; track one.index) {
+            <span class="line" animate.enter="line-in" animate.leave="line-out">{{ one.text }}</span>
+          }
+        } @else {
+          <span class="line quiet">♪</span>
+        }
+      </div>
+    </div>
+  }
+
   <!-- on a phone, where it is: a line along its foot -->
-  <span class="line" aria-hidden="true"><span class="done" [style.transform]="'scaleX(' + share() + ')'"></span></span>
+  <span class="line-foot" aria-hidden="true"><span class="done" [style.transform]="'scaleX(' + share() + ')'"></span></span>
 </div>

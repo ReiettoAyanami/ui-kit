@@ -1,28 +1,70 @@
-import { Component, ElementRef, booleanAttribute, computed, input, model, numberAttribute, output, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  booleanAttribute,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  numberAttribute,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-import { BAR_GLASS, LenziGlassKnob, LenziGlassSlider, glassLens } from '@lenzi/ui-kit/backgrounds';
+import { BAR_GLASS, KNOB_STRONG_LENS, LenziGlassKnob, LenziGlassSlider, glassLens } from '@lenzi/ui-kit/backgrounds';
 
-import { LenziMediaItem, LenziRepeat, lenziPlayTime } from '../media';
+import { LenziLyricLine, LenziMediaItem, LenziRepeat, lenziLyricAt, lenziPlayTime } from '../media';
 import { LenziSoundWave } from '../sound-wave/sound-wave';
+import { Box, MorphMenus, MorphParts, SpringState, springStep } from '../spring';
 
-/**
- * The bar of what plays (lenzi, 2026-12-10, Spowk: "Come il catalogo del kit": the page over the scene, the player in a
- * glass bar at the bottom): the cover, the title bold and who made it under it; shuffle, previous, play or pause, next,
- * repeat; where it is, as the wave of Android's music player, with the times either side; the volume. On a phone the
- * cover, the words, play and next, and where it is as a line along its foot. Put in the shell's dock
- * (`lenziShellDock`), it floats at the bottom of every page and the pages end above it.
- */
 /** The player bar's glass: the bar of pages', what is behind it blurred a little (lenzi, 2026-12-10). */
 export const PLAYER_GLASS = { ...BAR_GLASS, blur: 3 };
 
+/** The volume's menu, out of its button over the bar's end (the catalog's Menu open, lenzi 2026-12-11). */
+const VOLUME_MENU = { width: 288, height: 56, radius: 20 };
+
+/** The menus' spring (Menu open's: 300 ms, bounce 30 %), the lyrics' page's (its way longer: slower, calmer), the knob's. */
+const MENU_SPRING = { responseMs: 300, bounce: 30 };
+export const PLAYER_PAGE_SPRING = { responseMs: 460, bounce: 14 };
+export const PLAYER_KNOB_SPRING = { responseMs: 420, bounce: 30 };
+
+/** Where the volume's menu stands open: 8 over the bar, at its end, never past the window's sides (8 in). */
+export function playerVolumeBox(bar: Box, window: { width: number }): Box {
+  const width = Math.min(VOLUME_MENU.width, window.width - 16);
+  const x = Math.max(8 - bar.x, Math.min(window.width - 8 - width - bar.x, bar.width - width));
+  return { x, y: -8 - VOLUME_MENU.height, width, height: VOLUME_MENU.height };
+}
+
+/**
+ * The bar of what plays, in the shell's dock (`lenziShellDock`): H, "Two lines" (lenzi, 2026-12-11, chosen on the
+ * catalog's Player spacing and Player H pages: "Mi piace la H, tienila cosi com'é"). On the first line the cover's
+ * neighbours, the title bold and who made it under it, previous, play and next in the middle, and shuffle, repeat, the
+ * volume and the lyrics at the end; on the second the wave of where it is, as wide as the bar, with its times; the
+ * cover as tall as both. The volume opens its menu out of its button as iOS opens an app; the lyrics, the line sung
+ * now on the pointer, and pressed their own page over the window, as Spotify's, the bar at its foot. On a new song the
+ * knob goes back on a spring. On a phone the cover, the words, play and next, and where it is as a line along its foot.
+ */
 @Component({
   selector: 'lenzi-player-bar',
-  imports: [LenziGlassKnob, LenziGlassSlider, LenziSoundWave, MatIconModule, MatTooltipModule],
+  imports: [LenziGlassKnob, LenziGlassSlider, LenziSoundWave, MatIconModule, MatTooltipModule, NgTemplateOutlet],
   templateUrl: './player-bar.html',
   styleUrl: './player-bar.css',
-  host: { role: 'region', '[attr.aria-label]': 'label()', '[class.idle]': '!item()' },
+  host: {
+    role: 'region',
+    '[attr.aria-label]': 'label()',
+    '[class.idle]': '!item()',
+    '(document:keydown.escape)': 'escape()',
+    '(document:pointerdown)': 'outside($event)',
+    '(window:resize)': 'placeAll()',
+  },
 })
 export class LenziPlayerBar {
   /** What plays; none: the bar says nothing plays, its controls off. */
@@ -42,6 +84,11 @@ export class LenziPlayerBar {
   readonly level = input<number | null>(null);
   /** What plays, its loudness along it (0 to 1 each, any number): the bars of where it is, as SoundCloud's. */
   readonly peaks = input<readonly number[]>([]);
+  /**
+   * Its words, synced (each line from the second it starts): the lyrics' button shows (lenzi, 2026-12-11). None: no
+   * button (the app has no words for it).
+   */
+  readonly lyrics = input<readonly LenziLyricLine[] | null>(null);
   /** Its name for a screen reader. */
   readonly label = input('Player');
 
@@ -49,24 +96,120 @@ export class LenziPlayerBar {
   readonly toggled = output<void>();
   readonly previous = output<void>();
   readonly next = output<void>();
-  /** A place in it chosen, in seconds. */
+  /** A place in it chosen, in seconds (the wave, or a line of the lyrics). */
   readonly seek = output<number>();
   /** The cover or the words tapped: open what plays. */
   readonly opened = output<void>();
 
   protected readonly time = lenziPlayTime;
-  protected readonly share = computed(() => (this.duration() > 0 ? Math.min(1, Math.max(0, this.position() / this.duration())) : 0));
+  protected readonly strongLens = KNOB_STRONG_LENS;
   protected readonly repeatIcon = computed(() => (this.repeat() === 'one' ? 'repeat_one' : 'repeat'));
   protected readonly repeatLabel = computed(() => ({ off: 'Repeat', all: 'Repeat one', one: 'Do not repeat' })[this.repeat()]);
+  protected readonly muted = computed(() => this.volume() === 0);
   private volumeBefore = 70;
 
+  /**
+   * The knob on its way to where the song is after a jump (a new song, back to the start, a line of the lyrics, a far
+   * place given), on a spring, in seconds, past the start as it bounces (lenzi, 2026-12-11: "fare l'effetto spring
+   * l'handle torna indietro quando torna indietro al next song"); null when it follows the song.
+   */
+  private readonly handle = signal<number | null>(null);
+  /** Where the knob and the wave's played part are, s. */
+  protected readonly shown = computed(() => Math.min(this.duration(), Math.max(0, this.handle() ?? this.position())));
+  protected readonly share = computed(() => (this.duration() > 0 ? Math.min(1, Math.max(0, this.shown() / this.duration())) : 0));
+  /** How far past the start the knob bounces, px. */
+  protected readonly past = computed(() => {
+    const at = this.handle();
+    return at !== null && at < 0 && this.duration() > 0 ? (at / this.duration()) * this.railWidth : 0;
+  });
+  /** The wave held: the knob under the finger, never on a spring. */
+  protected readonly scrubbing = signal(false);
+  private railWidth = 0;
+  private spring: SpringState | null = null;
+  private springFrame: number | null = null;
+
+  /** What plays, as a key: the same item given anew (an app's new object) is not a new song. */
+  private readonly itemKey = computed(() => {
+    const item = this.item();
+    return item ? `${item.title}\u0000${item.by}\u0000${item.cover ?? ''}` : '';
+  });
+
+  protected readonly current = computed(() => lenziLyricAt(this.lyrics() ?? [], this.position()));
+  /** The pointer on the lyrics' button: the line sung now, one line, the next coming up from under it. */
+  protected readonly peek = signal(false);
+  protected readonly volumeOpen = signal(false);
+  /** The lyrics' page over the window (lenzi, 2026-12-11: "no popup an actual page like spotify", "with the new bar"). */
+  protected readonly lyricsOpen = signal(false);
+  private opening: ReturnType<typeof setTimeout> | null = null;
+  private closing: ReturnType<typeof setTimeout> | null = null;
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly view = this.host.ownerDocument.defaultView;
+  private readonly still = !!this.view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   private readonly glass = viewChild.required<ElementRef<HTMLElement>>('glass');
+  private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar');
+  private readonly volumeButton = viewChild<ElementRef<HTMLElement>>('volumeButton');
+  private readonly volumeMenu = viewChild<ElementRef<HTMLElement>>('volumeMenu');
+  private readonly lyricsButton = viewChild<ElementRef<HTMLElement>>('lyricsButton');
+  private readonly layer = viewChild<ElementRef<HTMLElement>>('layer');
+  private readonly page = viewChild<ElementRef<HTMLElement>>('page');
+  private readonly menus = new MorphMenus(this.view, () => this.volumeParts(), MENU_SPRING.responseMs, MENU_SPRING.bounce);
+  private readonly pageMorph = new MorphMenus(this.view, () => this.pageParts(), PLAYER_PAGE_SPRING.responseMs, PLAYER_PAGE_SPRING.bounce);
 
   constructor() {
     // Liquid Glass bending all of its bending, whatever the app (lenzi, 2026-12-10: "la barra falla di liquidglass tinta
-    // viola"): the glass of the bar of pages, what is behind blurred a little ("blurra leggermente lo sfondo"); where the
-    // browser does not bend, its CSS blurs
+    // viola"), what is behind blurred a little; where the browser does not bend, its CSS blurs
     glassLens(() => this.glass().nativeElement, PLAYER_GLASS, 1);
+    const destroyRef = inject(DestroyRef);
+    // a jump of where it is (not a drag, not its clock's steps): the knob after it on a spring
+    let last: number | null = null;
+    let lastItem: string | null = null;
+    effect(() => {
+      const at = this.position();
+      const item = this.itemKey();
+      untracked(() => {
+        const from = this.handle() ?? last;
+        const newSong = lastItem !== null && item !== lastItem;
+        last = at;
+        lastItem = item;
+        if (from === null || this.scrubbing()) return;
+        if (newSong || Math.abs(at - from) > 1.5) this.springTo(from);
+      });
+    });
+    const letGo = () => this.scrubbing.set(false);
+    this.host.ownerDocument.addEventListener('pointerup', letGo);
+    this.host.ownerDocument.addEventListener('pointercancel', letGo);
+    // the lyrics' page keeps the line sung now a third of the way down (as Spotify's); opened, it is there at once
+    let wasOpen = false;
+    effect(() => {
+      const index = this.current()?.index;
+      const open = this.lyricsOpen();
+      untracked(() => {
+        const opened = open && !wasOpen;
+        wasOpen = open;
+        if (index === undefined || !open) return;
+        setTimeout(() => {
+          const list = this.page()?.nativeElement.querySelector<HTMLElement>('.all');
+          const line = list?.querySelector<HTMLElement>(`[data-line="${index}"]`);
+          if (!list || !line) return;
+          const top = line.offsetTop - list.clientHeight * 0.35 + line.offsetHeight / 2;
+          list.scrollTo?.({ top, behavior: opened || this.still ? 'auto' : 'smooth' });
+        });
+      });
+    });
+    // no words for what plays now: their page and window close
+    effect(() => {
+      if (this.lyrics() === null) untracked(() => this.lyricsOpen() && this.toggleLyrics());
+    });
+    afterNextRender(() => this.placeAll());
+    destroyRef.onDestroy(() => {
+      this.host.ownerDocument.removeEventListener('pointerup', letGo);
+      this.host.ownerDocument.removeEventListener('pointercancel', letGo);
+      if (this.springFrame !== null) this.view?.cancelAnimationFrame(this.springFrame);
+      this.menus.destroy();
+      this.pageMorph.destroy();
+      this.cancel();
+    });
   }
 
   protected cycleRepeat(): void {
@@ -80,5 +223,107 @@ export class LenziPlayerBar {
     } else {
       this.volume.set(this.volumeBefore || 70);
     }
+  }
+
+  protected toggleVolume(): void {
+    this.volumeOpen.update((open) => !open);
+    this.menus.show(this.volumeOpen() ? 'volume' : null, ['volume']);
+  }
+
+  /** On the lyrics' button: the window after a moment (a pointer only passing by opens nothing); not over their page. */
+  protected peekLyrics(): void {
+    this.cancel();
+    if (this.lyricsOpen()) return;
+    this.opening = setTimeout(() => this.peek.set(true), 120);
+  }
+
+  protected leave(): void {
+    if (this.opening) clearTimeout(this.opening);
+    this.opening = null;
+    this.closing = setTimeout(() => this.peek.set(false), 160);
+  }
+
+  /** The lyrics' button pressed: their page out of it over the window, or back into it. */
+  protected toggleLyrics(): void {
+    this.cancel();
+    this.peek.set(false);
+    if (this.volumeOpen()) this.toggleVolume();
+    this.lyricsOpen.update((open) => !open);
+    this.pageMorph.show(this.lyricsOpen() ? 'page' : null, ['page']);
+  }
+
+  protected escape(): void {
+    if (this.volumeOpen()) this.toggleVolume();
+    else if (this.lyricsOpen()) this.toggleLyrics();
+  }
+
+  /** A press outside the volume's menu and its button closes it. */
+  protected outside(event: Event): void {
+    if (!this.volumeOpen()) return;
+    const target = event.target as Node | null;
+    if (target && (this.volumeMenu()?.nativeElement.contains(target) || this.volumeButton()?.nativeElement.contains(target))) return;
+    this.toggleVolume();
+  }
+
+  protected placeAll(): void {
+    this.menus.placeAll();
+    this.pageMorph.placeAll();
+  }
+
+  /** The wave dragged or tapped: the knob there, no spring. */
+  protected seekTo(seconds: number): void {
+    this.stopSpring();
+    this.seek.emit(seconds);
+  }
+
+  /** From where the knob was to where the song is, on a spring (it lands where the song is by then). */
+  private springTo(from: number): void {
+    if (this.still || !this.view?.requestAnimationFrame) return this.stopSpring();
+    this.railWidth = this.host.querySelector('.seek')?.getBoundingClientRect().width ?? 0;
+    this.spring = { x: from, v: this.spring?.v ?? 0, target: this.position() };
+    this.handle.set(from);
+    if (this.springFrame !== null) return;
+    let last = this.view.performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (!this.spring) return;
+      this.spring = springStep({ ...this.spring, target: this.position() }, dt, PLAYER_KNOB_SPRING.responseMs / 1000, 1 - PLAYER_KNOB_SPRING.bounce / 100, 0.05);
+      if (this.spring.x === this.spring.target && this.spring.v === 0) return this.stopSpring();
+      this.handle.set(this.spring.x);
+      this.springFrame = this.view!.requestAnimationFrame(tick);
+    };
+    this.springFrame = this.view.requestAnimationFrame(tick);
+  }
+
+  private stopSpring(): void {
+    if (this.springFrame !== null) this.view?.cancelAnimationFrame(this.springFrame);
+    this.springFrame = null;
+    this.spring = null;
+    this.handle.set(null);
+  }
+
+  private volumeParts(): MorphParts | null {
+    const button = this.volumeButton()?.nativeElement;
+    const menu = this.volumeMenu()?.nativeElement;
+    if (!button || !menu) return null;
+    const frame = this.bar().nativeElement;
+    const box = frame.getBoundingClientRect();
+    const window = { width: this.view?.innerWidth ?? box.width };
+    return { frame, button, menu, to: () => playerVolumeBox({ x: box.left, y: 0, width: box.width, height: box.height }, window), radius: VOLUME_MENU.radius };
+  }
+
+  private pageParts(): MorphParts | null {
+    const frame = this.layer()?.nativeElement;
+    const menu = this.page()?.nativeElement;
+    const button = this.lyricsButton()?.nativeElement;
+    if (!frame || !menu || !button) return null;
+    return { frame, button, menu, to: (_button, whole) => whole, radius: 0 };
+  }
+
+  private cancel(): void {
+    if (this.closing) clearTimeout(this.closing);
+    if (this.opening) clearTimeout(this.opening);
+    this.closing = this.opening = null;
   }
 }

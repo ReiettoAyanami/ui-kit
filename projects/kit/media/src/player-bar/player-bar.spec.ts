@@ -1,8 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { LenziMediaItem, LenziRepeat, lenziPlayTime } from '../media';
-import { LenziPlayerBar } from './player-bar';
+import { LenziLyricLine, LenziMediaItem, LenziRepeat, lenziLyricAt, lenziPlayTime } from '../media';
+import { LenziPlayerBar, playerVolumeBox } from './player-bar';
 
 @Component({
   imports: [LenziPlayerBar],
@@ -14,6 +14,8 @@ import { LenziPlayerBar } from './player-bar';
     [(shuffle)]="shuffle"
     [(repeat)]="repeat"
     [(volume)]="volume"
+    [lyrics]="lyrics()"
+    (seek)="log.push('seek ' + $event)"
     (toggled)="log.push('toggled')"
     (next)="log.push('next')"
     (previous)="log.push('previous')"
@@ -26,6 +28,7 @@ class Host {
   readonly shuffle = signal(false);
   readonly repeat = signal<LenziRepeat>('off');
   readonly volume = signal(70);
+  readonly lyrics = signal<LenziLyricLine[] | null>(null);
   readonly log: string[] = [];
 }
 
@@ -74,6 +77,48 @@ describe('LenziPlayerBar', () => {
     expect(host.volume()).toBe(0);
     button('Unmute').click();
     expect(host.volume()).toBe(70);
+  });
+
+  it('the volume opens its menu (the button a cross), Escape closes it', () => {
+    const { fixture, button } = render();
+    button('Volume').click();
+    fixture.detectChanges();
+    expect(button('Volume').getAttribute('aria-expanded')).toBe('true');
+    expect(button('Volume').classList).toContain('x');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(button('Volume').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('with words, the lyrics button opens their page: the line sung now lit, a line pressed says where; without, no button', () => {
+    const { fixture, element, button, host } = render();
+    expect(button('Lyrics')).toBeNull();
+    host.lyrics.set([
+      { at: 10, text: 'First' },
+      { at: 80, text: 'Sung now' },
+      { at: 120, text: 'To come' },
+    ]);
+    fixture.detectChanges();
+    button('Lyrics').click();
+    fixture.detectChanges();
+    const page = element.querySelector('.layer')!;
+    expect(page.classList).toContain('open');
+    expect(page.querySelector('.verse.sung-now')?.textContent?.trim()).toBe('Sung now');
+    expect(page.querySelector('.verse.gone')?.textContent?.trim()).toBe('First');
+    page.querySelectorAll<HTMLButtonElement>('.verse')[2]!.click();
+    expect(host.log).toContain('seek 120');
+    button('Close lyrics').click();
+    fixture.detectChanges();
+    expect(page.classList).not.toContain('open');
+  });
+
+  it('gives the line sung at a second, and puts the volume menu over the bar\'s end within the window', () => {
+    const lines = [{ at: 10, text: 'a' }, { at: 20, text: 'b' }];
+    expect(lenziLyricAt(lines, 5)).toBeNull();
+    expect(lenziLyricAt(lines, 25)).toEqual({ index: 1, text: 'b' });
+    expect(playerVolumeBox({ x: 200, y: 0, width: 880, height: 100 }, { width: 1280 })).toEqual({ x: 880 - 288, y: -64, width: 288, height: 56 });
+    // a narrow window: within it, 8 in
+    expect(playerVolumeBox({ x: 8, y: 0, width: 300, height: 64 }, { width: 280 })).toEqual({ x: 0, y: -64, width: 264, height: 56 });
   });
 
   it('with nothing playing, says so and its controls are off', () => {

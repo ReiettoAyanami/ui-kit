@@ -1,58 +1,97 @@
-/* A capsule of Liquid Glass tinted violet (lenzi, 2026-12-10: "la barra falla di liquidglass tinta viola") floating at
-   the bottom, in the middle ("mettila in basso al centro, non che prende tutto lo schermo", "Tipo barretta che
-   fluttua"), as the bar of pages floats: no border (its edge is light; highlights or a border, never both), as tall as the shell's dock says (--lenzi-dock-height), as wide as
-   --lenzi-player-width at most. Three columns, each in the middle of its height: what plays, the controls over where it
-   is, the volume; the two at the sides alike, so the controls are in the middle of it. */
+/* H, "Two lines" (lenzi, 2026-12-11, chosen on the catalog's Player spacing and Player H: "Mi piace la H, tienila cosi
+   com'é"): a bar of Liquid Glass floating at the bottom, in the middle, as tall as the shell's dock says (100 px), 880
+   wide at most, corners 24. 12 + the first line 40 + 12 + the wave 24 + 12: on the first line the title and the artist,
+   the controls in the middle and the end's buttons, all their middles at 32; on the second the wave, as wide as all of
+   it, and its times; the cover as tall as both. A column as wide as the cover at the end, so play stands in the middle
+   of the bar. */
 :host {
   display: block;
   width: min(var(--lenzi-player-width), 100%);
-  --lenzi-player-width: 760px;
-  --lenzi-player-control: 32px;
-  --lenzi-player-play: 36px;
-  --lenzi-player-inset: 12px;
+  --lenzi-player-width: 880px;
+  --lenzi-player-cover: 76px;
 }
 
 .bar {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 340px) minmax(0, 1fr);
-  column-gap: 20px;
+  grid-template-columns: var(--lenzi-player-cover) minmax(0, 1fr) auto minmax(0, 1fr) var(--lenzi-player-cover);
+  grid-template-rows: 40px 24px;
+  grid-template-areas:
+    'cover now controls side side'
+    'cover where where where where';
+  row-gap: 12px;
+  column-gap: 16px;
   align-items: center;
   box-sizing: border-box;
-  height: var(--lenzi-dock-height, 72px);
-  /* the volume's end about as far from the bar's end as the cover from its start (the slider keeps room for its knob's
-     lens at its ends: the bar's padding gives the rest) */
-  padding: 0 4px 0 var(--lenzi-player-inset);
-  border-radius: calc(var(--lenzi-dock-height, 72px) / 2);
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.32);
+  height: var(--lenzi-dock-height, 100px);
+  padding: 12px;
+  border-radius: 24px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
   isolation: isolate;
 }
 
-/* The glass, behind what the bar holds: its bending set on it by the kit (Chromium); a tint of the theme's deep violet
-   over it, as much as the kit's large glass (at 30 % a title over a bright cover could not be read), what is behind
-   blurred a little (lenzi, 2026-12-10: "blurra leggermente lo sfondo"); elsewhere frosted. */
+/* The glass, behind what the bar holds: its bending set on it by the kit (Chromium); a little blur, a thin violet tint
+   over a dark veil, so the words read over anything (the H mockup's: "riduci un po' la tinta viola dev'essere
+   sottile"); elsewhere frosted. The menus and the line's window the same, frosted. */
+.glass,
+.menu-glass,
+.lyric {
+  background-color: color-mix(
+    in srgb,
+    var(--mat-sys-primary-container) 12%,
+    color-mix(in srgb, var(--mat-sys-surface) 30%, transparent)
+  );
+}
+
 .glass {
   position: absolute;
   z-index: -1;
   inset: 0;
   border-radius: inherit;
-  background-color: color-mix(in srgb, var(--mat-sys-primary-container) var(--lenzi-liquid-tint-large), transparent);
   backdrop-filter: blur(var(--lenzi-glass-blur)) saturate(1.5);
   pointer-events: none;
 }
 
-/* what plays: its cover, the title bold and who made it under it (lenzi, 2026-10-02: the name on top, what it is under);
-   the cover as far from the bar's top, foot and start, its corner the capsule's less that (one curve inside the other) */
+.menu-glass {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  backdrop-filter: blur(16px) saturate(1.5);
+}
+
+/* what plays: its cover, square, its corner the bar's less the 12 round it; the title bold and who made it under it,
+   a block in the first line (lenzi, 2026-10-02: the name on top, what it is under); either tapped opens it */
+.cover {
+  grid-area: cover;
+  display: block;
+  width: var(--lenzi-player-cover);
+  height: var(--lenzi-player-cover);
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: 12px;
+  background-color: var(--mat-sys-surface-container-high);
+  cursor: pointer;
+}
+
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .now {
-  display: flex;
-  gap: 12px;
-  align-items: center;
+  grid-area: now;
+  display: grid;
+  gap: 2px;
   justify-self: start;
   max-width: 100%;
   min-width: 0;
-  padding: 0 12px 0 0;
+  padding: 0;
   border: none;
-  border-radius: 12px;
+  border-radius: 8px;
   background: none;
   color: inherit;
   font: inherit;
@@ -60,6 +99,7 @@
   cursor: pointer;
 }
 
+.cover:disabled,
 .now:disabled {
   cursor: default;
 }
@@ -71,28 +111,6 @@
 .now:focus-visible {
   outline: var(--lenzi-border-focus) solid var(--mat-sys-primary);
   outline-offset: 2px;
-}
-
-.cover {
-  flex: none;
-  width: calc(var(--lenzi-dock-height, 72px) - 2 * var(--lenzi-player-inset));
-  height: calc(var(--lenzi-dock-height, 72px) - 2 * var(--lenzi-player-inset));
-  overflow: hidden;
-  border-radius: calc(var(--lenzi-dock-height, 72px) / 2 - var(--lenzi-player-inset));
-  background-color: var(--mat-sys-surface-container-high);
-}
-
-.cover img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.words {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
 }
 
 .title,
@@ -117,24 +135,24 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-/* the controls over where it is, 4 px apart, 16 px from the bar's top, where it is close to its foot (lenzi,
-   2026-12-10: "i comandi ... dovrebbero avere più padding sopra (come fa spotify)") */
-.middle {
-  display: grid;
-  align-self: start;
-  padding-top: 12px;
-  row-gap: 4px;
-  justify-items: center;
-  min-width: 0;
-}
-
 .controls {
+  grid-area: controls;
   display: flex;
   gap: 8px;
   align-items: center;
+  justify-content: center;
 }
 
-/* a control: a round button of its own size, its icon in the muted text colour, the text colour pointed at */
+.side {
+  grid-area: side;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+/* a control: 40 round, its icon 24 in the muted text colour, the text colour pointed at */
 .icon,
 .play {
   position: relative;
@@ -152,40 +170,39 @@
 }
 
 .icon {
-  width: var(--lenzi-player-control);
-  height: var(--lenzi-player-control);
+  width: 40px;
+  height: 40px;
   background: none;
   color: var(--mat-sys-on-surface-variant);
 }
 
 .icon mat-icon {
-  width: 20px;
-  height: 20px;
-  font-size: 20px;
-}
-
-.icon:not(:disabled):hover {
-  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
-  color: var(--mat-sys-on-surface);
-}
-
-/* play: the one filled button */
-.play {
-  width: var(--lenzi-player-play);
-  height: var(--lenzi-player-play);
-  margin: 0 4px;
-  background-color: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-}
-
-.play mat-icon {
   width: 24px;
   height: 24px;
   font-size: 24px;
 }
 
+.icon:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+  color: var(--mat-sys-on-surface);
+}
+
+/* play white, as the knobs: the violet only in the wave and what is on */
+.play {
+  width: 40px;
+  height: 40px;
+  background-color: var(--mat-sys-on-surface);
+  color: var(--mat-sys-surface);
+}
+
+.play mat-icon {
+  width: 28px;
+  height: 28px;
+  font-size: 28px;
+}
+
 .play:not(:disabled):hover {
-  background-color: color-mix(in srgb, var(--mat-sys-on-primary) 8%, var(--mat-sys-primary));
+  background-color: color-mix(in srgb, var(--mat-sys-surface) 10%, var(--mat-sys-on-surface));
 }
 
 .icon:disabled,
@@ -209,7 +226,7 @@
 .icon.on::after {
   content: '';
   position: absolute;
-  bottom: 1px;
+  bottom: 3px;
   left: 50%;
   width: 4px;
   height: 4px;
@@ -219,13 +236,13 @@
   transform: translateX(-50%);
 }
 
-/* where it is: the times either side of the wave, the slider's room for its knob kept, its height laid out as 20 px */
-.progress {
+/* where it is: the times either side of the wave (the slider's track is 40 tall: laid out as 24) */
+.where {
+  grid-area: where;
   display: grid;
-  grid-template-columns: 5ch minmax(0, 1fr) 5ch;
+  grid-template-columns: 4ch minmax(0, 1fr) 4ch;
   column-gap: 8px;
   align-items: center;
-  width: 100%;
   height: 24px;
 }
 
@@ -239,73 +256,369 @@
   text-align: right;
 }
 
-.seek,
-.volume {
-  --lenzi-slider-rail: 4px;
-  margin: -8px 0;
-}
-
 .seek {
+  min-width: 0;
+  margin: -8px 0;
   --lenzi-slider-given-height: 24px;
 }
 
-.side {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: flex-end;
-  min-width: 0;
+/* ---- a menu out of its button (the catalog's Menu open): its box, corners, what it holds and the button's icon
+   written by its spring ---- */
+
+.morph {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  visibility: hidden;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+  isolation: isolate;
 }
 
-.volume {
-  width: min(104px, 100%);
+.ghost {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  color: var(--mat-sys-on-surface);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* what it holds, at its own size open (set by its spring), scaled with the box from its corner */
+.content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  transform-origin: 0 0;
+}
+
+.level {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 3ch;
+  column-gap: 8px;
+  align-items: center;
+  padding: 0 16px 0 8px;
+}
+
+.percent {
+  font: var(--mat-sys-label-large);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* its button a ✕ while what it opens is out (lenzi, 2026-12-11: "Al posto della normale icona metti una X"): its icon
+   turns away as the ✕ turns in, on a spring */
+.face,
+.close {
+  display: grid;
+  grid-area: 1 / 1;
+  transition:
+    opacity 140ms ease,
+    rotate 360ms cubic-bezier(0.3, 1.45, 0.5, 1),
+    scale 360ms cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+
+.icon .close {
+  opacity: 0;
+  rotate: -90deg;
+  scale: 0.4;
+}
+
+.icon.x .face {
+  opacity: 0;
+  rotate: 90deg;
+  scale: 0.4;
+}
+
+.icon.x .close {
+  opacity: 1;
+  rotate: 0deg;
+  scale: 1;
+  color: var(--mat-sys-on-surface);
+}
+
+/* the volume's icon: muted, the waves go out and the slash is drawn from the foot up, cutting the speaker; below half,
+   the outer wave out */
+.speaker {
+  width: 24px;
+  height: 24px;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.slash,
+.cut {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 25;
+  stroke-dashoffset: 25;
+  transition: stroke-dashoffset 220ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.slash {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.cut {
+  stroke: #000;
+  stroke-width: 5.5;
+}
+
+.muted :is(.slash, .cut) {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 320ms cubic-bezier(0.2, 0.9, 0.3, 1.15) 90ms;
+}
+
+.wave {
+  transform-box: view-box;
+  transform-origin: 9px 12px;
+  transition:
+    opacity 200ms ease 120ms,
+    scale 260ms cubic-bezier(0.3, 1.4, 0.5, 1) 120ms;
+}
+
+.wave.inner {
+  transition-delay: 160ms;
+}
+
+.muted .wave,
+.low .wave.outer {
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 160ms ease,
+    scale 200ms ease;
+}
+
+.muted .wave.inner {
+  transition-delay: 50ms;
+}
+
+/* ---- the pointer on the lyrics' button: the line sung now, one line (lenzi, 2026-12-11: "mostra solo una linea nel
+   preview con animazione da giù a su"), over the bar's end ---- */
+
+.lyric {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(360px, 100%);
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
+  backdrop-filter: blur(16px) saturate(1.5);
+  pointer-events: none;
+  transform-origin: calc(100% - 72px) 100%;
+}
+
+.sung {
+  position: relative;
+  height: 24px;
+  overflow: hidden;
 }
 
 .line {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+  line-height: 24px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.line.quiet {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.pop-in {
+  animation: pop-in 300ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.pop-out {
+  animation: pop-out 140ms ease forwards;
+}
+
+/* the new line from under, with a little spring; the old up and away */
+.line-in {
+  animation: line-in 420ms cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+
+.line-out {
+  animation: line-out 280ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+
+@keyframes line-in {
+  from {
+    opacity: 0;
+    translate: 0 100%;
+  }
+}
+
+@keyframes line-out {
+  to {
+    opacity: 0;
+    translate: 0 -100%;
+  }
+}
+
+/* ---- the lyrics' page (lenzi, 2026-12-11: "clicking it will directly show the page, no popup an actual page like
+   spotify", "with the new bar of course"): over the whole window, under the bar (before it, in the dock's layer), out
+   of the lyrics' button as iOS opens an app. In the song's colour, every line large and bold, the one sung now white,
+   those sung a little less, those to come dark (as Spotify's); the line sung now a third of the way down ---- */
+
+.layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.layer.open {
+  pointer-events: auto;
+}
+
+.page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  visibility: hidden;
+  /* the theme's violet, darkened with the ground, as deep as Spotify's */
+  background-color: color-mix(in srgb, var(--mat-sys-primary-container) 62%, var(--mat-sys-surface));
+}
+
+.page .ghost {
+  color: var(--mat-sys-on-primary-container);
+}
+
+.all {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 96px 48px 50vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  /* faded at the top, and at the foot behind the bar */
+  mask-image: linear-gradient(
+    transparent,
+    #000 72px,
+    #000 calc(100% - var(--lenzi-dock-height, 100px) - 100px),
+    transparent calc(100% - 48px)
+  );
+}
+
+.verses {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.verse {
+  padding: 4px 0;
+  border: 0;
+  font: var(--mat-sys-headline-large);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--mat-sys-scrim) 62%, transparent);
+  text-align: start;
+  background: none;
+  cursor: pointer;
+  transition: color 300ms ease;
+}
+
+.verse.gone {
+  color: color-mix(in srgb, var(--mat-sys-on-surface) 72%, transparent);
+}
+
+.verse.sung-now {
+  color: var(--mat-sys-on-surface);
+}
+
+.verse.quiet {
+  color: var(--mat-sys-on-primary-container);
+  cursor: default;
+}
+
+.verse:not(.quiet):hover,
+.verse:not(.quiet):focus-visible {
+  color: var(--mat-sys-on-surface);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+  outline: none;
+}
+
+.line-foot {
   display: none;
 }
 
-/* A phone: the cover and the words, play and next; where it is, a line along its foot */
+/* A phone: the cover and the words, play and next on one line; where it is, a line along its foot */
 @media (max-width: 599px) {
   :host {
-    --lenzi-player-inset: 8px;
+    --lenzi-player-cover: 48px;
   }
 
   .bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 8px;
-    padding: 0 12px 0 var(--lenzi-player-inset);
-  }
-
-  .now {
-    gap: 10px;
+    grid-template-columns: var(--lenzi-player-cover) minmax(0, 1fr) auto;
+    grid-template-rows: 1fr;
+    grid-template-areas: 'cover now controls';
+    column-gap: 10px;
+    padding: 8px 12px 8px 8px;
+    border-radius: 20px;
   }
 
   .wide-only {
     display: none;
   }
 
-  .middle {
-    align-self: center;
-    padding-top: 0;
+  .cover {
+    border-radius: 12px;
   }
 
-  .icon {
-    --lenzi-player-control: 40px;
+  .controls {
+    gap: 4px;
   }
 
-  .icon mat-icon {
-    width: 24px;
-    height: 24px;
-    font-size: 24px;
+  .all {
+    padding-inline: 24px;
   }
 
-  /* inside the capsule, clear of its rounded ends */
-  .line {
+  .verse {
+    font: var(--mat-sys-headline-small);
+    font-weight: 800;
+  }
+
+  /* inside the bar, clear of its corners */
+  .line-foot {
     position: absolute;
-    right: calc(var(--lenzi-dock-height, 64px) / 2);
+    right: 20px;
     bottom: 4px;
-    left: calc(var(--lenzi-dock-height, 64px) / 2);
+    left: 20px;
     display: block;
     height: 2px;
     overflow: hidden;
@@ -318,5 +631,23 @@
     height: 100%;
     background-color: var(--mat-sys-on-surface);
     transform-origin: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-in,
+  .pop-out,
+  .line-in,
+  .line-out {
+    animation-duration: 1ms;
+  }
+
+  .slash,
+  .cut,
+  .wave,
+  .face,
+  .close,
+  .verse {
+    transition: none !important;
   }
 }

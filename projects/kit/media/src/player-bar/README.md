@@ -11,38 +11,36 @@ bottom; and "i pezzi nuovi ... nel kit").
 
 ## Rules
 
-- **In the shell's dock**: it floats at the bottom, as tall as `--lenzi-dock-height` (76 px, 64 on a phone), and the
+- **In the shell's dock**: it floats at the bottom, as tall as `--lenzi-dock-height` (100 px, 64 on a phone), and the
   pages, the "+" and the version end above it.
-- **A capsule in the middle, not the screen's width** (lenzi, 2026-12-10: "mettila in basso al centro, non che prende
-  tutto lo schermo", "Tipo barretta che fluttua"; "leggermente più piccola"): 760 px at most (`--lenzi-player-width`), narrower with the window;
-  the cover inside its rounded end, one curve within the other. Above the bar of pages on a phone; beside it when that one is upright.
-- **Liquid Glass tinted violet** (lenzi, 2026-12-10: "la barra falla di liquidglass tinta viola"): the bar of pages'
-  glass, bending whatever the app (not only in an app of Liquid Glass), what is behind blurred a little (3 px: "blurra
-  leggermente lo sfondo"), the theme's deep violet over it (the kit's large glass tint, 50 %); no border
-  (highlights or a border, never both). Where the browser does not bend, frosted.
-- **The controls 14 px from its top** (2026-12-10: "i comandi ... dovrebbero avere più padding sopra (come fa
-  spotify)"), where it is close to its foot.
-- **Where it is: the track's bars, as SoundCloud's** (lenzi, 2026-12-10: "facciamo che la barra è dinamica per il
-  suono", "crea un nuovo componente che fa le onde dinamiche", "Sum like soundcloud man"): `LenziSoundWave` as the
-  slider's rail (`track="given"`), its bars the track's loudness along it (`peaks`), the played ones in the accent; alive
-  with the sound (`level`): where it is they swell, the played ones breathe. **Dots that grow into round bars when it
-  plays** (lenzi, 2026-12-10: "rendi la barra fatta da punti che diventano barre arrotondate"; "riduci la quantitá e
-  rendile non glowing"): 4 px wide, 5 px apart, no glow. The app gives both: a protected stream
-  cannot be listened to, so they come from the track's analysis.
-- **Paused, still**: the bars shrink back to dots.
-- **Three columns, each in the middle of the bar's height** (lenzi, 2026-12-10, of the first one: "lo spacing non
-  c'entra un cazzo"): what plays and the volume alike at the sides, so the controls stand in its middle; the controls
-  (32 px, play 36) over where it is, 4 px apart; the sliders' rails thin (4 px).
-- **Where it is: the upright pill** (lenzi, 2026-12-10: "come handle a questo punto usa la pillola verticale"), the
-  kit's `bar` knob (6 × 22), across the wave; it was a blob that changed shape. **The volume: the lying pill**
-  (2026-12-10: "per il volume usa la pill orizzontale"), as much smaller as its rail is thinner (rail 4 px, half the
-  kit's: the pill 18 × 8; "Quando scali scala anche i pomelli").
-- **What plays at the left**: its cover, the title bold and who made it under it (never joined by "·"); a tap opens it.
-- **The controls in the middle**: shuffle, previous, play or pause (the one filled button, round), next, repeat. Shuffle
-  and repeat on are in the accent, with a dot under them; repeat goes off, all, one.
-- **Where it is under them**: the times either side (tabular numbers), the wave of Android's music player between them
-  (`LenziGlassSlider`, `track="wave"`), flowing only while it plays.
-- **The volume at the right**: mute (it gives the volume back) and a slider.
+- **H, "Two lines"** (lenzi, 2026-12-11, chosen on the catalog's Player spacing and Player H pages: "Mi piace la H,
+  tienila cosi com'é"): 100 tall (12 + the first line 40 + 12 + the wave 24 + 12), 880 wide at most
+  (`--lenzi-player-width`), corners 24. On the first line, all their middles at 32: the title bold and who made it
+  under it (never joined by "·"; a tap opens what plays, as the cover's), previous, play and next in the middle (play
+  in the middle of the bar), and shuffle, repeat, the volume and the lyrics at the end. On the second the wave of where
+  it is, as wide as all of it, with its times. The cover 76, square, as tall as both lines, corner 12.
+- **Liquid Glass** behind it, bending whatever the app, a little blur, a thin violet tint over a dark veil (the H
+  mockup's: "riduci un po' la tinta viola dev'essere sottile"); no border (highlights or a border, never both).
+- **Play white**, as the knobs, 40 (its icon 28); the other buttons 40 (icons 24). Shuffle and repeat on are in the
+  accent, with a dot under them; repeat goes off, all, one.
+- **Where it is: the track's bars, as SoundCloud's** (`LenziSoundWave` as the slider's rail): its loudness along it
+  (`peaks`), alive with the sound (`level`), dots that grow into round bars when it plays, still when paused. The knob
+  the upright pill, 8 × 28, its lens strong (`KNOB_STRONG_LENS`).
+- **A jump springs** (lenzi, 2026-12-11: "fare l'effetto spring l'handle torna indietro quando torna indietro al next
+  song"): when what plays changes, or where it is jumps (more than a second and a half, not dragged), the knob and the
+  played bars go after it on a spring (420 ms, bounce 30 %), a little past the start as they land.
+- **The volume: a menu out of its button** (the catalog's Menu open, lenzi 2026-12-11: "Hai presente l'animazione di
+  apertura/chiusura delle app di ios?"): its box and corners grow from the button's to the menu's on a spring (300 ms,
+  bounce 30 %), over the bar's end; in it the speaker that mutes (it gives the volume back) and a slider. The button a
+  ✕ while it is out ("metti una X quando apri il menu"); a press outside, the button again or Escape close it. The
+  speaker drawn so it moves: muted, the waves go out and the slash is drawn from the foot up.
+- **The lyrics** (only when the app gives `lyrics`): the pointer on the button, a small window with the line sung now,
+  one line, the next coming up from under it ("mostra solo una linea nel preview con animazione da giù a su"); pressed,
+  **their page** over the whole window, under the bar ("no popup an actual page like spotify", "with the new bar of
+  course"), out of the button as iOS opens an app (460 ms, bounce 14 %): in the song's colour (the theme's violet
+  darkened with the ground), every line large and bold, the one sung now white, those sung a little less, those to come
+  dark, the line sung now a third of the way down; a line pressed says where (`seek`). The button a ✕ while it is open;
+  Escape closes it.
 - **On a phone** the cover and the words, play and next; where it is, a thin line along its foot.
 - **Nothing playing**: it says "Nothing is playing" and its controls are off.
 - It shows and says; the app plays (no media in it).
@@ -56,17 +54,20 @@ bottom; and "i pezzi nuovi ... nel kit").
 | input | `position`, `duration` | `number` | `0` | seconds |
 | input | `level` | `number \| null` | `null` | how loud it is now, 0 to 1 (the bars swell with it); none: full |
 | input | `peaks` | `readonly number[]` | `[]` | the track's loudness along it, 0 to 1 each (its bars); none: even bars |
+| input | `lyrics` | `readonly LenziLyricLine[] \| null` | `null` | its words, synced (`{ at, text }`, `at` in seconds); none: no lyrics button |
 | model | `shuffle` | `boolean` | `false` | |
 | model | `repeat` | `LenziRepeat` | `'off'` | `'off' \| 'all' \| 'one'` |
 | model | `volume` | `number` | `70` | 0 to 100 |
 | input | `label` | `string` | `'Player'` | its name for a screen reader |
-| variable | `--lenzi-player-width` | length | `760px` | its widest |
+| variable | `--lenzi-player-width` | length | `880px` | its widest |
 | const | `PLAYER_GLASS` | | | its glass: the bar of pages', blurred 3 px |
+| const | `PLAYER_KNOB_SPRING`, `PLAYER_PAGE_SPRING` | | | the knob's spring, the lyrics' page's |
 | output | `toggled` | `void` | | play or pause pressed |
 | output | `previous`, `next` | `void` | | |
-| output | `seek` | `number` | | a place chosen, seconds |
+| output | `seek` | `number` | | a place chosen, seconds (the wave, or a line of the lyrics) |
 | output | `opened` | `void` | | what plays tapped |
 | function | `lenziPlayTime(seconds)` | `string` | | `m:ss`, `h:mm:ss` from an hour |
+| function | `lenziLyricAt(lines, seconds)` | `{ index, text } \| null` | | the line sung at a second |
 
 ## Example
 

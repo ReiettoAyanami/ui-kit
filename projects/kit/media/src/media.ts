@@ -25,3 +25,16 @@ export function lenziPlayTime(seconds: number): string {
   const s = String(whole % 60).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
+
+/** A line of a song's words, synced: the second it starts and what is sung. */
+export interface LenziLyricLine {
+  at: number;
+  text: string;
+}
+
+/** The line sung at a second (the last that started), and its place; before the first, none. */
+export function lenziLyricAt(lines: readonly LenziLyricLine[], seconds: number): { index: number; text: string } | null {
+  let index = -1;
+  for (let i = 0; i < lines.length; i++) if (lines[i]!.at <= seconds) index = i;
+  return index < 0 ? null : { index, text: lines[index]!.text };
+}
