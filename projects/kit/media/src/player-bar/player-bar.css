@@ -32,10 +32,8 @@
 
 /* The glass, behind what the bar holds: its bending set on it by the kit (Chromium); a little blur, a thin violet tint
    over a dark veil, so the words read over anything (the H mockup's: "riduci un po' la tinta viola dev'essere
-   sottile"); elsewhere frosted. The menus and the line's window the same, frosted. */
-.glass,
-.menu-glass,
-.lyric {
+   sottile"); elsewhere frosted. */
+.glass {
   background-color: color-mix(
     in srgb,
     var(--mat-sys-primary-container) 12%,
@@ -52,12 +50,13 @@
   pointer-events: none;
 }
 
-.menu-glass {
+/* the volume's menu solid, not glass (lenzi, 2026-12-11: "fai il popup del volume solido") */
+.menu-fill {
   position: absolute;
   z-index: -1;
   inset: 0;
   border-radius: inherit;
-  backdrop-filter: blur(16px) saturate(1.5);
+  background-color: var(--mat-sys-surface-container-high);
 }
 
 /* what plays: its cover, square, its corner the bar's less the 12 round it; the title bold and who made it under it,
@@ -152,7 +151,8 @@
   min-width: 0;
 }
 
-/* a control: 40 round, its icon 24 in the muted text colour, the text colour pointed at */
+/* a control: 40 round, its icon 24 in the muted text colour on a solid circle (lenzi, 2026-12-11: "metti ogni icona
+   su un cerchio solido"), the text colour pointed at */
 .icon,
 .play {
   position: relative;
@@ -172,7 +172,7 @@
 .icon {
   width: 40px;
   height: 40px;
-  background: none;
+  background-color: var(--mat-sys-surface-container-highest);
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -183,7 +183,7 @@
 }
 
 .icon:not(:disabled):hover {
-  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+  background-color: color-mix(in srgb, var(--mat-sys-on-surface) 10%, var(--mat-sys-surface-container-highest));
   color: var(--mat-sys-on-surface);
 }
 
@@ -219,7 +219,7 @@
 
 /* shuffle and repeat, on: in the accent, a dot under them (as players say it) */
 .icon.on,
-.icon.on:hover {
+.icon.on:not(:disabled):hover {
   color: var(--mat-sys-primary);
 }
 
@@ -402,21 +402,27 @@
 }
 
 /* ---- the pointer on the lyrics' button: the line sung now, one line (lenzi, 2026-12-11: "mostra solo una linea nel
-   preview con animazione da giù a su"), over the bar's end ---- */
+   preview con animazione da giù a su"), over the bar's middle, solid in the cover's colour (2026-12-11: "centra la
+   preview delle lyrics, ma rendila solida di sottofondo e fagli prendere il colore dell album"); white words, as
+   Spotify's lyrics. Without the cover's colour, the page's own deep one. ---- */
 
 .lyric {
   position: absolute;
   z-index: 3;
-  right: 0;
+  left: 50%;
   bottom: calc(100% + 8px);
-  width: min(360px, 100%);
+  translate: -50% 0;
+  width: min(420px, 100%);
   box-sizing: border-box;
-  padding: 12px 16px;
+  padding: 12px 20px;
   border-radius: 16px;
+  background-color: var(--lenzi-player-cover, color-mix(in srgb, var(--mat-sys-primary-container) 70%, black));
+  color: white;
+  text-align: center;
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.3);
-  backdrop-filter: blur(16px) saturate(1.5);
   pointer-events: none;
-  transform-origin: calc(100% - 72px) 100%;
+  transform-origin: 50% 100%;
+  transition: background-color 400ms ease;
 }
 
 .sung {
@@ -437,7 +443,7 @@
 }
 
 .line.quiet {
-  color: var(--mat-sys-on-surface-variant);
+  color: rgb(255 255 255 / 0.7);
 }
 
 .pop-in {

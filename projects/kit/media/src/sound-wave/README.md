@@ -12,8 +12,11 @@ soundcloud man").
 ## Rules
 
 - **Upright bars mirrored about the middle**, each the loudness of its part of the track (`peaks`, fitted to as many
-  bars as fit: each the loudest of its part; a silent part still a dot). **Bars 4 px, 5 px apart, round ends** (lenzi,
-  2026-12-10: "riduci la quantitá"; they were 2 px, 2 px apart).
+  bars as fit: each the loudest of its part; a silent part still a dot). **Bars 3 px, 6 px apart, round ends** (lenzi,
+  2026-12-11: "smilza un po' in larghezza i singoli punti"; 2026-12-10 they were 4 px, 5 px apart, at first 2 and 2).
+  A dot a little taller than wide (3 by 4 px).
+- **Its curves drawn out** (2026-12-11: "accentua leggermente le curve ... mantenendo comunque la stessa altezza"): the
+  quiet parts lower, the loudest as tall as it was (`soundCurve`).
 - **Dots that grow into bars when it plays** (lenzi, 2026-12-10: "rendi la barra fatta da punti che diventano barre
   arrotondate", when it plays): stopped, every bar is a dot; playing, the dots grow into the track's bars (about 0.2 s);
   stopped again, back to dots.
@@ -33,9 +36,9 @@ soundcloud man").
 | input | `progress` | `number` 0 to 1 | `0` | how much is played |
 | input | `level` | `number` 0 to 1 | `1` | how loud it is now |
 | input | `playing` | `boolean` | `true` | alive; false: still |
-| input | `bar`, `gap` | px | `4`, `5` | a bar's width (a dot's) and the gap after it |
+| input | `bar`, `gap` | px | `3`, `6` | a bar's width (a dot's) and the gap after it |
 | variable | `--lenzi-sound-wave-rest` | colour | the text's at 26 % | the bars not played |
-| function | `soundBars(peaks, count)`, `soundSwell(index, at, level, played)`, `soundReach(peak, swell, grown)` | | | the bars of a width; how much a bar swells; how far it reaches, grown from a dot |
+| function | `soundBars(peaks, count)`, `soundCurve(bars)`, `soundSwell(index, at, level, played)`, `soundReach(peak, swell, grown)` | | | the bars of a width; their curves drawn out; how much a bar swells; how far it reaches, grown from a dot |
 
 ## Example
 

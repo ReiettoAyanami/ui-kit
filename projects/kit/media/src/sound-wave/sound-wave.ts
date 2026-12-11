@@ -6,6 +6,10 @@ const EASE = 0.1;
 const REACH = 5;
 /** How fast the dots grow into bars when it plays, and back when it stops, s (the time constant of its easing). */
 const GROW = 0.18;
+/** How much its curves are drawn out (lenzi, 2026-12-11: "accentua leggermente le curve"): 1, as the track is. */
+const CURVE = 1.4;
+/** How much taller than wide a dot is (2026-12-11: "smilza un po' in larghezza i singoli punti"): 3 px wide, 4 tall. */
+const DOT = 4 / 3;
 
 /**
  * The bars a track's loudness makes in a width (lenzi, 2026-12-10: "Sum like soundcloud man"): each bar the loudest of
@@ -21,6 +25,16 @@ export function soundBars(peaks: readonly number[], count: number): number[] {
     for (let j = from; j < to && j < peaks.length; j++) most = Math.max(most, peaks[j]!);
     return Math.min(1, Math.max(0.08, most));
   });
+}
+
+/**
+ * The bars with their curves drawn out (lenzi, 2026-12-11: "accentua leggermente le curve ... mantenendo comunque la
+ * stessa altezza"): the quiet parts lower, the loudest as tall as it was.
+ */
+export function soundCurve(bars: readonly number[], curve = CURVE): number[] {
+  const loudest = Math.max(0, ...bars);
+  if (loudest <= 0) return [...bars];
+  return bars.map((bar) => loudest * (bar / loudest) ** curve);
 }
 
 /**
@@ -66,8 +80,8 @@ export class LenziSoundWave {
   /** It plays: alive with the sound; stopped, still. */
   readonly playing = input(true, { transform: booleanAttribute });
   /** A bar's width (a dot's too) and the gap after it, px. */
-  readonly bar = input(4, { transform: numberAttribute });
-  readonly gap = input(5, { transform: numberAttribute });
+  readonly bar = input(3, { transform: numberAttribute });
+  readonly gap = input(6, { transform: numberAttribute });
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -97,13 +111,15 @@ export class LenziSoundWave {
       const bar = Math.max(1, this.bar());
       const pitch = bar + Math.max(0, this.gap());
       const count = Math.max(1, Math.floor((width + Math.max(0, this.gap())) / pitch));
-      const bars = soundBars(this.peaks(), count);
+      const bars = soundCurve(soundBars(this.peaks(), count));
       const played = Math.min(1, Math.max(0, this.progress())) * count;
       const style = view?.getComputedStyle(this.host);
       const colour = style?.color ?? '#fff';
       const rest = style?.getPropertyValue('--lenzi-sound-wave-rest').trim() || 'rgb(255 255 255 / 0.28)';
       const middle = height / 2;
       const room = middle - bar / 2;
+      // a dot: its round ends, a little apart (taller than wide)
+      const dot = (bar * (DOT - 1)) / 2;
       context.lineWidth = bar;
       context.lineCap = 'round';
       for (const playedPart of [false, true]) {
@@ -111,8 +127,8 @@ export class LenziSoundWave {
         for (let i = 0; i < count; i++) {
           const isPlayed = i < played;
           if (isPlayed !== playedPart) continue;
-          // never quite nothing: the canvas drops a line of no length, and its round ends are the dot
-          const reach = Math.min(room, Math.max(0.05, room * soundReach(bars[i]!, soundSwell(i, played, this.shown, isPlayed), this.grown)));
+          // never less than a dot (and never nothing: the canvas drops a line of no length)
+          const reach = Math.min(room, Math.max(dot, 0.05, room * soundReach(bars[i]!, soundSwell(i, played, this.shown, isPlayed), this.grown)));
           const x = i * pitch + bar / 2;
           context.moveTo(x, middle - reach);
           context.lineTo(x, middle + reach);

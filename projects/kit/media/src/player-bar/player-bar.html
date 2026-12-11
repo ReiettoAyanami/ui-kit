@@ -140,7 +140,7 @@
 
   <!-- the volume's menu, where its spring puts it between its button and its place over the bar's end -->
   <div #volumeMenu class="morph" role="group" aria-label="Volume">
-    <div class="menu-glass" aria-hidden="true"></div>
+    <div class="menu-fill" aria-hidden="true"></div>
     <span class="ghost" aria-hidden="true">
       <ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: 'ghost' }" />
     </span>
@@ -153,9 +153,10 @@
     </div>
   </div>
 
-  <!-- the pointer on the lyrics' button: the line sung now, one line, the next coming up from under it -->
+  <!-- the pointer on the lyrics' button: the line sung now, one line, the next coming up from under it; over the bar's
+       middle, solid, in the cover's colour -->
   @if (peek() && lyrics()) {
-    <div class="lyric" role="status" aria-label="Lyrics" animate.enter="pop-in" animate.leave="pop-out">
+    <div class="lyric" role="status" aria-label="Lyrics" [style.--lenzi-player-cover]="coverColor()" animate.enter="pop-in" animate.leave="pop-out">
       <div class="sung">
         @if (current(); as line) {
           @for (one of [line]; track one.index) {

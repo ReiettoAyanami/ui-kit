@@ -21,8 +21,9 @@ bottom; and "i pezzi nuovi ... nel kit").
   it is, as wide as all of it, with its times. The cover 76, square, as tall as both lines, corner 12.
 - **Liquid Glass** behind it, bending whatever the app, a little blur, a thin violet tint over a dark veil (the H
   mockup's: "riduci un po' la tinta viola dev'essere sottile"); no border (highlights or a border, never both).
-- **Play white**, as the knobs, 40 (its icon 28); the other buttons 40 (icons 24). Shuffle and repeat on are in the
-  accent, with a dot under them; repeat goes off, all, one.
+- **Play white**, as the knobs, 40 (its icon 28); the other buttons 40 (icons 24), **each on a solid circle**
+  (lenzi, 2026-12-11: "metti ogni icona su un cerchio solido"). Shuffle and repeat on are in the accent, with a dot
+  under them; repeat goes off, all, one.
 - **Where it is: the track's bars, as SoundCloud's** (`LenziSoundWave` as the slider's rail): its loudness along it
   (`peaks`), alive with the sound (`level`), dots that grow into round bars when it plays, still when paused. The knob
   the upright pill, 8 × 28, its lens strong (`KNOB_STRONG_LENS`).
@@ -31,11 +32,14 @@ bottom; and "i pezzi nuovi ... nel kit").
   played bars go after it on a spring (420 ms, bounce 30 %), a little past the start as they land.
 - **The volume: a menu out of its button** (the catalog's Menu open, lenzi 2026-12-11: "Hai presente l'animazione di
   apertura/chiusura delle app di ios?"): its box and corners grow from the button's to the menu's on a spring (300 ms,
-  bounce 30 %), over the bar's end; in it the speaker that mutes (it gives the volume back) and a slider. The button a
+  bounce 30 %), over the bar's end, **solid** ("fai il popup del volume solido"); in it the speaker that mutes (it gives the volume back) and a slider. The button a
   ✕ while it is out ("metti una X quando apri il menu"); a press outside, the button again or Escape close it. The
   speaker drawn so it moves: muted, the waves go out and the slash is drawn from the foot up.
 - **The lyrics** (only when the app gives `lyrics`): the pointer on the button, a small window with the line sung now,
-  one line, the next coming up from under it ("mostra solo una linea nel preview con animazione da giù a su"); pressed,
+  one line, the next coming up from under it ("mostra solo una linea nel preview con animazione da giù a su"), over
+  the bar's middle, solid in the cover's colour, white words ("centra la preview delle lyrics, ma rendila solida di
+  sottofondo e fagli prendere il colore dell album"; the colour read from the cover, `lenziCoverColor`: the cover must
+  allow it, CORS, else the theme's deep violet); pressed,
   **their page** over the whole window, under the bar ("no popup an actual page like spotify", "with the new bar of
   course"), out of the button as iOS opens an app (460 ms, bounce 14 %): in the song's colour (the theme's violet
   darkened with the ground), every line large and bold, the one sung now white, those sung a little less, those to come
@@ -68,6 +72,7 @@ bottom; and "i pezzi nuovi ... nel kit").
 | output | `opened` | `void` | | what plays tapped |
 | function | `lenziPlayTime(seconds)` | `string` | | `m:ss`, `h:mm:ss` from an hour |
 | function | `lenziLyricAt(lines, seconds)` | `{ index, text } \| null` | | the line sung at a second |
+| function | `lenziCoverColor(url, document)`, `lenziCoverColorOf(pixels)` | `Promise<string \| null>`, `string \| null` | | a cover's colour, deep enough for white words |
 
 ## Example
 

@@ -1,5 +1,6 @@
 import {
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   afterNextRender,
@@ -21,7 +22,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { BAR_GLASS, KNOB_STRONG_LENS, LenziGlassKnob, LenziGlassSlider, glassLens } from '@lenzi/ui-kit/backgrounds';
 
-import { LenziLyricLine, LenziMediaItem, LenziRepeat, lenziLyricAt, lenziPlayTime } from '../media';
+import { lenziCoverColor, lenziLyricAt, LenziLyricLine, LenziMediaItem, lenziPlayTime, LenziRepeat } from '../media';
 import { LenziSoundWave } from '../sound-wave/sound-wave';
 import { Box, MorphMenus, MorphParts, SpringState, springStep } from '../spring';
 
@@ -135,6 +136,12 @@ export class LenziPlayerBar {
   });
 
   protected readonly current = computed(() => lenziLyricAt(this.lyrics() ?? [], this.position()));
+  /**
+   * The cover's colour (lenziCoverColor), what the lyrics' line is filled with (lenzi, 2026-12-11: "rendila solida di
+   * sottofondo e fagli prendere il colore dell'album"); null while it is read, or when it cannot be (the page's).
+   */
+  protected readonly coverColor = signal<string | null>(null);
+  private readonly coverColors = new Map<string, Promise<string | null>>();
   /** The pointer on the lyrics' button: the line sung now, one line, the next coming up from under it. */
   protected readonly peek = signal(false);
   protected readonly volumeOpen = signal(false);
@@ -161,6 +168,22 @@ export class LenziPlayerBar {
     // viola"), what is behind blurred a little; where the browser does not bend, its CSS blurs
     glassLens(() => this.glass().nativeElement, PLAYER_GLASS, 1);
     const destroyRef = inject(DestroyRef);
+    const document = inject(DOCUMENT);
+    // each cover read once; the last asked wins
+    effect(() => {
+      const cover = this.item()?.cover ?? null;
+      untracked(() => {
+        if (!cover) return this.coverColor.set(null);
+        let asked = this.coverColors.get(cover);
+        if (!asked) {
+          asked = lenziCoverColor(cover, document);
+          this.coverColors.set(cover, asked);
+        }
+        void asked.then((colour) => {
+          if ((this.item()?.cover ?? null) === cover) this.coverColor.set(colour);
+        });
+      });
+    });
     // a jump of where it is (not a drag, not its clock's steps): the knob after it on a spring
     let last: number | null = null;
     let lastItem: string | null = null;

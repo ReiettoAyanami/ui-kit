@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { LenziLyricLine, LenziMediaItem, LenziRepeat, lenziLyricAt, lenziPlayTime } from '../media';
+import { LenziLyricLine, LenziMediaItem, LenziRepeat, lenziCoverColorOf, lenziLyricAt, lenziPlayTime } from '../media';
 import { LenziPlayerBar, playerVolumeBox } from './player-bar';
 
 @Component({
@@ -119,6 +119,18 @@ describe('LenziPlayerBar', () => {
     expect(playerVolumeBox({ x: 200, y: 0, width: 880, height: 100 }, { width: 1280 })).toEqual({ x: 880 - 288, y: -64, width: 288, height: 56 });
     // a narrow window: within it, 8 in
     expect(playerVolumeBox({ x: 8, y: 0, width: 300, height: 64 }, { width: 280 })).toEqual({ x: 0, y: -64, width: 264, height: 56 });
+  });
+
+  it("takes a cover's colour, its colourful pixels first, deep enough for white words", () => {
+    const rgb = (text: string | null) => text!.match(/\d+/g)!.map(Number);
+    // mostly grey with some red: red, deepened
+    const pixels = [...Array(30).fill([128, 128, 128, 255]).flat(), ...Array(10).fill([230, 30, 40, 255]).flat()];
+    const [r, g, b] = rgb(lenziCoverColorOf(pixels));
+    expect(r).toBeGreaterThan(g * 2);
+    expect(r).toBeGreaterThan(b * 2);
+    expect(Math.max(r, g, b)).toBeLessThan(200);
+    // only see-through pixels: none
+    expect(lenziCoverColorOf([0, 0, 0, 0])).toBeNull();
   });
 
   it('with nothing playing, says so and its controls are off', () => {

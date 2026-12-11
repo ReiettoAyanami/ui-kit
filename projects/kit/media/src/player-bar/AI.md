@@ -15,3 +15,5 @@
   app's beside it. A line pressed comes out as `seek`.
 - Never set `position` in big steps for a clock: a jump of more than 1.5 s (not dragged) springs the knob; a player that
   ticks once a second is fine.
+- The lyrics' line takes the cover's colour by itself (`lenziCoverColor`): give covers that allow reading (CORS, as
+  Spotify's `i.scdn.co`); never a colour of your own on it.

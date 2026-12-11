@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { LenziSoundWave, soundBars, soundReach, soundSwell } from './sound-wave';
+import { LenziSoundWave, soundBars, soundCurve, soundReach, soundSwell } from './sound-wave';
 
 describe('LenziSoundWave', () => {
   it("fits a track's loudness to its bars: each the loudest of its part, a silent part still a dot", () => {
@@ -22,10 +22,18 @@ describe('LenziSoundWave', () => {
     expect(soundReach(0.9, 1.2, 0.5)).toBeCloseTo(0.9 * 1.2 * 0.8 * 0.5);
   });
 
-  it('draws round bars 4 px wide, 5 px apart: fewer than before', () => {
+  it('draws its curves out: the quiet parts lower, the loudest as tall as it was', () => {
+    const curved = soundCurve([0.9, 0.45, 0.08]);
+    expect(curved[0]).toBeCloseTo(0.9);
+    expect(curved[1]).toBeLessThan(0.45);
+    expect(curved[1]! / curved[0]!).toBeLessThan(0.45 / 0.9);
+    expect(soundCurve([0, 0])).toEqual([0, 0]);
+  });
+
+  it('draws slim round bars, 3 px wide, 6 px apart (as many as before)', () => {
     const wave = TestBed.createComponent(LenziSoundWave).componentInstance;
-    expect(wave.bar()).toBe(4);
-    expect(wave.gap()).toBe(5);
+    expect(wave.bar()).toBe(3);
+    expect(wave.gap()).toBe(6);
   });
 
   it('is a canvas as large as itself, hidden from screen readers', () => {
