@@ -153,18 +153,21 @@
     </div>
   </div>
 
-  <!-- the pointer on the lyrics' button: the line sung now, one line, the next coming up from under it; over the bar's
-       middle, solid, in the cover's colour -->
-  @if (peek() && lyrics()) {
-    <div class="lyric" role="status" aria-label="Lyrics" [style.--lenzi-player-cover]="coverColor()" animate.enter="pop-in" animate.leave="pop-out">
-      <div class="sung">
-        @if (current(); as line) {
-          @for (one of [line]; track one.index) {
-            <span class="line" animate.enter="line-in" animate.leave="line-out">{{ one.text }}</span>
+  <!-- the pointer on the lyrics' button: the line sung now, one line, the next coming up from under it; out of the
+       button on the menus' spring to the bar's middle, solid in the cover's colour; pressed, their page grows from it -->
+  @if (lyrics() !== null) {
+    <div #lyricBox class="morph lyric" role="status" aria-label="Lyrics" [attr.aria-hidden]="!peek()">
+      <mat-icon class="ghost" aria-hidden="true">lyrics</mat-icon>
+      <div class="content">
+        <div class="sung">
+          @if (current(); as line) {
+            @for (one of [line]; track one.index) {
+              <span class="line" animate.enter="line-in" animate.leave="line-out">{{ one.text }}</span>
+            }
+          } @else {
+            <span class="line quiet">♪</span>
           }
-        } @else {
-          <span class="line quiet">♪</span>
-        }
+        </div>
       </div>
     </div>
   }

@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { LenziLyricLine, LenziMediaItem, LenziRepeat, lenziCoverColorOf, lenziLyricAt, lenziPlayTime } from '../media';
-import { LenziPlayerBar, playerVolumeBox } from './player-bar';
+import { LenziPlayerBar, playerLyricBox, playerVolumeBox } from './player-bar';
 
 @Component({
   imports: [LenziPlayerBar],
@@ -99,6 +99,8 @@ describe('LenziPlayerBar', () => {
       { at: 120, text: 'To come' },
     ]);
     fixture.detectChanges();
+    // the line sung now waits in its box, out of the button on the pointer
+    expect(element.querySelector('.lyric .line')?.textContent?.trim()).toBe('Sung now');
     button('Lyrics').click();
     fixture.detectChanges();
     const page = element.querySelector('.layer')!;
@@ -119,6 +121,9 @@ describe('LenziPlayerBar', () => {
     expect(playerVolumeBox({ x: 200, y: 0, width: 880, height: 100 }, { width: 1280 })).toEqual({ x: 880 - 288, y: -64, width: 288, height: 56 });
     // a narrow window: within it, 8 in
     expect(playerVolumeBox({ x: 8, y: 0, width: 300, height: 64 }, { width: 280 })).toEqual({ x: 0, y: -64, width: 264, height: 56 });
+    // the lyrics' line: over the bar's middle, never wider than it
+    expect(playerLyricBox({ width: 880 })).toEqual({ x: 230, y: -56, width: 420, height: 48 });
+    expect(playerLyricBox({ width: 300 })).toEqual({ x: 0, y: -56, width: 300, height: 48 });
   });
 
   it("takes a cover's colour, its colourful pixels first, deep enough for white words", () => {

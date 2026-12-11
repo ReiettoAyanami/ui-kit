@@ -31,6 +31,8 @@ export const PLAYER_GLASS = { ...BAR_GLASS, blur: 3 };
 
 /** The volume's menu, out of its button over the bar's end (the catalog's Menu open, lenzi 2026-12-11). */
 const VOLUME_MENU = { width: 288, height: 56, radius: 20 };
+/** The lyrics' line open: at most this wide, one line tall (12 round its 24), its corners. */
+const LYRIC_BOX = { width: 420, height: 48, radius: 16 };
 
 /** The menus' spring (Menu open's: 300 ms, bounce 30 %), the lyrics' page's (its way longer: slower, calmer), the knob's. */
 const MENU_SPRING = { responseMs: 300, bounce: 30 };
@@ -42,6 +44,12 @@ export function playerVolumeBox(bar: Box, window: { width: number }): Box {
   const width = Math.min(VOLUME_MENU.width, window.width - 16);
   const x = Math.max(8 - bar.x, Math.min(window.width - 8 - width - bar.x, bar.width - width));
   return { x, y: -8 - VOLUME_MENU.height, width, height: VOLUME_MENU.height };
+}
+
+/** Where the lyrics' line stands open: 8 over the bar, in its middle, never wider than it. */
+export function playerLyricBox(bar: { width: number }): Box {
+  const width = Math.min(LYRIC_BOX.width, bar.width);
+  return { x: (bar.width - width) / 2, y: -8 - LYRIC_BOX.height, width, height: LYRIC_BOX.height };
 }
 
 /**
@@ -61,6 +69,8 @@ export function playerVolumeBox(bar: Box, window: { width: number }): Box {
   host: {
     role: 'region',
     '[attr.aria-label]': 'label()',
+    // the cover's colour, for the lyrics' line and page
+    '[style.--lenzi-player-tint]': 'coverColor()',
     '[class.idle]': '!item()',
     '(document:keydown.escape)': 'escape()',
     '(document:pointerdown)': 'outside($event)',
@@ -157,10 +167,15 @@ export class LenziPlayerBar {
   private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar');
   private readonly volumeButton = viewChild<ElementRef<HTMLElement>>('volumeButton');
   private readonly volumeMenu = viewChild<ElementRef<HTMLElement>>('volumeMenu');
+  private readonly lyricBox = viewChild<ElementRef<HTMLElement>>('lyricBox');
   private readonly lyricsButton = viewChild<ElementRef<HTMLElement>>('lyricsButton');
   private readonly layer = viewChild<ElementRef<HTMLElement>>('layer');
   private readonly page = viewChild<ElementRef<HTMLElement>>('page');
   private readonly menus = new MorphMenus(this.view, () => this.volumeParts(), MENU_SPRING.responseMs, MENU_SPRING.bounce);
+  /** The lyrics' line out of their button on the menus' spring (lenzi, 2026-12-11: "rimetti l'animazione che parte da sopra il tasto"). */
+  private readonly lineMorph = new MorphMenus(this.view, () => this.lineParts(), MENU_SPRING.responseMs, MENU_SPRING.bounce);
+  /** Where their page grows from: the line's box when it was out (2026-12-11: "un'animazione che espande il box della preview"), else the button. */
+  private pageFrom: DOMRect | null = null;
   private readonly pageMorph = new MorphMenus(this.view, () => this.pageParts(), PLAYER_PAGE_SPRING.responseMs, PLAYER_PAGE_SPRING.bounce);
 
   constructor() {
@@ -220,6 +235,11 @@ export class LenziPlayerBar {
         });
       });
     });
+    // the line out of its button and back, on its spring
+    effect(() => {
+      const out = this.peek() && this.lyrics() !== null;
+      untracked(() => this.lineMorph.show(out ? 'line' : null, ['line']));
+    });
     // no words for what plays now: their page and window close
     effect(() => {
       if (this.lyrics() === null) untracked(() => this.lyricsOpen() && this.toggleLyrics());
@@ -231,6 +251,7 @@ export class LenziPlayerBar {
       if (this.springFrame !== null) this.view?.cancelAnimationFrame(this.springFrame);
       this.menus.destroy();
       this.pageMorph.destroy();
+      this.lineMorph.destroy();
       this.cancel();
     });
   }
@@ -269,10 +290,16 @@ export class LenziPlayerBar {
   /** The lyrics' button pressed: their page out of it over the window, or back into it. */
   protected toggleLyrics(): void {
     this.cancel();
-    this.peek.set(false);
     if (this.volumeOpen()) this.toggleVolume();
-    this.lyricsOpen.update((open) => !open);
-    this.pageMorph.show(this.lyricsOpen() ? 'page' : null, ['page']);
+    const opening = !this.lyricsOpen();
+    // opening with the line out: the page takes its box and grows from it, the line gone at once under it
+    const line = this.lyricBox()?.nativeElement;
+    const lineOut = opening && !!line && line.style.visibility === 'visible';
+    this.pageFrom = lineOut ? line!.getBoundingClientRect() : null;
+    this.peek.set(false);
+    if (lineOut) this.lineMorph.snap(null, ['line']);
+    this.lyricsOpen.set(opening);
+    this.pageMorph.show(opening ? 'page' : null, ['page']);
   }
 
   protected escape(): void {
@@ -291,6 +318,7 @@ export class LenziPlayerBar {
   protected placeAll(): void {
     this.menus.placeAll();
     this.pageMorph.placeAll();
+    this.lineMorph.placeAll();
   }
 
   /** The wave dragged or tapped: the knob there, no spring. */
@@ -341,7 +369,16 @@ export class LenziPlayerBar {
     const menu = this.page()?.nativeElement;
     const button = this.lyricsButton()?.nativeElement;
     if (!frame || !menu || !button) return null;
-    return { frame, button, menu, to: (_button, whole) => whole, radius: 0 };
+    // closing, it goes back into the button (where it came from no longer is)
+    const from = this.lyricsOpen() ? this.pageFrom : null;
+    return { frame, button, menu, to: (_button, whole) => whole, radius: 0, from, fromRadius: LYRIC_BOX.radius };
+  }
+
+  private lineParts(): MorphParts | null {
+    const button = this.lyricsButton()?.nativeElement;
+    const menu = this.lyricBox()?.nativeElement;
+    if (!button || !menu) return null;
+    return { frame: this.bar().nativeElement, button, menu, to: (_button, bar) => playerLyricBox(bar), radius: LYRIC_BOX.radius };
   }
 
   private cancel(): void {

@@ -36,15 +36,16 @@ bottom; and "i pezzi nuovi ... nel kit").
   ✕ while it is out ("metti una X quando apri il menu"); a press outside, the button again or Escape close it. The
   speaker drawn so it moves: muted, the waves go out and the slash is drawn from the foot up.
 - **The lyrics** (only when the app gives `lyrics`): the pointer on the button, a small window with the line sung now,
-  one line, the next coming up from under it ("mostra solo una linea nel preview con animazione da giù a su"), over
-  the bar's middle, solid in the cover's colour, white words ("centra la preview delle lyrics, ma rendila solida di
-  sottofondo e fagli prendere il colore dell album"; the colour read from the cover, `lenziCoverColor`: the cover must
-  allow it, CORS, else the theme's deep violet); pressed,
-  **their page** over the whole window, under the bar ("no popup an actual page like spotify", "with the new bar of
-  course"), out of the button as iOS opens an app (460 ms, bounce 14 %): in the song's colour (the theme's violet
-  darkened with the ground), every line large and bold, the one sung now white, those sung a little less, those to come
-  dark, the line sung now a third of the way down; a line pressed says where (`seek`). The button a ✕ while it is open;
-  Escape closes it.
+  one line, the next coming up from under it ("mostra solo una linea nel preview con animazione da giù a su"). It comes
+  **out of the button** on the menus' spring ("rimetti l'animazione che parte da sopra il tasto") to **over the bar's
+  middle**, 420 by 48, **solid in the cover's colour**, white words ("centra la preview delle lyrics, ma rendila solida
+  di sottofondo e fagli prendere il colore dell album"; the colour read from the cover, `lenziCoverColor`: the cover
+  must allow it, CORS, else the theme's deep violet). Pressed, **their page** over the whole window, under the bar ("no
+  popup an actual page like spotify", "with the new bar of course"), **grown from the line's box** ("fallo diventare
+  le lyrics con un'animazione che espande il box della preview"; from the button when the line was not out), 460 ms,
+  bounce 14 %; **in the cover's colour** too ("la cui pagina deve mantenere il colore dell album"): every line large and
+  bold, the one sung now white, those sung a little less, those to come dark, the line sung now a third of the way
+  down; a line pressed says where (`seek`). The button a ✕ while it is open; Escape closes it, back into the button.
 - **On a phone** the cover and the words, play and next; where it is, a thin line along its foot.
 - **Nothing playing**: it says "Nothing is playing" and its controls are off.
 - It shows and says; the app plays (no media in it).
@@ -64,8 +65,10 @@ bottom; and "i pezzi nuovi ... nel kit").
 | model | `volume` | `number` | `70` | 0 to 100 |
 | input | `label` | `string` | `'Player'` | its name for a screen reader |
 | variable | `--lenzi-player-width` | length | `880px` | its widest |
+| variable | `--lenzi-player-tint` | colour | the cover's | the lyrics' line and page (set by the bar from the cover) |
 | const | `PLAYER_GLASS` | | | its glass: the bar of pages', blurred 3 px |
 | const | `PLAYER_KNOB_SPRING`, `PLAYER_PAGE_SPRING` | | | the knob's spring, the lyrics' page's |
+| function | `playerVolumeBox(bar, window)`, `playerLyricBox(bar)` | `Box` | | where the volume's menu and the lyrics' line stand open |
 | output | `toggled` | `void` | | play or pause pressed |
 | output | `previous`, `next` | `void` | | |
 | output | `seek` | `number` | | a place chosen, seconds (the wave, or a line of the lyrics) |

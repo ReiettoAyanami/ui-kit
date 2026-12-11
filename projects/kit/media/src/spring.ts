@@ -63,6 +63,12 @@ export interface MorphParts {
   to: (button: Box, frame: Box) => Box;
   /** Its corners open, px. */
   radius: number;
+  /**
+   * Where it grows from instead of its button (in the window, as getBoundingClientRect gives it), and that box's
+   * corners: a page out of a window that was already out (the lyrics' page out of their line). No icon then.
+   */
+  from?: DOMRect | null;
+  fromRadius?: number;
 }
 
 /**
@@ -92,6 +98,15 @@ export class MorphMenus {
       this.states.set(key, { ...state, target: key === open ? 1 : 0 });
     }
     this.run();
+  }
+
+  /** At once where they go, no spring (one thing taking another's place). */
+  snap(open: string | null, keys: readonly string[]): void {
+    for (const key of keys) {
+      const target = key === open ? 1 : 0;
+      this.states.set(key, { x: target, v: 0, target });
+      this.place(key);
+    }
   }
 
   /** Every menu where its spring is now (after a layout change). */
@@ -136,13 +151,14 @@ export class MorphMenus {
     if (!state || !parts) return;
     const origin = parts.frame.getBoundingClientRect();
     const relative = (rect: DOMRect): Box => ({ x: rect.left - origin.left, y: rect.top - origin.top, width: rect.width, height: rect.height });
-    const button = relative(parts.button.getBoundingClientRect());
+    const button = relative(parts.from ?? parts.button.getBoundingClientRect());
     const frame: Box = { x: 0, y: 0, width: origin.width, height: origin.height };
     const to = parts.to(button, frame);
     const p = state.x;
     const box = morphBox(button, to, p);
     const out = !(p <= 0.001 && state.target === 0);
-    const radius = Math.max(0, Math.min(button.width / 2 + (parts.radius - button.width / 2) * p, box.width / 2, box.height / 2));
+    const fromRadius = parts.from ? (parts.fromRadius ?? 0) : button.width / 2;
+    const radius = Math.max(0, Math.min(fromRadius + (parts.radius - fromRadius) * p, box.width / 2, box.height / 2));
     Object.assign(parts.menu.style, {
       left: `${box.x}px`,
       top: `${box.y}px`,
@@ -153,7 +169,7 @@ export class MorphMenus {
     });
     // the button's icon becomes the menu: it fades as what the menu holds comes, grown from the button's size
     const ghost = parts.menu.querySelector<HTMLElement>('.ghost');
-    if (ghost) ghost.style.opacity = String(1 - smooth(0, 0.35, p));
+    if (ghost) ghost.style.opacity = parts.from ? '0' : String(1 - smooth(0, 0.35, p));
     const content = parts.menu.querySelector<HTMLElement>('.content');
     if (content && to.width > 0 && to.height > 0) {
       // at its own size open (narrower on a narrow page), scaled with the box
