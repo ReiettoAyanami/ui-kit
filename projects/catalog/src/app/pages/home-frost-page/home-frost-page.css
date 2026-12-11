@@ -282,6 +282,26 @@ app-lowk-name {
   pointer-events: none;
 }
 
+/* Under the dynamic band (drawn on its canvas, which takes it over the frost's first px): whole from the band's foot */
+.frost.under {
+  mask-image: linear-gradient(#000 var(--band-height), #fff var(--band-height));
+  mask-size: 100% 100%;
+  mask-position: 0 0;
+}
+
+/* The dynamic band: its grain and its frost, drawn at every frame; over the frost, under the page */
+.band {
+  position: absolute;
+  left: 0;
+  display: block;
+  width: 100%;
+  pointer-events: none;
+}
+
+.band[hidden] {
+  display: none;
+}
+
 /* The one not shown, its new mask coming in (no frost on frost meanwhile: never both at once) */
 .frost.waiting {
   opacity: 0;

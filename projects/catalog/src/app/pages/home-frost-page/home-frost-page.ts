@@ -8,7 +8,7 @@ import { GRAINY, GrainyRenderer, LenziGlassOption, LenziGlassSegmented, LenziGra
 import { CATEGORIES, DOCS } from '../../registry';
 import { LowkName } from '../../shared/lowk-name/lowk-name';
 import { OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../../scenes';
-import { FrostGrain, FrostOver } from './frost-grain';
+import { FrostGrain } from './frost-grain';
 
 /**
  * The grainy gradient the frost is masked by (lenzi, 2026-12-11: "Fammi mockup sia per grainy normale, grainy nostro
@@ -41,12 +41,14 @@ export const FROST_BAND = 380;
 /** How far above the hero's foot the frost starts, px of the home's layout (lenzi, 2026-12-11: "Fallo partire da leggermente più in alto"). */
 export const FROST_RAISE = 56;
 
-/** At most this many pictures a second for the dynamic mask (each one drawn, then made a picture for CSS's mask). */
-const MASK_FPS = 15;
-
 /** Frames a new mask waits on the frost not shown before that frost is shown. */
 const SWAP_FRAMES = 3;
 
+/**
+ * Under the dynamic band, px of the home's layout over which the band's frost (drawn on its canvas) gives way to the CSS
+ * frost under it: the same picture, so never a seam.
+ */
+export const FROST_FADE = 48;
 
 
 /** Where the mask's three spots rest: under the band's foot, reaching up to a little below its top. */
@@ -183,6 +185,15 @@ export class HomeFrostPage {
   protected readonly frostTop = computed(() => (this.heroHeight() - FROST_RAISE) * this.stage().scale);
   /** The band it comes in over, px on the screen. */
   protected readonly bandHeight = computed(() => Math.round(FROST_BAND * this.stage().scale));
+  /** Under the dynamic band, the px its frost gives way to the CSS frost over. */
+  protected readonly fadeHeight = computed(() => Math.round(FROST_FADE * this.stage().scale));
+
+  /**
+   * The dynamic band is drawn on its canvas at every frame, in the frame the scene is drawn in (lenzi, 2026-12-11: "Lagga
+   * sto blur, non si aggiorna ad ogni frame": made a picture for CSS's mask, it came in at most 15 times a second, a few
+   * frames late); the CSS frost then starts under the band.
+   */
+  protected readonly live = signal(false);
 
   /**
    * The band's mask as a CSS image, on two frosts taking turns; null until the first is drawn. A new mask goes on the
@@ -198,6 +209,7 @@ export class HomeFrostPage {
   protected readonly unavailable = signal(false);
 
   private readonly screen = viewChild.required('screen', { read: ElementRef });
+  private readonly bandCanvas = viewChild.required('band', { read: ElementRef });
 
   private renderer: GrainyRenderer | null = null;
   private canvas: HTMLCanvasElement | null = null;
@@ -214,7 +226,7 @@ export class HomeFrostPage {
       const element = this.screen().nativeElement as HTMLElement;
       this.canvas = this.document.createElement('canvas');
       this.renderer = GrainyRenderer.create(this.canvas);
-      this.grain = FrostGrain.create(this.document.createElement('canvas'));
+      this.grain = FrostGrain.create(this.bandCanvas().nativeElement as HTMLCanvasElement);
       this.unavailable.set(!this.renderer);
       ready.set(true);
       if (typeof ResizeObserver !== 'function') return;
@@ -245,6 +257,7 @@ export class HomeFrostPage {
   /** Draws the masks of one choice; an earlier run stops at its next picture. */
   private start(gradient: FrostGradient, width: number, height: number): void {
     const run = ++this.run;
+    this.live.set(false);
     if (gradient === 'css' || !this.renderer) {
       this.release();
       this.active.set(0);
@@ -259,62 +272,58 @@ export class HomeFrostPage {
       });
       return;
     }
-    // dynamic: the grain made from the frame behind the band, at every picture
-    const next = async () => {
+    // dynamic: the band drawn on its canvas at every frame, from the frame behind it; the CSS frost only under it
+    this.release();
+    this.active.set(0);
+    this.masks.set(['linear-gradient(#000, #000)', null]);
+    this.live.set(true);
+    if (!view) return;
+    let frame = 0;
+    const tick = () => {
       if (run !== this.run) return;
-      const at = view?.performance.now() ?? 0;
-      const url = await this.paintGrain();
+      this.drawBand();
+      frame = view.requestAnimationFrame(tick);
+    };
+    frame = view.requestAnimationFrame(tick);
+    // drawn after the scene in each frame, so from that frame's picture: frame callbacks run in the order they were
+    // asked for, and a scene whose loop stops and starts again (the window left, the page hidden) asks after the band.
+    // Once a second the band asks again from outside a frame, after the scene has asked for the next one.
+    const reorder = view.setInterval(() => {
       if (run !== this.run) {
-        if (url) URL.revokeObjectURL(url);
+        view.clearInterval(reorder);
         return;
       }
-      if (url) await this.swap(url, run);
-      const spent = (view?.performance.now() ?? 0) - at;
-      setTimeout(next, Math.max(0, 1000 / MASK_FPS - spent));
-    };
-    void next();
+      view.cancelAnimationFrame(frame);
+      frame = view.requestAnimationFrame(tick);
+    }, 1000);
   }
 
-  /** The dynamic mask now: the scene's picture behind the band made grain (`frost-grain.ts`), as a picture's address. */
-  private async paintGrain(): Promise<string | null> {
+  /** The dynamic band now: the scene's picture behind it made grain and frost (`frost-grain.ts`), on its canvas. */
+  private drawBand(): void {
     const grain = this.grain;
     const element = this.screen().nativeElement as HTMLElement;
     const picture = element.querySelector('.layer canvas') as HTMLCanvasElement | null;
-    const content = element.querySelector('.content');
     const layer = element.querySelector('.layer');
-    if (!grain || !picture || !content || !layer) return null;
-    // where the frost lies (it may not be there yet): across the page, from frostTop down
-    const page = content.getBoundingClientRect();
-    const box = { left: page.left, right: page.right, width: page.width, top: page.top + this.frostTop() };
+    if (!grain || !picture || !layer) return;
+    // where the band lies over the scene: its canvas, from frostTop down
+    const box = grain.canvas.getBoundingClientRect();
     const under = layer.getBoundingClientRect();
-    if (box.width < 1 || under.width < 1 || under.height < 1) return null;
-    const band = this.bandHeight();
-    const over: FrostOver = {
-      left: (box.left - under.left) / under.width,
-      right: (box.right - under.left) / under.width,
-      top: (box.top - under.top) / under.height,
-      bottom: (box.top + band - under.top) / under.height,
-    };
+    if (box.width < 1 || under.width < 1 || under.height < 1) return;
     const dpr = Math.min(2, this.document.defaultView?.devicePixelRatio || 1);
-    // read in a frame, after the scene has drawn in it: a WebGL canvas's picture is there only until it is shown
-    const view = this.document.defaultView;
-    const drawn = await new Promise<boolean>((done) => {
-      const draw = () => done(grain.draw(picture, over, this.base(), Math.round(box.width * dpr), Math.round(band * dpr)));
-      if (view) view.requestAnimationFrame(draw);
-      else draw();
+    grain.draw(picture, {
+      over: {
+        left: (box.left - under.left) / under.width,
+        right: (box.right - under.left) / under.width,
+        top: (box.top - under.top) / under.height,
+        bottom: (box.top + this.bandHeight() - under.top) / under.height,
+      },
+      base: this.base(),
+      width: Math.round(box.width * dpr),
+      band: Math.round(this.bandHeight() * dpr),
+      fade: Math.round(this.fadeHeight() * dpr),
+      blur: this.blurPx() * dpr,
+      view: this.view() ?? 'frost',
     });
-    if (!drawn) return null;
-    const blob = await new Promise<Blob | null>((done) => grain.canvas.toBlob(done));
-    if (!blob) return null;
-    const url = URL.createObjectURL(blob);
-    const image = new Image();
-    image.src = url;
-    try {
-      await image.decode();
-    } catch {
-      /* shown anyway */
-    }
-    return url;
   }
 
   /** The page's colour under the frost (the screen's), 0..1 sRGB. */
