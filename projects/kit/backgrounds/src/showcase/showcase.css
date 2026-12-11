@@ -45,125 +45,9 @@
   margin-top: 16px;
 }
 
-/* the list of slides (LenziGlassList): where it is narrow a row of names, scrolling */
+/* the list of slides (LenziLensList, list layouts B7b) */
 .list {
-  --lenzi-glass-list-direction: row;
-  --lenzi-glass-list-captions: none;
-  --lenzi-glass-list-wrap: nowrap;
-  --lenzi-glass-list-overflow: auto;
-  --lenzi-glass-list-entry-height: 48px;
-}
-
-/* under the list: Pause, and a dot a slide (lenzi, 2026-12-11: list layouts B7b, "come definitiva") */
-.foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.dots {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-right: 16px;
-}
-
-/* small, each a shape of the kit's */
-.dot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 9px;
-  height: 9px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: color-mix(in srgb, var(--mat-sys-on-surface) 32%, transparent);
-  cursor: pointer;
-  transition:
-    width 320ms cubic-bezier(0.3, 1.25, 0.6, 1),
-    color 160ms ease;
-}
-
-/* a bigger target than it looks */
-.dot::after {
-  content: '';
-  position: absolute;
-  inset: -6px -3px;
-}
-
-.dot:hover:not(.current) {
-  color: color-mix(in srgb, var(--mat-sys-on-surface) 55%, transparent);
-}
-
-.dot:focus-visible {
-  outline: var(--lenzi-border-focus) solid var(--mat-sys-primary);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-/* the current one a bar: its outline drawn past its shape's box, which the dot grows to hold */
-.dot.current {
-  width: 28px;
-  color: color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
-}
-
-.dot-shape {
-  width: 9px;
-  height: 9px;
-  overflow: visible;
-}
-
-/* the shape goes into the bar, point by point, and back out of it */
-.dot-track,
-.dot-full {
-  transition: d 420ms cubic-bezier(0.3, 1.15, 0.6, 1);
-}
-
-.dot-track {
-  fill: currentColor;
-}
-
-.dot-full {
-  fill: var(--mat-sys-primary);
-}
-
-/* the bar fills from the left for as long as the slide stays: the clock */
-.dot-level {
-  transform-box: fill-box;
-  transform-origin: left;
-  animation: lenzi-showcase-across var(--lenzi-showcase-interval) linear both paused;
-}
-
-.dot-clock {
-  position: absolute;
-  width: 0;
-  height: 0;
-  animation: lenzi-showcase-clock var(--lenzi-showcase-interval) linear both paused;
-}
-
-.dot-level.running,
-.dot-clock.running {
-  animation-play-state: running;
-}
-
-@keyframes lenzi-showcase-across {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@keyframes lenzi-showcase-clock {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.99;
-  }
+  width: 100%;
 }
 
 /* wide: the slide and, beside it, the list of slides with their captions */
@@ -177,24 +61,10 @@
   .side {
     margin-top: 0;
   }
-
-  .list {
-    --lenzi-glass-list-direction: column;
-    --lenzi-glass-list-captions: block;
-    --lenzi-glass-list-wrap: normal;
-    --lenzi-glass-list-overflow: visible;
-    --lenzi-glass-list-entry-height: 72px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .slide {
     animation: none;
-  }
-
-  .dot,
-  .dot-track,
-  .dot-full {
-    transition: none;
   }
 }

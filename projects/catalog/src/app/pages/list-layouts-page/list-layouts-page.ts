@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 
-import { LensList, LensListDotStyle, LensListItem, LensListLayout, LensListLook, LensListSpacing } from '../../shared/lens-list/lens-list';
+import { LenziLensList, LenziLensListDotStyle, LenziLensListItem, LenziLensListLayout, LenziLensListLook, LenziLensListSpacing } from '@lenzi/ui-kit/backgrounds';
 import { USAGE_EXAMPLES } from '../../shared/usage-example/usage-example';
 
 /** A way to lay out and space the list's entries, after a guideline. */
@@ -11,8 +11,8 @@ export interface ListLayoutProposal {
   note: string;
   /** Where its measures come from. */
   source: string;
-  layout: LensListLayout;
-  spacing: LensListSpacing;
+  layout: LenziLensListLayout;
+  spacing: LenziLensListSpacing;
   /** A capsule (Material 3's drawer) or corners concentric with the panel's. */
   capsule: boolean;
 }
@@ -86,11 +86,11 @@ export interface ListLookProposal {
   letter: string;
   name: string;
   note: string;
-  look: LensListLook;
+  look: LenziLensListLook;
   /** Dots under the list too. */
   dots?: boolean;
   /** The current dot: its shape, a bar, or its shape going into a bar. */
-  dotStyle?: LensListDotStyle;
+  dotStyle?: LenziLensListDotStyle;
   /** Its height: B's 72, or Material 3's three lines (88) with a word over the name. */
   height: number;
 }
@@ -133,20 +133,20 @@ const EXTRAS: Record<string, { icon: string; overline: string }> = {
  */
 @Component({
   selector: 'app-list-layouts-page',
-  imports: [LensList],
+  imports: [LenziLensList],
   templateUrl: './list-layouts-page.html',
   styleUrl: './list-layouts-page.css',
 })
 export class ListLayoutsPage {
   protected readonly layouts = LIST_LAYOUTS;
   protected readonly looks = LIST_LOOKS;
-  protected readonly items: readonly LensListItem[] = USAGE_EXAMPLES.map((example) => ({
+  protected readonly items: readonly LenziLensListItem[] = USAGE_EXAMPLES.map((example) => ({
     name: example.name,
     caption: example.caption,
     ...EXTRAS[example.kind],
   }));
 
-  protected spacingOf(look: ListLookProposal): LensListSpacing {
+  protected spacingOf(look: ListLookProposal): LenziLensListSpacing {
     return { height: look.height, x: 16, gap: 0, inset: 12 };
   }
 }

@@ -8,7 +8,7 @@ describe('ListLayoutsPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const lists = [...element.querySelectorAll('app-lens-list')];
+    const lists = [...element.querySelectorAll('lenzi-lens-list')];
     expect(lists.length).toBe(LIST_LAYOUTS.length + LIST_LOOKS.length);
     expect(lists.slice(0, LIST_LAYOUTS.length).map((list) => list.querySelector('.list')?.getAttribute('data-layout'))).toEqual(LIST_LAYOUTS.map((p) => p.layout));
     expect(lists.slice(LIST_LAYOUTS.length).map((list) => list.querySelector('.list')?.getAttribute('data-look'))).toEqual(LIST_LOOKS.map((p) => p.look));

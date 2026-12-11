@@ -16,23 +16,16 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
-import {
-  BLOB_SHAPE_NAMES,
-  LENS_BENDING,
-  LENS_OVERSHOOT,
-  LenziLiquidGlassSettings,
-  TAB_LENS_SETTINGS,
-  barOutline,
-  glassLens,
-  rubberBand,
-  shapeOutline,
-} from '@lenzi/ui-kit/backgrounds';
+import { BLOB_SHAPE_NAMES, barOutline, shapeOutline } from '../../engine/shapes';
+import { LenziLiquidGlassSettings } from '../../liquid-glass/liquid-surface';
+import { LENS_OVERSHOOT, rubberBand } from '../glass-tab-bar/glass-tab-bar';
+import { LENS_BENDING, TAB_LENS_SETTINGS, glassLens } from '../lens';
 
 /** Each list's own ids for its dots' clips. */
 let lists = 0;
 
 /** One entry of the list. */
-export interface LensListItem {
+export interface LenziLensListItem {
   name: string;
   caption: string;
   /** Its icon (a Material icon's name), for a look that shows one. */
@@ -52,14 +45,14 @@ export interface LensListItem {
  * timer ... Cosí si compatta meglio, tienilo sempre un po squadrato no pillola", then "nelle li, il titolo Tipo \"Glass
  * slider\" sta come legend e attorno l'outline che usa la legend funge da barra per il timer").
  */
-export type LensListLook = 'plain' | 'icon' | 'overline' | 'fill' | 'ring' | 'thumb' | 'edge' | 'dots' | 'legend';
+export type LenziLensListLook = 'plain' | 'icon' | 'overline' | 'fill' | 'ring' | 'thumb' | 'edge' | 'dots' | 'legend';
 
 /**
  * How an entry is laid out (lenzi, 2026-12-06: "fammi una pagina con diverse impaginazioni e spaziatura delle singole
  * li"): its name over its caption; both on one line; the caption only under the chosen one; a number before them; one
  * under the other with a line between.
  */
-export type LensListLayout = 'stacked' | 'inline' | 'reveal' | 'numbered' | 'divided';
+export type LenziLensListLayout = 'stacked' | 'inline' | 'reveal' | 'numbered' | 'divided';
 
 /**
  * The room in, round and between entries, px, as the guidelines measure it (lenzi, 2026-12-06: "lo spacing é strano in
@@ -67,7 +60,7 @@ export type LensListLayout = 'stacked' | 'inline' | 'reveal' | 'numbered' | 'div
  * in its middle), the room left and right of its words, between two entries, and between the panel's edge and them
  * (Material 3's navigation drawer: 12; Apple's sidebar: about 10).
  */
-export interface LensListSpacing {
+export interface LenziLensListSpacing {
   /** An entry's height: Material 3's list, 56 one line, 72 two; Apple's sidebar, 24 to 32. */
   height: number;
   /** Left and right of its words: Material 3's 16. */
@@ -79,7 +72,7 @@ export interface LensListSpacing {
 }
 
 /** The lens's measures, and the panel's round the list. */
-export interface ListLensTuning {
+export interface LenziListLensTuning {
   /** How much larger than its entry it is while held, along the list (up and down), a share. */
   growAlong: number;
   /** The same, across (left and right): less, an entry is wide. */
@@ -103,7 +96,7 @@ export interface ListLensTuning {
 }
 
 /** Where the tuning starts: the tab bar's lens, its growth along a list, violet, lightly frosted; the panel the same. */
-export const LIST_LENS_TUNING: ListLensTuning = {
+export const LIST_LENS_TUNING: LenziListLensTuning = {
   growAlong: 1.2,
   growAcross: 1.05,
   tint: 0.22,
@@ -120,7 +113,7 @@ export const LIST_LENS_TUNING: ListLensTuning = {
  * The glass: the tab bar's (a flat middle, its rim bending), gentler: its rim wider and softer, as tuned (at the bar's,
  * the line of words over its edge showed twice: "l'effetto vetro é un po' strano"), lightly frosted.
  */
-export function listLensGlass(tuning: ListLensTuning): LenziLiquidGlassSettings {
+export function listLensGlass(tuning: LenziListLensTuning): LenziLiquidGlassSettings {
   return {
     ...TAB_LENS_SETTINGS,
     bezel: 16,
@@ -176,7 +169,7 @@ export function lensPress(entries: number): number {
  * The dots' current one: its shape too, filling from the bottom; a bar at once, filling left to right; or its shape
  * going into the bar (lenzi, 2026-12-06: "tenendo forma + bar e forma che transiziona a bar").
  */
-export type LensListDotStyle = 'shape' | 'bar' | 'morph';
+export type LenziLensListDotStyle = 'shape' | 'bar' | 'morph';
 
 /** How far a press moves before it drags the lens, px (the bar's). */
 const DRAG_START = 6;
@@ -191,35 +184,36 @@ const SETTLE = 480;
  * room round it, violet, frosted. Its entries laid out and spaced as given.
  */
 @Component({
-  selector: 'app-lens-list',
+  selector: 'lenzi-lens-list',
   imports: [MatButtonModule, MatIconModule],
   templateUrl: './lens-list.html',
   styleUrl: './lens-list.css',
   host: {
+    class: 'lenzi-lens-list',
     '[class.panel]': 'panel()',
-    '[style.--lens-list-interval]': 'interval() + "ms"',
-    '[style.--lens-list-move]': 'moveMs() + "ms"',
-    '[style.--lens-list-press]': 'pressMs() + "ms"',
-    '[style.--lens-list-height]': 'spacing().height + "px"',
-    '[style.--lens-list-inset]': 'spacing().inset + "px"',
-    '[style.--lens-list-x]': 'spacing().x + "px"',
-    '[style.--lens-list-gap]': 'spacing().gap + "px"',
-    '[style.--lens-list-panel-tint]': 'panelTint()',
-    '[style.--lens-list-panel-frost]': 'tuning().panelFrost + "px"',
+    '[style.--lenzi-lens-list-interval]': 'interval() + "ms"',
+    '[style.--lenzi-lens-list-move]': 'moveMs() + "ms"',
+    '[style.--lenzi-lens-list-press]': 'pressMs() + "ms"',
+    '[style.--lenzi-lens-list-height]': 'spacing().height + "px"',
+    '[style.--lenzi-lens-list-inset]': 'spacing().inset + "px"',
+    '[style.--lenzi-lens-list-x]': 'spacing().x + "px"',
+    '[style.--lenzi-lens-list-gap]': 'spacing().gap + "px"',
+    '[style.--lenzi-lens-list-panel-tint]': 'panelTint()',
+    '[style.--lenzi-lens-list-panel-frost]': 'tuning().panelFrost + "px"',
   },
 })
-export class LensList {
-  readonly items = input.required<readonly LensListItem[]>();
+export class LenziLensList {
+  readonly items = input.required<readonly LenziLensListItem[]>();
   readonly label = input('Pieces of the kit in use');
   readonly selected = model(0);
-  readonly layout = input<LensListLayout>('stacked');
-  readonly look = input<LensListLook>('plain');
+  readonly layout = input<LenziLensListLayout>('stacked');
+  readonly look = input<LenziLensListLook>('plain');
   /**
    * A row of dots under the list too, a dot an entry, the current one long (lenzi, 2026-12-06, of B8: "maybe also add
    * the dots down too"): the clock where the look has none of its own, else filling with it.
    */
   readonly dots = input(false);
-  readonly dotStyle = input<LensListDotStyle>('shape');
+  readonly dotStyle = input<LenziLensListDotStyle>('shape');
   protected readonly bar = barOutline();
   protected readonly showDots = computed(() => this.dots() || this.look() === 'dots');
   /**
@@ -231,19 +225,26 @@ export class LensList {
     return this.items().map(() => shapeOutline(names[Math.floor(Math.random() * names.length)]!, 48));
   });
   /** This list's id, for its dots' clips. */
-  protected readonly uid = `lens-list-${++lists}`;
-  readonly spacing = input<LensListSpacing>({ height: 64, x: 16, gap: 0, inset: 12 });
+  protected readonly uid = `lenzi-lens-list-${++lists}`;
+  readonly spacing = input<LenziLensListSpacing>({ height: 64, x: 16, gap: 0, inset: 12 });
   /** A capsule (Material 3's drawer: a stadium) or not (corners concentric with the panel's); null: as tuned. */
   readonly capsule = input<boolean | null>(null);
   protected readonly round = computed(() => this.capsule() ?? this.tuning().capsule);
-  readonly tuning = input<ListLensTuning>(LIST_LENS_TUNING);
+  readonly tuning = input<LenziListLensTuning>(LIST_LENS_TUNING);
   /** In a panel of its own: room round it, violet, frosted. */
   readonly panel = input(true);
   /** How long an entry stays chosen before the next, ms (the showcase's). */
   readonly interval = input(7000);
 
-  /** Paused until Play is pressed (lenzi, 2026-12-06: "pause them by default"). */
-  protected readonly paused = signal(true);
+  /** Paused until Play is pressed (lenzi, 2026-12-06: "pause them by default"); `[(paused)]`. */
+  readonly paused = model(true);
+  /**
+   * Held by what holds it (a showcase pointed at, focused, out of sight): its clock waits, as while pressed; its Pause
+   * still says Pause.
+   */
+  readonly hold = input(false);
+  /** Its clock runs now. */
+  protected readonly running = computed(() => !this.paused() && !this.pressing() && !this.hold());
   /** How long its next way takes, ms (lensTravel, lensPress). */
   protected readonly moveMs = signal(lensTravel(3));
   protected readonly pressMs = signal(lensPress(3));
@@ -364,7 +365,7 @@ export class LensList {
   }
 
   protected key(event: KeyboardEvent, index: number): void {
-    const to = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: this.items().length - 1 }[event.key];
+    const to = { ArrowDown: index + 1, ArrowRight: index + 1, ArrowUp: index - 1, ArrowLeft: index - 1, Home: 0, End: this.items().length - 1 }[event.key];
     if (to === undefined) return;
     event.preventDefault();
     this.choose(to);

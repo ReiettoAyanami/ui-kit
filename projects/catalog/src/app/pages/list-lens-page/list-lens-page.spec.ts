@@ -8,7 +8,7 @@ describe('ListLensPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelectorAll('app-lens-list .entry').length).toBe(6);
+    expect(element.querySelectorAll('lenzi-lens-list .entry').length).toBe(6);
     expect(element.querySelector('.entry.chosen')?.textContent).toContain('Glass slider');
     expect(element.querySelector('app-usage-example')).not.toBeNull();
     (element.querySelector('.entry.chosen') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));

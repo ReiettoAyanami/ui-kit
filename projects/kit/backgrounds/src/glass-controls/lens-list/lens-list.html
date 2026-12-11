@@ -26,7 +26,7 @@
     [style.margin-top.px]="-place().height / 2"
     [style.translate]="place().translate"
     [style.scale]="place().scale"
-    [style.--lens-list-tint]="tint()"
+    [style.--lenzi-lens-list-tint]="tint()"
   ></span>
   @for (item of items(); track $index; let i = $index) {
     <button
@@ -51,14 +51,16 @@
           <span class="overline">{{ item.overline }}</span>
         }
         <span class="name">{{ item.name }}</span>
-        <span class="caption">{{ item.caption }}</span>
+        @if (item.caption) {
+          <span class="caption">{{ item.caption }}</span>
+        }
       </span>
       @if (look() === 'legend') {
         <!-- its outline, open where its name is; the chosen one's the clock, drawn round from its name back to it -->
         <svg class="outline" aria-hidden="true">
           <path class="outline-track" [attr.d]="outlines()[i]" pathLength="100" />
           @if (i === current()) {
-            <path class="outline-fill" [class.running]="!paused() && !pressing()" [attr.d]="outlines()[i]" pathLength="100" (animationend)="next()" />
+            <path class="outline-fill" [class.running]="running()" [attr.d]="outlines()[i]" pathLength="100" (animationend)="next()" />
           }
         </svg>
       }
@@ -66,12 +68,12 @@
         <svg class="ring" viewBox="0 0 24 24" aria-hidden="true">
           <circle class="ring-track" cx="12" cy="12" r="9" />
           @if (i === current()) {
-            <circle class="ring-fill" [class.running]="!paused() && !pressing()" cx="12" cy="12" r="9" pathLength="100" (animationend)="next()" />
+            <circle class="ring-fill" [class.running]="running()" cx="12" cy="12" r="9" pathLength="100" (animationend)="next()" />
           }
         </svg>
       } @else if (i === current() && clockInEntry()) {
         <span class="clock" aria-hidden="true">
-          <span class="fill" [class.running]="!paused() && !pressing()" (animationend)="next()"></span>
+          <span class="fill" [class.running]="running()" (animationend)="next()"></span>
         </span>
       }
     </button>
@@ -102,9 +104,9 @@
               <!-- it fills while its slide stays: a shape from the bottom, a bar from the left -->
               <clipPath [attr.id]="uid + '-' + i">
                 @if (dotStyle() === 'shape') {
-                  <rect class="dot-level" [class.running]="!paused() && !pressing()" x="-1.1" y="-1.1" width="2.2" height="2.2" />
+                  <rect class="dot-level" [class.running]="running()" x="-1.1" y="-1.1" width="2.2" height="2.2" />
                 } @else {
-                  <rect class="dot-level across" [class.running]="!paused() && !pressing()" x="-3.1" y="-1.1" width="6.2" height="2.2" />
+                  <rect class="dot-level across" [class.running]="running()" x="-3.1" y="-1.1" width="6.2" height="2.2" />
                 }
               </clipPath>
               <path class="dot-full" [style.d]="dotPath(i)" [attr.clip-path]="'url(#' + uid + '-' + i + ')'" />
@@ -112,7 +114,7 @@
           </svg>
           @if (i === current()) {
             <!-- the clock itself, unseen: its end says when (the fill above runs with it) -->
-            <span class="dot-clock" [class.running]="!paused() && !pressing()" (animationend)="dotFilled()"></span>
+            <span class="dot-clock" [class.running]="running()" (animationend)="dotFilled()"></span>
           }
         </button>
       }

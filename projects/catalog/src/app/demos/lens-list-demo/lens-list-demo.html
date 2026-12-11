@@ -1,0 +1,14 @@
+<div class="stage">
+  <lenzi-lens-list
+    class="list"
+    label="Examples"
+    [items]="items"
+    [selected]="selected()"
+    (selectedChange)="chose($event)"
+    look="dots"
+    dotStyle="morph"
+    [spacing]="spacing"
+    [capsule]="false"
+  />
+  <p class="shown">{{ items[selected()]?.name }}</p>
+</div>

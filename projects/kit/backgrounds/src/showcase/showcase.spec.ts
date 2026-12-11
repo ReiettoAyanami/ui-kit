@@ -26,7 +26,7 @@ describe('LenziShowcase', () => {
     const element = fixture.nativeElement as HTMLElement;
     const showcase = fixture.debugElement.children[0]!.componentInstance as LenziShowcase;
     const made = () => [...element.querySelectorAll('.made')].map((node) => node.textContent);
-    const tabs = () => [...element.querySelectorAll<HTMLButtonElement>('lenzi-glass-list .entry')];
+    const tabs = () => [...element.querySelectorAll<HTMLButtonElement>('lenzi-lens-list .entry')];
     return { fixture, element, showcase, made, tabs };
   };
 

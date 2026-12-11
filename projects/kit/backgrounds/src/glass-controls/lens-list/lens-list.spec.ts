@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
-import { BLOB_SHAPE_NAMES, barOutline, shapeOutline } from '@lenzi/ui-kit/backgrounds';
+import { BLOB_SHAPE_NAMES, barOutline, shapeOutline } from '../../engine/shapes';
 
-import { LIST_LENS_TUNING, LensList, lensPress, lensTravel, listLensGlass, outlinePath } from './lens-list';
+import { LIST_LENS_TUNING, LenziLensList, lensPress, lensTravel, listLensGlass, outlinePath } from './lens-list';
 
 const ITEMS = [
   { name: 'One', caption: 'The first' },
@@ -10,9 +10,9 @@ const ITEMS = [
   { name: 'Three', caption: 'The third' },
 ];
 
-describe('LensList', () => {
+describe('LenziLensList', () => {
   async function make(layout = 'stacked') {
-    const fixture = TestBed.createComponent(LensList);
+    const fixture = TestBed.createComponent(LenziLensList);
     fixture.componentRef.setInput('items', ITEMS);
     fixture.componentRef.setInput('layout', layout);
     fixture.componentRef.setInput('spacing', { height: 56, x: 16, gap: 0, inset: 12 });

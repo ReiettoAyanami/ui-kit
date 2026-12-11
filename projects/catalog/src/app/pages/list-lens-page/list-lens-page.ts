@@ -1,20 +1,19 @@
 import { Component, computed, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 
-import { LenziGlassSlider, LenziGlassSwitch } from '@lenzi/ui-kit/backgrounds';
+import { LIST_LENS_TUNING, LenziGlassSlider, LenziGlassSwitch, LenziLensList, LenziListLensTuning } from '@lenzi/ui-kit/backgrounds';
 
-import { LIST_LENS_TUNING, LensList, ListLensTuning } from '../../shared/lens-list/lens-list';
 import { USAGE_EXAMPLES, UsageExampleView } from '../../shared/usage-example/usage-example';
 
 /**
  * A mockup of the showcase's list with the tab bar's lens (lenzi, 2026-12-06, the components page's list: "Rifacciamo
  * questa. Voglio che sia piú come la barra che abbiamo fatto ieri ... Fammi un mockup in una pagina separata", then
  * "l'effetto vetro é un po' strano, e ti prego dai una tinta viola al vetro"): the real slides, the list beside them
- * (LensList), the lens's and the panel's measures under them. Not in the kit: tried here first.
+ * (LenziLensList, in the kit since 2026-12-11), the lens's and the panel's measures under them.
  */
 @Component({
   selector: 'app-list-lens-page',
-  imports: [LensList, LenziGlassSlider, LenziGlassSwitch, MatButtonModule, UsageExampleView],
+  imports: [LenziLensList, LenziGlassSlider, LenziGlassSwitch, MatButtonModule, UsageExampleView],
   templateUrl: './list-lens-page.html',
   styleUrl: './list-lens-page.css',
 })
@@ -39,7 +38,7 @@ export class ListLensPage {
   protected readonly panelTint = signal(Math.round(LIST_LENS_TUNING.panelTint * 100));
   protected readonly panelFrost = signal(LIST_LENS_TUNING.panelFrost);
 
-  protected readonly tuning = computed<ListLensTuning>(() => ({
+  protected readonly tuning = computed<LenziListLensTuning>(() => ({
     growAlong: this.growAlong() / 100,
     growAcross: this.growAcross() / 100,
     tint: this.tint() / 100,

@@ -1,6 +1,5 @@
-<!-- The slide on show, made anew when it changes (so it rises in, and only it runs); beside it the list of every slide;
-     under the list, beside Pause, a dot a slide, the current one's shape gone into a bar that fills for as long as it
-     stays. The bar is the clock: when it fills, the next slide. -->
+<!-- The slide on show, made anew when it changes (so it rises in, and only it runs); beside it the list of every slide,
+     and under the list, beside Pause, a dot a slide: the current one's bar is the clock; when it fills, the next slide. -->
 <div class="layout">
 <div class="stage" [attr.aria-live]="running() ? 'off' : 'polite'">
   @for (slide of current() ? [current()!] : []; track shown()) {
@@ -11,43 +10,24 @@
 </div>
 
 <div class="side">
-  <!-- the list of slides: a glass list, the slide on show under its lens (lenzi, 2026-11-26) -->
-  <lenzi-glass-list class="list" [label]="label()" [items]="entries()" [selected]="shown()" (selectedChange)="go($event)" />
-  @if (slides().length > 1) {
-    <div class="foot">
-      <button mat-button type="button" class="pause" (click)="toggle()">
-        <mat-icon aria-hidden="true">{{ paused() ? 'play_arrow' : 'pause' }}</mat-icon>
-        {{ paused() ? 'Play' : 'Pause' }}
-      </button>
-      <!-- a dot a slide, each a shape of the kit's at random; the current one's shape goes into a bar that fills while
-           its slide stays, and back out of it (lenzi, 2026-12-11, list layouts B7b: "come definitiva") -->
-      <div class="dots">
-        @for (slide of slides(); track $index; let i = $index) {
-          <button
-            type="button"
-            class="dot"
-            [class.current]="i === shown()"
-            [attr.aria-label]="slide.name()"
-            [attr.aria-current]="i === shown() ? 'true' : null"
-            (click)="go(i)"
-          >
-            <svg class="dot-shape" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true">
-              <path class="dot-track" [style.d]="dotPath(i)" />
-              @if (i === shown()) {
-                <clipPath [attr.id]="uid + '-' + i">
-                  <rect class="dot-level" [class.running]="running()" x="-3.1" y="-1.1" width="6.2" height="2.2" />
-                </clipPath>
-                <path class="dot-full" [style.d]="dotPath(i)" [attr.clip-path]="'url(#' + uid + '-' + i + ')'" />
-              }
-            </svg>
-            @if (i === shown()) {
-              <!-- the clock itself, unseen: its end says when (the fill above runs with it) -->
-              <span class="dot-clock" [class.running]="running()" (animationend)="next()"></span>
-            }
-          </button>
-        }
-      </div>
-    </div>
-  }
+  <!-- the list of slides: list layouts B7b, lenzi's "come definitiva" (2026-12-11): the lens list, its entries B's (two
+       lines 72 tall, 16 either side), its lens the tab bar's; under it Pause and a dot a slide, the current one's shape
+       gone into a bar that fills while the slide stays (the clock). No panel of its own: the showcase is the panel. -->
+  <lenzi-lens-list
+    class="list"
+    [label]="label()"
+    [items]="entries()"
+    [selected]="shown()"
+    (selectedChange)="go($event)"
+    layout="stacked"
+    look="dots"
+    dotStyle="morph"
+    [spacing]="spacing"
+    [capsule]="false"
+    [panel]="false"
+    [interval]="interval()"
+    [(paused)]="paused"
+    [hold]="holding()"
+  />
 </div>
 </div>

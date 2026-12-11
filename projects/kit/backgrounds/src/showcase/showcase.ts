@@ -1,14 +1,8 @@
 import { Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, computed, contentChildren, inject, input, model, numberAttribute, signal } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { NgTemplateOutlet } from '@angular/common';
 
-import { BLOB_SHAPE_NAMES, barOutline, shapeOutline } from '../engine/shapes';
-import { LenziGlassList, LenziGlassListItem } from '../glass-controls/glass-list/glass-list';
+import { LenziLensList, LenziLensListItem, LenziLensListSpacing } from '../glass-controls/lens-list/lens-list';
 import { LenziShowcaseSlide } from './showcase-slide';
-
-/** Each showcase's own ids for its dots' clips. */
-let showcases = 0;
 
 /**
  * A showcase (lenzi, 2026-11-26, choosing proposal F for the catalog's components: "Fai la f, ma nella vetrina ci
@@ -20,7 +14,7 @@ let showcases = 0;
  */
 @Component({
   selector: 'lenzi-showcase',
-  imports: [LenziGlassList, MatButtonModule, MatIconModule, NgTemplateOutlet],
+  imports: [LenziLensList, NgTemplateOutlet],
   templateUrl: './showcase.html',
   styleUrl: './showcase.css',
   host: {
@@ -46,24 +40,14 @@ export class LenziShowcase {
   protected readonly slides = contentChildren(LenziShowcaseSlide);
   protected readonly current = computed(() => this.slides()[this.shown()] ?? null);
   /** The list's entries: each slide's name and caption. */
-  protected readonly entries = computed<LenziGlassListItem[]>(() => this.slides().map((slide) => ({ name: slide.name(), caption: slide.caption() })));
+  protected readonly entries = computed<LenziLensListItem[]>(() => this.slides().map((slide) => ({ name: slide.name(), caption: slide.caption() ?? '' })));
+  /** The list's entries spaced as list layouts' B (Material 3's list: two lines 72 tall, 16 either side, none between). */
+  protected readonly spacing: LenziLensListSpacing = { height: 72, x: 16, gap: 0, inset: 12 };
   /** The index, kept inside the slides there are. */
   protected readonly shown = computed(() => {
     const count = this.slides().length;
     return count ? ((Math.round(this.index()) % count) + count) % count : 0;
   });
-
-  /**
-   * Each slide's dot, a shape of the kit's drawn at random (never a circle: a dot is one already), its outline in a box
-   * from -1 to 1; the current one's goes into the bar (lenzi, 2026-12-11: list layouts B7b, "a shape into a bar").
-   */
-  protected readonly dotShapes = computed(() => {
-    const names = BLOB_SHAPE_NAMES.filter((name) => name !== 'circle');
-    return this.slides().map(() => shapeOutline(names[Math.floor(Math.random() * names.length)]!, 48));
-  });
-  private readonly bar = barOutline();
-  /** This showcase's id, for its dots' clips. */
-  protected readonly uid = `lenzi-showcase-${++showcases}`;
 
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -74,10 +58,10 @@ export class LenziShowcase {
   protected readonly focused = signal(false);
   protected readonly inSight = signal(true);
   protected readonly tabShown = signal(true);
+  /** Held: pointed at, focused, out of sight or with the tab hidden (the list's clock waits). */
+  protected readonly holding = computed(() => this.pointed() || this.focused() || !this.inSight() || !this.tabShown());
   /** The slides take turns now. */
-  readonly running = computed(
-    () => this.slides().length > 1 && !this.paused() && !this.pointed() && !this.focused() && this.inSight() && this.tabShown(),
-  );
+  readonly running = computed(() => this.slides().length > 1 && !this.paused() && !this.holding());
 
   constructor() {
     const destroy = inject(DestroyRef);
@@ -102,15 +86,6 @@ export class LenziShowcase {
   /** The next slide: its time is up (the bar filled), or asked. */
   next(): void {
     this.go(this.shown() + 1);
-  }
-
-  /** A dot's outline as CSS's path(): its shape, or the bar for the slide on show. */
-  protected dotPath(index: number): string {
-    return `path('${index === this.shown() ? this.bar : this.dotShapes()[index]}')`;
-  }
-
-  protected toggle(): void {
-    this.paused.update((paused) => !paused);
   }
 
   /** The focus left it, not only moved inside it. */
