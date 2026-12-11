@@ -2,8 +2,40 @@
    the tiles too (lenzi, 2026-12-10: "il mosaico sotto va espanso per utilizzare tutta la pagina e non solo quanta ne vuoi
    te"); the tiles are the glass (no pane). */
 .page {
+  /* the frost's box (not a stacking context: the grain must blend into the frost, and an isolated page kept it from it) */
+  position: relative;
   box-sizing: border-box;
   padding: 8px 48px 48px;
+}
+
+/* The home's frost (shared/home-frost): the background behind the page blurred Strong, more saturated, a light dark tint
+   over it; it comes in along a plain gradient over its band (clear at its top, whole at its foot, and whole from the
+   band's last third on, as the mockup's Plain blur), with the static grain blended into it on a layer of its own. */
+.frost,
+.frost-grain {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: linear-gradient(#000, #fff), linear-gradient(#000 calc(var(--frost-band) * 0.65), #fff var(--frost-band));
+  mask-mode: luminance;
+  mask-size: 100% var(--frost-band), 100% 100%;
+  mask-position: 0 0, 0 0;
+  mask-repeat: no-repeat;
+}
+
+.frost {
+  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate)) brightness(var(--frost-brightness));
+  backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate)) brightness(var(--frost-brightness));
+  background: var(--frost-tint);
+}
+
+.frost-grain {
+  background: var(--static-grain) 0 0 / var(--static-grain-tile) var(--static-grain-tile) repeat;
+  mix-blend-mode: overlay;
+  opacity: var(--static-grain-opacity);
 }
 
 .tiles {

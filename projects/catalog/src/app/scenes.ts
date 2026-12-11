@@ -87,29 +87,6 @@ export const OVERVIEW_PHONE_SCENE: LenziScene = {
 };
 
 /**
- * A few small fish, now and then, across the hero (lenzi, 2026-12-10: "una volta ogni tanto passano dei pesciolini da
- * sinistra verso destra (POCHI POCHI) Devono passare sopra al solido sotto il vetro", "falli azzurrini un po' eterei"):
- * a shoal of ten pale blue drops of light ("un flock di una decina di pesci che passa una volta ogni tanto"), slow and
- * close together, crossing left to right about every 25 s, out of sight in between. On level 1:
- * over the lamps (level 0), under the glass (level 2), stopped by neither.
- */
-const HERO_FISH: LenziScene['fleets'][number] = {
-  kind: 'boid',
-  count: 10,
-  size: 7,
-  colour: '#b8ecff',
-  maxSpeed: 70,
-  minSpeed: 50,
-  wander: 0.3,
-  separation: 1.2,
-  alignment: 1.2,
-  cohesion: 1.2,
-  pass: 25,
-  layer: 1,
-  follow: 'none',
-};
-
-/**
  * The overview's hero, after the bbros.eu home (lenzi, 2026-12-05: "Uno che ha 50/75% fermo non muovibile sulla
  * sinistra, uno di vetro con lo share al 10% che gli sta sopra e uno che si muove un po' di piú che puó essere inglobato
  * da quello sotto"; then "Fammi la prima proposta in versione dark ... Fammela nel kit"): three blobs only. A large lamp
@@ -130,7 +107,9 @@ export const OVERVIEW_HERO_SCENE: LenziScene = {
     { material: 'glass', size: 0.17, x: 0.36, y: 0.34, layer: 2, tint: 0.1, hover: 0.02, spin: 0.5 },
     { material: 'lamp', size: 0.065, x: 0.42, y: 0.26, shape: 'circle', hover: 0.1, weight: 0.6, colour: '#9d6bff' },
   ],
-  fleets: [HERO_FISH],
+  // the fish that crossed the hero now and then (2026-12-10) taken out (lenzi, 2026-12-11: "rimuovi i pesciolini che
+  // girano")
+  fleets: [],
   throwable: false,
   glass: 'liquid',
 };

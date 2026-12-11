@@ -19,6 +19,7 @@ import { LenziCat } from '@lenzi/ui-kit/svgs';
 import { CATEGORIES, DOCS } from '../../registry';
 import { HOME_PHONE_SCENE, HOME_SCENE } from '../../scenes';
 import { KitSave, KitServer } from '../../shared/kit-server';
+import { FROST_BRIGHTNESS, FROST_SATURATE, FROST_TINT_CSS, HOME_FROST, STATIC_GRAIN_OPACITY, STATIC_GRAIN_TILE, staticGrainImage } from '../../shared/home-frost/home-frost';
 import { LowkName } from '../../shared/lowk-name/lowk-name';
 import { PublicPages } from '../../shared/public-pages';
 
@@ -105,6 +106,21 @@ export class OverviewPage {
   protected readonly period = signal<string | null>('week');
   protected readonly strength = signal(60);
 
+  /** The frost's top, px from the page's top: `HOME_FROST.raise` above the hero's foot (null until measured). */
+  protected readonly frostTop = signal<number | null>(null);
+  private readonly hero = viewChild('hero', { read: ElementRef });
+  /** The frost's look, as the Home frost mockup draws it (Plain blur, Strong, Static grain). */
+  protected readonly frostStyle = {
+    '--frost-band': `${HOME_FROST.band}px`,
+    '--frost-blur': `${HOME_FROST.blur}px`,
+    '--frost-saturate': `${FROST_SATURATE}`,
+    '--frost-brightness': `${FROST_BRIGHTNESS}`,
+    '--frost-tint': FROST_TINT_CSS,
+    '--static-grain': staticGrainImage(),
+    '--static-grain-tile': `${STATIC_GRAIN_TILE}px`,
+    '--static-grain-opacity': `${STATIC_GRAIN_OPACITY}`,
+  };
+
   /** The tiles under the hero: "Scroll to explore" brings them into view. */
   private readonly tiles = viewChild('tiles', { read: ElementRef });
   protected explore(): void {
@@ -136,6 +152,17 @@ export class OverviewPage {
   constructor() {
     const destroyRef = inject(DestroyRef);
     // the scene's stage follows its tile's size
+    // the frost follows the hero's foot
+    afterNextRender(() => {
+      const hero = this.hero()?.nativeElement as HTMLElement | undefined;
+      if (!hero) return;
+      const place = () => this.frostTop.set(hero.offsetTop + hero.offsetHeight - HOME_FROST.raise);
+      place();
+      if (typeof ResizeObserver !== 'function') return;
+      const watch = new ResizeObserver(place);
+      watch.observe(hero);
+      destroyRef.onDestroy(() => watch.disconnect());
+    });
     afterNextRender(() => {
       const tile = this.scenesTile()?.nativeElement as HTMLElement | undefined;
       if (!tile || typeof ResizeObserver !== 'function') return;

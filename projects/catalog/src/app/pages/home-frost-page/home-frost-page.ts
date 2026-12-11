@@ -6,6 +6,7 @@ import { LenziBento, LenziBentoTile, LenziFigure, LenziFigureGrid } from '@lenzi
 import { GRAINY, GrainyRenderer, LenziGlassOption, LenziGlassSegmented, LenziGrainyLook, LenziSceneBackground } from '@lenzi/ui-kit/backgrounds';
 
 import { CATEGORIES, DOCS } from '../../registry';
+import { STATIC_GRAIN_TILE, staticGrainImage } from '../../shared/home-frost/home-frost';
 import { LowkName } from '../../shared/lowk-name/lowk-name';
 import { OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../../scenes';
 import { FROST_BRIGHTNESS, FROST_SATURATE, FROST_TINT, FROST_TINT_ALPHA, FrostGrain, FrostGrainLook, STATIC_GRAIN_OPACITY } from './frost-grain';
@@ -118,24 +119,8 @@ export function cssGrainySvg(width: number, height: number): string {
   );
 }
 
-/**
- * The common static grain, not ours (lenzi, 2026-12-11: "Fammi un opzione unica per il grain statico non nostro
- * grain"): a tile of SVG fractal noise, grey, the same wherever it lies; laid over the frost on a layer of its own (`.static-grain`).
- */
-export const STATIC_GRAIN_TILE = 200;
-export function staticGrainImage(): string {
-  const t = STATIC_GRAIN_TILE;
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${t}" height="${t}" viewBox="0 0 ${t} ${t}">` +
-    `<filter id="n" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
-    `<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/>` +
-    // grey, and opaque: the noise's own alpha would lay it unevenly (and not as an overlay) over the frost
-    `<feColorMatrix type="matrix" values="0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0 0 0 0 1"/>` +
-    `</filter>` +
-    `<rect width="100%" height="100%" filter="url(#n)"/>` +
-    `</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-}
+/** The common static grain (`shared/home-frost`, the home's too). */
+export { STATIC_GRAIN_TILE, staticGrainImage };
 
 /** The same as a CSS image. */
 export function cssGrainyImage(width: number, height: number): string {

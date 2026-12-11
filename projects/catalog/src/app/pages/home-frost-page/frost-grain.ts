@@ -36,16 +36,10 @@ const GRAIN_GAIN: Readonly<Record<FrostGrainLook, number>> = { none: 0, over: 0.
 /** The grain's tiles, px: each pixel diffuses the error of its tile up to itself. */
 const DITHER_TILE = 8;
 
-/**
- * The frost's look, for the CSS frost (home-frost-page.css, `.frost`, through the page's variables) and the band drawn
- * here alike: `saturate(1.5)`, then a dark tint over it (lenzi, 2026-12-11: "Fai in modo che il blur / sfondo così sia
- * più forte e che abbia una leggera tinta scura"; it was `brightness(1.08)` and a white of 4%).
- */
-export const FROST_SATURATE = 1.5;
-export const FROST_BRIGHTNESS = 1;
-/** The tint, sRGB 0..255, and how much of it lies over the frost. */
-export const FROST_TINT: readonly [number, number, number] = [8, 8, 14];
-export const FROST_TINT_ALPHA = 0.2;
+import { FROST_BRIGHTNESS, FROST_SATURATE, FROST_TINT, FROST_TINT_ALPHA, STATIC_GRAIN_OPACITY } from '../../shared/home-frost/home-frost';
+
+/** The frost's look and the static grain's share, shared with the home (`shared/home-frost`). */
+export { FROST_BRIGHTNESS, FROST_SATURATE, FROST_TINT, FROST_TINT_ALPHA, STATIC_GRAIN_OPACITY };
 
 /**
  * The blur is worked out on a grid this many times coarser than the screen's px, a power of two, so that its radius
@@ -231,9 +225,6 @@ void main() {
   }
   o = vec4(sum / total, 1.0);
 }`;
-
-/** The static grain's share over the frost (home-frost-page.css, `.frost.noisy::after`, its opacity). */
-export const STATIC_GRAIN_OPACITY = 0.45;
 
 /** The band: the frost where the dots are (and the CSS mask's ramp under them), giving way under it. */
 const FROST = `${HEAD}

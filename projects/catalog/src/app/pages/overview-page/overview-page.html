@@ -6,7 +6,13 @@
        dark ... Fammela nel kit"): behind it the page's three blobs (OVERVIEW_HERO_SCENE), the large one still on the
        left, the glass over it, the small one swallowed now and then; the headline in the accent font, bottom left; on the
        right, past a hairline, what the kit is, its numbers and how an app takes it. The tiles follow below. -->
-  <section class="hero">
+  <!-- The home's frost (lenzi, 2026-12-11, from the Home frost mockup: "tieni queste impostazioni e aggiungile alla
+       home", "blur strong"): from a little above the hero's foot the background turns to frosted glass, coming in along
+       a plain gradient, with the common static grain blended into it (shared/home-frost). Behind the tiles. -->
+  <div class="frost" aria-hidden="true" [style.top.px]="frostTop()" [style]="frostStyle"></div>
+  <div class="frost-grain" aria-hidden="true" [style.top.px]="frostTop()" [style]="frostStyle"></div>
+
+  <section #hero class="hero">
     <div class="hero-words">
       <!-- lenzi, 2026-12-06: "Just lowk is okay enough, change font in another one, more square one", then "no
            catchphrase" -->
