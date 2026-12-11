@@ -32,7 +32,7 @@ ENV NODE_ENV=production \
 WORKDIR /app/server
 COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
-COPY server/server.mjs server/tokens.mjs server/auth.mjs server/history.mjs server/pages.mjs server/scenes.mjs server/backgrounds.mjs server/choices.mjs ./
+COPY server/server.mjs server/tokens.mjs server/auth.mjs server/history.mjs server/pages.mjs server/scenes.mjs server/backgrounds.mjs server/choices.mjs server/comments.mjs ./
 COPY --from=build /workspace/dist/catalog/browser /app/public
 COPY --from=build /workspace/projects/kit/src/styles/tokens.json /app/tokens/tokens.json
 # the catalog's pages and what each reads (npm run build → npm run pages): what the public may be given
