@@ -15,17 +15,23 @@
  * 5. the frost itself where the dots are, drawn here in the same frame as the scene (lenzi, 2026-12-11: "Lagga sto
  *    blur, non si aggiorna ad ogni frame": made a picture for CSS's mask, it came in at most 15 times a second and a few
  *    frames late): what is behind blurred as the CSS frost blurs it (a Gaussian of the same radius, the frost's edges
- *    mirrored as Chrome's backdrop-filter mirrors them), saturate, brightness and the white veil of `.frost`; under the
+ *    mirrored as Chrome's backdrop-filter mirrors them), saturate, brightness and the dark tint of `.frost`; under the
  *    band it gives way to the CSS frost over `fade` px, the two the same picture.
  */
 
 /** The grain's tiles, px: each pixel diffuses the error of its tile up to itself. */
 const DITHER_TILE = 8;
 
-/** The CSS frost's look (home-frost-page.css, `.frost`): `saturate(1.5) brightness(1.08)`, a white of 4% over it. */
+/**
+ * The frost's look, for the CSS frost (home-frost-page.css, `.frost`, through the page's variables) and the band drawn
+ * here alike: `saturate(1.5)`, then a dark tint over it (lenzi, 2026-12-11: "Fai in modo che il blur / sfondo così sia
+ * più forte e che abbia una leggera tinta scura"; it was `brightness(1.08)` and a white of 4%).
+ */
 export const FROST_SATURATE = 1.5;
-export const FROST_BRIGHTNESS = 1.08;
-export const FROST_VEIL = 0.04;
+export const FROST_BRIGHTNESS = 1;
+/** The tint, sRGB 0..255, and how much of it lies over the frost. */
+export const FROST_TINT: readonly [number, number, number] = [8, 8, 14];
+export const FROST_TINT_ALPHA = 0.2;
 
 /**
  * The blur is worked out on a grid this many times coarser than the screen's px, a power of two, so that its radius
@@ -205,7 +211,8 @@ uniform sampler2D uDots;
 uniform vec3 uSize; // width, band, fade px
 uniform float uFirst;
 uniform float uGrid;
-uniform vec3 uLook; // saturate, brightness, veil
+uniform vec3 uLook; // saturate, brightness, the tint's share
+uniform vec3 uTint; // the tint, 0..1 sRGB
 uniform int uMask;
 void main() {
   float y = uSize.y + uSize.z - gl_FragCoord.y; // px from the band's top
@@ -231,7 +238,7 @@ void main() {
     0.072 - 0.072 * s, 0.072 - 0.072 * s, 0.072 + 0.928 * s);
   c = clamp(saturate_ * c, 0.0, 1.0);
   c = clamp(c * uLook.y, 0.0, 1.0);
-  c = c * (1.0 - uLook.z) + uLook.z;
+  c = mix(c, uTint, uLook.z);
   o = vec4(c * alpha, alpha);
 }`;
 
@@ -296,7 +303,7 @@ export class FrostGrain {
     const dither = compile(DITHER, ['uDensity']);
     const across = compile(BLUR_ACROSS, ['uScene', 'uOver', 'uOut', 'uGrid', 'uSigma', 'uRadius', 'uLod']);
     const down = compile(BLUR_DOWN, ['uRows', 'uSpan', 'uFirst', 'uGrid', 'uSigma', 'uRadius']);
-    const frost = compile(FROST, ['uBlur', 'uDots', 'uSize', 'uFirst', 'uGrid', 'uLook', 'uMask']);
+    const frost = compile(FROST, ['uBlur', 'uDots', 'uSize', 'uFirst', 'uGrid', 'uLook', 'uTint', 'uMask']);
     if (!density || !dither || !across || !down || !frost) return null;
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -426,7 +433,8 @@ export class FrostGrain {
       gl.uniform3f(u('uSize'), width, band, fade);
       gl.uniform1f(u('uFirst'), first);
       gl.uniform1f(u('uGrid'), grid);
-      gl.uniform3f(u('uLook'), FROST_SATURATE, FROST_BRIGHTNESS, FROST_VEIL);
+      gl.uniform3f(u('uLook'), FROST_SATURATE, FROST_BRIGHTNESS, FROST_TINT_ALPHA);
+      gl.uniform3f(u('uTint'), FROST_TINT[0] / 255, FROST_TINT[1] / 255, FROST_TINT[2] / 255);
       gl.uniform1i(u('uMask'), view === 'mask' ? 1 : 0);
     });
     gl.activeTexture(gl.TEXTURE0);

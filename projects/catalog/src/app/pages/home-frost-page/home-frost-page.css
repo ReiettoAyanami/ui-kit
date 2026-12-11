@@ -263,16 +263,16 @@ app-lowk-name {
 }
 
 /* ---- the frost (lenzi, 2026-12-11: "l-intento é farlo sembrare frosted glass"): what is behind the page blurred,
-   a little brighter and more saturated, from the hero's foot to the page's end. The grainy band at its top cuts it
+   more saturated, under a light dark tint (frost-grain.ts, FROST_TINT), from the hero's foot to the page's end. The grainy band at its top cuts it
    (white frosted, black clear, its luminance), the rest of it whole. ---- */
 .frost {
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
-  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(1.5) brightness(1.08);
-  backdrop-filter: blur(var(--frost-blur)) saturate(1.5) brightness(1.08);
-  background: rgb(255 255 255 / 0.04);
+  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate)) brightness(var(--frost-brightness));
+  backdrop-filter: blur(var(--frost-blur)) saturate(var(--frost-saturate)) brightness(var(--frost-brightness));
+  background: var(--frost-tint);
   /* the band, and the whole frost under it coming in over the band's last third (so they meet without a seam) */
   mask-image: var(--band), linear-gradient(#000 calc(var(--band-height) * 0.65), #fff var(--band-height));
   mask-mode: luminance;

@@ -8,7 +8,7 @@ import { GRAINY, GrainyRenderer, LenziGlassOption, LenziGlassSegmented, LenziGra
 import { CATEGORIES, DOCS } from '../../registry';
 import { LowkName } from '../../shared/lowk-name/lowk-name';
 import { OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../../scenes';
-import { FrostGrain } from './frost-grain';
+import { FROST_BRIGHTNESS, FROST_SATURATE, FROST_TINT, FROST_TINT_ALPHA, FrostGrain } from './frost-grain';
 
 /**
  * The grainy gradient the frost is masked by (lenzi, 2026-12-11: "Fammi mockup sia per grainy normale, grainy nostro
@@ -25,9 +25,9 @@ export type FrostGradient = 'css' | 'dynamic' | 'static';
 /** What the screen shows: the frost, or the mask it is cut by (white: frosted, black: clear). */
 export type FrostView = 'frost' | 'mask';
 
-/** How frosted where it is full: the blur's radius, px on the screen. */
+/** How frosted where it is full: the blur's radius, px on the screen (lenzi, 2026-12-11: "più forte"; it was 10, 20, 36). */
 export type FrostBlur = 'light' | 'medium' | 'strong';
-export const FROST_BLURS: Readonly<Record<FrostBlur, number>> = { light: 10, medium: 20, strong: 36 };
+export const FROST_BLURS: Readonly<Record<FrostBlur, number>> = { light: 16, medium: 32, strong: 56 };
 
 /** The home is laid out as on a window this wide, then shrunk to the screen (as on the Home grainy page). */
 const DESIGN_WIDTH = 1440;
@@ -147,6 +147,10 @@ export class HomeFrostPage {
   ];
   protected readonly blur = signal<FrostBlur | null>('medium');
   protected readonly blurPx = computed(() => FROST_BLURS[this.blur() ?? 'medium']);
+  /** The frost's look for the CSS frost, from the same numbers the band is drawn with. */
+  protected readonly frostSaturate = FROST_SATURATE;
+  protected readonly frostBrightness = FROST_BRIGHTNESS;
+  protected readonly frostTint = `rgb(${FROST_TINT.join(' ')} / ${FROST_TINT_ALPHA})`;
 
   protected readonly views: readonly LenziGlassOption<FrostView>[] = [
     { value: 'frost', label: 'Frost' },
