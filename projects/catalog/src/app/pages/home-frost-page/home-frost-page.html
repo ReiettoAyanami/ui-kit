@@ -51,6 +51,22 @@
           }
         }
 
+        <!-- the common static grain over the frost, blended into it (overlay): a layer of its own over the frost, cut as
+             it is (inside the frost, under its backdrop-filter, the blend never reached the frost's picture) -->
+        @if (noisy() && view() !== 'mask' && masks()[active()]; as image) {
+          <div
+            class="static-grain"
+            aria-hidden="true"
+            [class.under]="live() && !masked()"
+            [style.top.px]="frostTop()"
+            [style.--band]="image"
+            [style.--band-height.px]="bandHeight()"
+            [style.--static-grain]="staticGrain"
+            [style.--static-grain-tile.px]="staticGrainTile"
+            [style.--static-grain-opacity]="staticGrainOpacity"
+          ></div>
+        }
+
         <!-- the dynamic band, drawn at every frame from the frame behind it (frost-grain.ts): its grain and its frost -->
         <canvas
           #band

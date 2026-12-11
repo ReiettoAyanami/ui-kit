@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 
-import { FROST_BLURS, FROST_SPOTS, HomeFrostPage, PLAIN_BAND, cssGrainySvg, frostLook } from './home-frost-page';
+import { FROST_BLURS, FROST_SPOTS, HomeFrostPage, PLAIN_BAND, cssGrainySvg, frostLook, staticGrainImage } from './home-frost-page';
 
 describe('HomeFrostPage', () => {
   it('the common grainy gradient: black to white, a fractal noise over it, its contrast tripled, at the size asked', () => {
@@ -49,17 +49,33 @@ describe('HomeFrostPage', () => {
     expect(page.textContent).toContain('Plain blur: no grain');
   });
 
-  it('the grain on the frost, a row of its own: none, over the blur, alone, in the blur', () => {
+  it('the grain on the frost, a row of its own: none, the common static one, ours over the blur, alone, in the blur', () => {
     const fixture = TestBed.createComponent(HomeFrostPage);
     fixture.detectChanges();
     TestBed.tick();
     const page = fixture.nativeElement as HTMLElement;
     const labels = [...page.querySelectorAll<HTMLElement>('button')].map((b) => b.textContent?.trim());
-    for (const label of ['No grain', 'Grain over the blur', 'Grain alone', 'Grain in the blur']) expect(labels).toContain(label);
+    for (const label of ['No grain', 'Static grain', 'Grain over the blur', 'Grain alone', 'Grain in the blur']) expect(labels).toContain(label);
     [...page.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent?.trim() === 'Grain alone')!.click();
     fixture.detectChanges();
     TestBed.tick();
     fixture.detectChanges();
     expect(page.textContent).toContain('Grain alone: no blur');
+  });
+
+  it('the common static grain: an opaque grey noise tile, laid over the frost on a layer of its own', () => {
+    const svg = decodeURIComponent(staticGrainImage());
+    expect(svg).toContain('feTurbulence');
+    expect(svg).toContain('0 0 0 0 1"');
+    const fixture = TestBed.createComponent(HomeFrostPage);
+    fixture.detectChanges();
+    TestBed.tick();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('.static-grain')).toBeNull();
+    [...page.querySelectorAll<HTMLElement>('button')].find((b) => b.textContent?.trim() === 'Static grain')!.click();
+    fixture.detectChanges();
+    TestBed.tick();
+    fixture.detectChanges();
+    expect(page.querySelector('.static-grain')).not.toBeNull();
   });
 });

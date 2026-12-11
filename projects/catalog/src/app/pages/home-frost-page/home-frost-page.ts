@@ -8,7 +8,7 @@ import { GRAINY, GrainyRenderer, LenziGlassOption, LenziGlassSegmented, LenziGra
 import { CATEGORIES, DOCS } from '../../registry';
 import { LowkName } from '../../shared/lowk-name/lowk-name';
 import { OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../../scenes';
-import { FROST_BRIGHTNESS, FROST_SATURATE, FROST_TINT, FROST_TINT_ALPHA, FrostGrain, FrostGrainLook } from './frost-grain';
+import { FROST_BRIGHTNESS, FROST_SATURATE, FROST_TINT, FROST_TINT_ALPHA, FrostGrain, FrostGrainLook, STATIC_GRAIN_OPACITY } from './frost-grain';
 
 /**
  * The grainy gradient the frost is masked by (lenzi, 2026-12-11: "Fammi mockup sia per grainy normale, grainy nostro
@@ -22,6 +22,9 @@ import { FROST_BRIGHTNESS, FROST_SATURATE, FROST_TINT, FROST_TINT_ALPHA, FrostGr
  * - `plain`: no grain, the blur coming in along a plain gradient (lenzi, 2026-12-11: "Fammi un opzione con blur normale").
  */
 export type FrostGradient = 'css' | 'dynamic' | 'static' | 'plain';
+
+/** The grain on the frost: ours (`frost-grain.ts`), or the common static one. */
+export type FrostGrainChoice = FrostGrainLook | 'static';
 
 /** The plain blur's mask over the band: clear at its top, whole at its foot, no grain. */
 export const PLAIN_BAND = 'linear-gradient(#000, #fff)';
@@ -115,6 +118,25 @@ export function cssGrainySvg(width: number, height: number): string {
   );
 }
 
+/**
+ * The common static grain, not ours (lenzi, 2026-12-11: "Fammi un opzione unica per il grain statico non nostro
+ * grain"): a tile of SVG fractal noise, grey, the same wherever it lies; laid over the frost on a layer of its own (`.static-grain`).
+ */
+export const STATIC_GRAIN_TILE = 200;
+export function staticGrainImage(): string {
+  const t = STATIC_GRAIN_TILE;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${t}" height="${t}" viewBox="0 0 ${t} ${t}">` +
+    `<filter id="n" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">` +
+    `<feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/>` +
+    // grey, and opaque: the noise's own alpha would lay it unevenly (and not as an overlay) over the frost
+    `<feColorMatrix type="matrix" values="0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0.33 0.33 0.33 0 0 0 0 0 0 1"/>` +
+    `</filter>` +
+    `<rect width="100%" height="100%" filter="url(#n)"/>` +
+    `</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
 /** The same as a CSS image. */
 export function cssGrainyImage(width: number, height: number): string {
   return `url("data:image/svg+xml,${encodeURIComponent(cssGrainySvg(width, height))}")`;
@@ -150,19 +172,26 @@ export class HomeFrostPage {
    * 'frosted' … creale su un'altra riga del selector", "fai tre proposte"): the frame's grain over the blur, alone, or
    * mixed into it (`frost-grain.ts`).
    */
-  protected readonly grainLooks: readonly LenziGlassOption<FrostGrainLook>[] = [
+  protected readonly grainLooks: readonly LenziGlassOption<FrostGrainChoice>[] = [
     { value: 'none', label: 'No grain' },
+    { value: 'static', label: 'Static grain' },
     { value: 'over', label: 'Grain over the blur' },
     { value: 'alone', label: 'Grain alone' },
     { value: 'mix', label: 'Grain in the blur' },
   ];
-  protected readonly grainLook = signal<FrostGrainLook | null>('none');
-  /** A grain is chosen: the canvas draws the whole frost. */
-  protected readonly grained = computed(() => (this.grainLook() ?? 'none') !== 'none');
+  protected readonly grainLook = signal<FrostGrainChoice | null>('none');
+  /** One of our grains is chosen: the canvas draws the whole frost. */
+  protected readonly grained = computed(() => !['none', 'static'].includes(this.grainLook() ?? 'none'));
+  /** The common static grain on the CSS frost. */
+  protected readonly noisy = computed(() => this.grainLook() === 'static');
+  protected readonly staticGrain = staticGrainImage();
+  protected readonly staticGrainTile = STATIC_GRAIN_TILE;
+  protected readonly staticGrainOpacity = STATIC_GRAIN_OPACITY;
   protected readonly grainAbout = computed(
     () =>
       ({
         none: '',
+        static: 'Static grain: the common one, not ours: a fractal noise laid on the frost, the same wherever it is and never moving.',
         over: 'Grain over the blur: the frame’s own grain (its light and contrast, turned into dots) laid on the frost as specks of light; more of them where something bright is behind.',
         alone: 'Grain alone: no blur; what is behind shows only through the frame’s dots, the page between them, so the grain itself does the frosting.',
         mix: 'Grain in the blur: the blur itself grained, a little lighter on the frame’s dots and darker between them.',
@@ -266,6 +295,7 @@ export class HomeFrostPage {
       this.canvas = this.document.createElement('canvas');
       this.renderer = GrainyRenderer.create(this.canvas);
       this.grain = FrostGrain.create(this.bandCanvas().nativeElement as HTMLCanvasElement);
+      this.loadNoise();
       this.unavailable.set(!this.renderer);
       ready.set(true);
       if (typeof ResizeObserver !== 'function') return;
@@ -370,7 +400,8 @@ export class HomeFrostPage {
     const under = layer.getBoundingClientRect();
     if (box.width < 1 || under.width < 1 || under.height < 1) return;
     const dpr = Math.min(2, this.document.defaultView?.devicePixelRatio || 1);
-    const grainLook = this.grainLook() ?? 'none';
+    const choice = this.grainLook() ?? 'none';
+    const grainLook: FrostGrainLook = choice === 'static' ? 'none' : choice;
     // with a grain, all the frost under the band too
     const frost = element.querySelector('.frost') as HTMLElement | null;
     if (grainLook !== 'none' && frost && frost.offsetHeight !== this.frostHeight()) this.frostHeight.set(frost.offsetHeight);
@@ -390,7 +421,25 @@ export class HomeFrostPage {
       view: this.view() ?? 'frost',
       grain: grainLook,
       masked: this.masked(),
+      noise: choice === 'static',
     });
+  }
+
+  /** The static grain's tile for the drawn band, rasterised at the screen's density as CSS rasterises it. */
+  private loadNoise(): void {
+    const grain = this.grain;
+    if (!grain) return;
+    const dpr = Math.min(2, this.document.defaultView?.devicePixelRatio || 1);
+    const size = Math.round(STATIC_GRAIN_TILE * dpr);
+    const image = new Image();
+    image.onload = () => {
+      const tile = this.document.createElement('canvas');
+      tile.width = size;
+      tile.height = size;
+      tile.getContext('2d')?.drawImage(image, 0, 0, size, size);
+      if (this.grain === grain) grain.setNoise(tile, size);
+    };
+    image.src = this.staticGrain.slice(5, -2);
   }
 
   /** The page's colour under the frost (the screen's), 0..1 sRGB. */

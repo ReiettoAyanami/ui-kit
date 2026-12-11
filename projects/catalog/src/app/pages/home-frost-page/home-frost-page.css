@@ -289,6 +289,29 @@ app-lowk-name {
   mask-position: 0 0;
 }
 
+/* The common static grain over the frost: the noise tile blended into it (overlay), cut as the frost is */
+.static-grain {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--static-grain) 0 0 / var(--static-grain-tile) var(--static-grain-tile) repeat;
+  mix-blend-mode: overlay;
+  opacity: var(--static-grain-opacity);
+  mask-image: var(--band), linear-gradient(#000 calc(var(--band-height) * 0.65), #fff var(--band-height));
+  mask-mode: luminance;
+  mask-size: 100% var(--band-height), 100% 100%;
+  mask-position: 0 0, 0 0;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.static-grain.under {
+  mask-image: linear-gradient(#000 var(--band-height), #fff var(--band-height));
+  mask-size: 100% 100%;
+  mask-position: 0 0;
+}
+
 /* With a grain the canvas draws the whole frost: the CSS frost hidden under it */
 .frost.covered {
   opacity: 0;

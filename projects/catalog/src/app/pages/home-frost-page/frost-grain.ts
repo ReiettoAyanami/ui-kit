@@ -72,6 +72,8 @@ export interface FrostFrame {
   grain: FrostGrainLook;
   /** The band's cut is a CSS mask on the canvas (the frost drawn whole there), not the dots drawn here. */
   masked: boolean;
+  /** The common static grain laid on the frost as on the CSS frost (`setNoise`), so the two meet without a seam. */
+  noise: boolean;
   /** The blur's radius (CSS's: its standard deviation), device px. */
   blur: number;
   /** The frost, or the mask (white where it frosts). */
@@ -230,8 +232,12 @@ void main() {
   o = vec4(sum / total, 1.0);
 }`;
 
+/** The static grain's share over the frost (home-frost-page.css, `.frost.noisy::after`, its opacity). */
+export const STATIC_GRAIN_OPACITY = 0.45;
+
 /** The band: the frost where the dots are (and the CSS mask's ramp under them), giving way under it. */
 const FROST = `${HEAD}
+const float STATIC_GRAIN_OPACITY = ${STATIC_GRAIN_OPACITY.toFixed(3)};
 uniform sampler2D uBlur;
 uniform sampler2D uDots;
 uniform sampler2D uGrain; // the frost's grain, at the canvas's size
@@ -239,6 +245,9 @@ uniform sampler2D uScene;
 uniform vec4 uOver;
 uniform float uSceneLod;
 uniform vec3 uBase;
+uniform sampler2D uNoise; // the static grain's tile, its top row first
+uniform float uNoiseTile; // its size, px
+uniform int uNoiseOn;
 uniform ivec3 uMode; // the grain (0 none, 1 over, 2 alone, 3 mix); the band cut by CSS (1); the frost under it whole (1)
 uniform vec3 uSize; // width, band, fade px
 uniform float uFirst;
@@ -284,6 +293,12 @@ void main() {
   // specks of light over the blur; or the blur grained, lighter on the dots, darker between them
   if (uMode.x == 1) c = mix(c, vec3(1.0), 0.14 * g);
   else if (uMode.x == 3) c = clamp(c * mix(0.84, 1.22, g), 0.0, 1.0);
+  // the static grain, as .frost.noisy::after lays it: its tile blended over the frost (overlay) at 45%
+  if (uNoiseOn == 1) {
+    vec3 n = texture(uNoise, vec2(gl_FragCoord.x, y) / uNoiseTile).rgb;
+    vec3 ov = mix(2.0 * c * n, 1.0 - 2.0 * (1.0 - c) * (1.0 - n), step(0.5, c));
+    c = mix(c, ov, STATIC_GRAIN_OPACITY);
+  }
   o = vec4(c * alpha, alpha);
 }`;
 
@@ -308,6 +323,8 @@ export class FrostGrain {
   private across: Target | null = null;
   private down: Target | null = null;
   private readonly scene: WebGLTexture;
+  /** The static grain's tile and its size, device px (null until it is given). */
+  private noiseTile: { texture: WebGLTexture; size: number } | null = null;
 
   private constructor(
     readonly canvas: HTMLCanvasElement,
@@ -350,7 +367,7 @@ export class FrostGrain {
     const dither = compile(DITHER, ['uDensity']);
     const across = compile(BLUR_ACROSS, ['uScene', 'uOver', 'uOut', 'uGrid', 'uSigma', 'uRadius', 'uLod']);
     const down = compile(BLUR_DOWN, ['uRows', 'uSpan', 'uFirst', 'uGrid', 'uSigma', 'uRadius']);
-    const frost = compile(FROST, ['uBlur', 'uDots', 'uGrain', 'uScene', 'uOver', 'uSceneLod', 'uBase', 'uMode', 'uSize', 'uFirst', 'uGrid', 'uLook', 'uTint', 'uMask']);
+    const frost = compile(FROST, ['uBlur', 'uDots', 'uGrain', 'uScene', 'uOver', 'uSceneLod', 'uBase', 'uMode', 'uNoise', 'uNoiseTile', 'uNoiseOn', 'uSize', 'uFirst', 'uGrid', 'uLook', 'uTint', 'uMask']);
     if (!density || !dither || !across || !down || !frost) return null;
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -393,6 +410,20 @@ export class FrostGrain {
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
+  /** The static grain's tile (`size` device px square), to lay on the frost when a frame asks for it. */
+  setNoise(tile: HTMLCanvasElement, size: number): void {
+    const gl = this.gl;
+    const texture = this.noiseTile?.texture ?? gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tile);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    this.noiseTile = { texture, size };
+  }
+
   private bind(unit: number, texture: WebGLTexture): void {
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -402,7 +433,7 @@ export class FrostGrain {
   /** One frame of the band, from `picture` (the scene's canvas). False when the picture cannot be read (no size yet). */
   draw(picture: HTMLCanvasElement, frame: FrostFrame, contrast = 1): boolean {
     const gl = this.gl;
-    const { over, base, width, band, fade, blur, view, grain, masked } = frame;
+    const { over, base, width, band, fade, blur, view, grain, masked, noise } = frame;
     if (!picture.width || !picture.height || width < 1 || band < 1) return false;
     const height = band + fade;
     if (this.canvas.width !== width || this.canvas.height !== height) {
@@ -494,12 +525,17 @@ export class FrostGrain {
     this.bind(1, this.dots.texture);
     this.bind(2, (grain !== 'none' ? this.grainDots : this.dots)!.texture);
     this.bind(3, this.scene);
+    const noiseOn = noise && !!this.noiseTile;
+    this.bind(4, this.noiseTile?.texture ?? this.scene);
     gl.disable(gl.BLEND);
     this.run(null, this.passes.frost, (u) => {
       gl.uniform1i(u('uBlur'), 0);
       gl.uniform1i(u('uDots'), 1);
       gl.uniform1i(u('uGrain'), 2);
       gl.uniform1i(u('uScene'), 3);
+      gl.uniform1i(u('uNoise'), 4);
+      gl.uniform1f(u('uNoiseTile'), this.noiseTile?.size ?? 1);
+      gl.uniform1i(u('uNoiseOn'), noiseOn ? 1 : 0);
       gl.uniform4f(u('uOver'), over.left, over.top, over.right, over.bottom);
       gl.uniform1f(u('uSceneLod'), Math.log2(Math.max(1, texels)));
       gl.uniform3f(u('uBase'), base[0], base[1], base[2]);
