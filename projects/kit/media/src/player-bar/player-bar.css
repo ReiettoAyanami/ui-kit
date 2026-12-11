@@ -30,14 +30,15 @@
   isolation: isolate;
 }
 
-/* The glass, behind what the bar holds: its bending set on it by the kit (Chromium); a little blur, a violet so deep it
-   is nearly black over most of it, so the words read over anything (lenzi, 2026-12-11: "Viola piú scuro sulla barra
-   centrale", "Viola molto deep", "mooolto scuroo", "oppure grigio scuro": the theme's violet a fifth, the rest black,
-   88 %); elsewhere frosted. */
+/* The glass, behind what the bar holds: its bending set on it by the kit (Chromium); a little blur, a dark grey with a
+   faint violet, a little see-through, so the words read over anything (lenzi, 2026-12-11: "Viola piú scuro sulla barra
+   centrale", "mooolto scuroo", "oppure grigio scuro", then "Ancora troppo saturo magari leggermente piú trasparente
+   ... una tinta leggermente piú leggera": the page's ground with the theme's violet an eighth, 76 %); elsewhere
+   frosted. */
 .glass {
   background-color: color-mix(
     in srgb,
-    color-mix(in srgb, var(--mat-sys-primary-container) 20%, black) 88%,
+    color-mix(in srgb, var(--mat-sys-primary-container) 12%, var(--mat-sys-surface)) 76%,
     transparent
   );
   position: absolute;
