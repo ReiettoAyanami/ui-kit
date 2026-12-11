@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { createAuth, sessionCookie } from './auth.mjs';
 import { createBackgrounds } from './backgrounds.mjs';
 import { createChoices } from './choices.mjs';
+import { createComments } from './comments.mjs';
 import { createHistory, publicEntry } from './history.mjs';
 import { createPages } from './pages.mjs';
 import { SCENE_STORE_LIMITS, createScenes, invalidScene } from './scenes.mjs';
@@ -74,6 +75,7 @@ function problem(reply, status, code, title, detail, errors = []) {
  * @param {string | null} [options.scenesPath] where the admin's scenes are kept (none: only while it runs)
  * @param {string | null} [options.backgroundsPath] where the pages' backgrounds are kept (none: only while it runs)
  * @param {string | null} [options.choicesPath] where the designs chosen on the mockups are kept (none: only while it runs)
+ * @param {string | null} [options.commentsPath] where lenzi's notes on the mockups' proposals are kept (none: only while it runs)
  * @param {boolean} [options.trustProxy] behind a reverse proxy: its word on https and on the address
  * @param {boolean} [options.logger]
  */
@@ -92,6 +94,7 @@ export async function buildServer({
   scenesPath = null,
   backgroundsPath = null,
   choicesPath = null,
+  commentsPath = null,
   trustProxy = false,
   logger = false,
 } = {}) {
@@ -102,6 +105,7 @@ export async function buildServer({
   const scenes = createScenes(scenesPath);
   const backgrounds = await createBackgrounds(backgroundsPath);
   const choices = await createChoices(choicesPath);
+  const comments = await createComments(commentsPath);
 
   const signedIn = (request) => auth.signedIn(request.headers.cookie);
   /** Answers why not and gives false, unless the admin is signed in. */
@@ -453,6 +457,33 @@ export async function buildServer({
     },
   );
 
+  // lenzi's notes on the mockups' proposals (lenzi, 2026-12-11: "fammi commentare i design con una textbox"): the
+  // admin's only, to read and to write; an empty text takes a note away.
+  app.get('/api/comments', async (request, reply) => {
+    if (!adminOnly(request, reply)) return reply;
+    return { pages: comments.all() };
+  });
+
+  app.put(
+    '/api/comments',
+    {
+      schema: {
+        body: {
+          type: 'object',
+          required: ['page', 'option', 'text'],
+          properties: { page: { type: 'string' }, option: { type: 'string' }, name: { type: 'string' }, text: { type: 'string' } },
+        },
+      },
+    },
+    async (request, reply) => {
+      if (!adminOnly(request, reply)) return reply;
+      const { page, option, name = '', text } = request.body;
+      const reason = comments.invalid(page, option, name, text, pages.exists);
+      if (reason) return problem(reply, 400, 'invalid-comment', 'Invalid comment', reason);
+      return { pages: await comments.set(page, option, name, text) };
+    },
+  );
+
   if (publicDir) {
     const { default: fastifyStatic } = await import('@fastify/static');
     await app.register(fastifyStatic, { root: publicDir, wildcard: false });
@@ -498,6 +529,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     scenesPath: process.env.SCENES_FILE || null,
     backgroundsPath: process.env.BACKGROUNDS_FILE || null,
     choicesPath: process.env.CHOICES_FILE || null,
+    commentsPath: process.env.COMMENTS_FILE || null,
     trustProxy: process.env.TRUST_PROXY === 'true',
     logger: true,
   });

@@ -1,5 +1,5 @@
-import { Component, DOCUMENT, computed, effect, inject, input, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { Component, DOCUMENT, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -8,88 +8,189 @@ import { lenziCoverColor } from '@lenzi/ui-kit/media';
 
 import { demoCover } from '../../demos/media-covers';
 import { ChooseButton } from '../../shared/choose-button/choose-button';
+import { MockupChoices } from '../../shared/mockup-choices';
+import { MockupComment } from '../../shared/mockup-comment/mockup-comment';
 
-/** What a home's card opens. */
+/** What a card of the home opens. */
 export type TileKind = 'playlist' | 'album' | 'artist' | 'mix';
 
-/** A card of Spowk's home, as the mockups show it. */
-export interface Tile {
+/** A song, as a list shows it. */
+export interface Song {
   title: string;
-  /** Its facts, one line ("Playlist · lenzi", "Album · Lowk"). */
-  line: string;
-  kind: TileKind;
-  /** The row of Spotify's home it comes from. */
-  section: string;
-  /** Its cover; null: Spotify gives none (a new playlist, an artist with no picture). */
-  cover: string | null;
-  /** A playlist's first tracks' covers, for a cover made of them. */
-  tracks: string[];
-  /** How much it matters in a mosaic, 1 to 3 (what was played last the most). */
-  weight: 1 | 2 | 3;
+  artist: string;
+  length: string;
 }
 
-/** A part of the home this page tries: the mosaic, the missing covers, the cards. */
-export type HomePart = 'mosaic' | 'covers' | 'cards';
+/** Something played lately (a playlist, an album, a mix), with what the section shows of it. */
+export interface Played {
+  title: string;
+  kind: Exclude<TileKind, 'artist'>;
+  /** Who made it: its owner, or its artist for an album. */
+  by: string;
+  songs: number;
+  length: string;
+  /** How many times it was played this week. */
+  plays: number;
+  /** When it was played last, in words. */
+  last: string;
+  /** Its cover; null: Spotify gives none (a new playlist). */
+  cover: string | null;
+  /** Its first songs. */
+  first: Song[];
+  /** Where it was left: the song, how far into the list (0..1), what is left of the song. */
+  resume: { at: number; song: string; progress: number; left: string };
+  /** It is playing now. */
+  playing?: boolean;
+}
 
-/** One proposal, its key (what the choice keeps), its name and what it tries. */
+/** An artist played lately. */
+export interface PlayedArtist {
+  name: string;
+  plays: number;
+  genre: string;
+  picture: string | null;
+}
+
+/** A card of the home, for the covers' and the cards' proposals. */
+export interface Tile {
+  title: string;
+  line: string;
+  kind: TileKind;
+  cover: string | null;
+  /** A playlist's first songs' covers, for a cover made of them. */
+  tracks: string[];
+}
+
+/** A part of the home this page tries: its sections one by one, the missing covers, the cards. */
+export type HomePart = 'recent' | 'covers' | 'cards';
+
 interface Proposal {
   key: string;
   name: string;
   note: string;
 }
 
-const tile = (title: string, line: string, kind: TileKind, section: string, weight: Tile['weight'], missing = false): Tile => ({
+const SONGS = ['Neon Rivers', 'Glass Harbour', 'Slow Orbit', 'Paper Lungs', 'Midnight Ferry', 'Static Bloom', 'Low Tide', 'Soft Machines', 'Violet Hours', 'Afterglow', 'Night Fleet', 'Halogen'];
+const ARTISTS = ['Lowk', 'Nadia Vela', 'The Blobs', 'Mira Sol', 'Squircle', 'Grain'];
+
+/** A number of its own for a name (the same name, the same number). */
+export function seedOf(text: string): number {
+  let seed = 0;
+  for (const char of text) seed = (seed * 31 + char.charCodeAt(0)) >>> 0;
+  return seed;
+}
+
+/** Its first songs, made up but always the same for the same name. */
+function firstSongs(title: string, by: string, album: boolean): Song[] {
+  const seed = seedOf(title);
+  return [0, 1, 2, 3].map((i) => ({
+    title: SONGS[(seed + i * 5) % SONGS.length]!,
+    artist: album ? by : ARTISTS[(seed + i * 3) % ARTISTS.length]!,
+    length: `${2 + ((seed >> i) % 3)}:${String((seed >> (i + 2)) % 60).padStart(2, '0')}`,
+  }));
+}
+
+const played = (
+  title: string,
+  kind: Played['kind'],
+  by: string,
+  songs: number,
+  length: string,
+  plays: number,
+  last: string,
+  missing = false,
+  playing = false,
+): Played => {
+  const first = firstSongs(title, by, kind === 'album');
+  const seed = seedOf(title);
+  const at = 1 + (seed % Math.min(songs, 12));
+  return {
+    title,
+    kind,
+    by,
+    songs,
+    length,
+    plays,
+    last,
+    cover: missing ? null : demoCover(title),
+    first,
+    resume: { at, song: SONGS[(seed + at) % SONGS.length]!, progress: at / songs, left: `${1 + (seed % 3)}:${String(seed % 60).padStart(2, '0')}` },
+    playing,
+  };
+};
+
+/** Recently played, made up as Spotify gives it: the most played first, some without a cover. */
+export const RECENT: readonly Played[] = [
+  played('Coding at night', 'playlist', 'lenzi', 48, '2 h 51 min', 23, '2 h ago', false, true),
+  played('Daily Mix 1', 'mix', 'Spotify', 50, '3 h 5 min', 14, 'yesterday'),
+  played('Treno', 'playlist', 'lenzi', 17, '58 min', 11, 'yesterday', true),
+  played('Violet', 'album', 'Lowk', 11, '42 min', 9, '2 days ago'),
+  played('Discover Weekly', 'mix', 'Spotify', 30, '1 h 52 min', 6, '3 days ago'),
+  played('Songs for the rain that never stops', 'playlist', 'lenzi', 64, '4 h 10 min', 5, '4 days ago', true),
+  played('Saudade', 'album', 'Nadia Vela', 9, '37 min', 4, 'last week'),
+  played('Gym', 'playlist', 'lenzi', 25, '1 h 20 min', 3, 'last week', true),
+];
+
+/** The artists played lately, the most played first; some without a picture. */
+export const RECENT_ARTISTS: readonly PlayedArtist[] = [
+  { name: 'Nadia Vela', plays: 41, genre: 'Bossa, soul', picture: null },
+  { name: 'Lowk', plays: 36, genre: 'Synthwave', picture: demoCover('Lowk artist') },
+  { name: 'Mira Sol', plays: 22, genre: 'Dream pop', picture: demoCover('Mira Sol') },
+  { name: 'The Blobs', plays: 18, genre: 'Indie', picture: demoCover('The Blobs') },
+  { name: 'Squircle', plays: 12, genre: 'Electronic', picture: null },
+];
+
+const tile = (title: string, line: string, kind: TileKind, missing = false): Tile => ({
   title,
   line,
   kind,
-  section,
   cover: missing ? null : demoCover(title),
   tracks: [`${title} a`, `${title} b`, `${title} c`, `${title} d`],
-  weight,
 });
 
-/** Spowk's home as Spotify gives it, made up: its rows in its order, some of them without a cover. */
+/** Cards of the home, for the cards' proposals. */
 export const HOME: readonly Tile[] = [
-  tile('Coding at night', 'Playlist · lenzi', 'playlist', 'Recently played', 3),
-  tile('Violet', 'Album · Lowk', 'album', 'Recently played', 2),
-  tile('Daily Mix 1', 'Lowk, The Blobs, Squircle', 'mix', 'Made for you', 3),
-  tile('Nadia Vela', 'Artist', 'artist', 'Recently played', 1, true),
-  tile('Under the Lens', 'Album · The Blobs', 'album', 'Jump back in', 2),
-  tile('Treno', 'Playlist · lenzi', 'playlist', 'Your playlists', 1, true),
-  tile('Discover Weekly', 'Your weekly mixtape', 'mix', 'Made for you', 2),
-  tile('Mira Sol', 'Artist', 'artist', 'Artists you follow', 2),
-  tile('Film Grain', 'Album · Grain', 'album', 'Jump back in', 1),
-  tile('Release Radar', 'The latest from who you follow', 'mix', 'Made for you', 1),
-  tile('Saudade', 'Album · Nadia Vela', 'album', 'Jump back in', 3),
-  tile('Songs for the rain that never stops', 'Playlist · lenzi', 'playlist', 'Your playlists', 2, true),
-  tile('Squircle', 'Artist', 'artist', 'Artists you follow', 1),
-  tile('Daily Mix 2', 'Nadia Vela, Mira Sol, Violet Hours', 'mix', 'Made for you', 2),
-  tile('Late Arrivals', 'Album · Lowk', 'album', 'Recently played', 1),
-  tile('Gym', 'Playlist · lenzi', 'playlist', 'Your playlists', 1, true),
+  tile('Coding at night', 'Playlist · lenzi', 'playlist'),
+  tile('Violet', 'Album · Lowk', 'album'),
+  tile('Daily Mix 1', 'Lowk, The Blobs, Squircle', 'mix'),
+  tile('Under the Lens', 'Album · The Blobs', 'album'),
+  tile('Discover Weekly', 'Your weekly mixtape', 'mix'),
+  tile('Mira Sol', 'Artist', 'artist'),
+  tile('Film Grain', 'Album · Grain', 'album'),
+  tile('Saudade', 'Album · Nadia Vela', 'album'),
 ];
-
-/** The rows, in the order Spotify's home has them. */
-export const SECTIONS = ['Recently played', 'Made for you', 'Jump back in', 'Your playlists', 'Artists you follow'];
 
 /** The cards whose cover is missing, to try what goes in its place. */
 export const MISSING: readonly Tile[] = [
-  tile('Treno', 'Playlist · lenzi', 'playlist', 'Your playlists', 2, true),
-  tile('Nadia Vela', 'Artist', 'artist', 'Artists you follow', 2, true),
-  tile('Songs for the rain that never stops', 'Playlist · lenzi', 'playlist', 'Your playlists', 3, true),
-  tile('Gym', 'Playlist · lenzi', 'playlist', 'Your playlists', 1, true),
-  tile('Bezel', 'Single · Glass Harbour', 'album', 'Jump back in', 2, true),
-  tile('Daily Mix 4', 'Grain, Bezel, Night Fleet', 'mix', 'Made for you', 1, true),
+  tile('Treno', 'Playlist · lenzi', 'playlist', true),
+  tile('Nadia Vela', 'Artist', 'artist', true),
+  tile('Songs for the rain that never stops', 'Playlist · lenzi', 'playlist', true),
+  tile('Gym', 'Playlist · lenzi', 'playlist', true),
+  tile('Bezel', 'Single · Glass Harbour', 'album', true),
+  tile('Daily Mix 4', 'Grain, Bezel, Night Fleet', 'mix', true),
 ];
 
 const PROPOSALS: Record<HomePart, Proposal[]> = {
-  mosaic: [
-    { key: 'wall', name: 'A · One wall', note: 'Every card of the home in one mosaic, the rows mixed; what was played most is larger. The row it comes from, small, over its name.' },
-    { key: 'ribbons', name: 'B · Ribbons', note: 'The rows kept, each a ribbon of cards of uneven widths, staggered up and down; it scrolls sideways within itself.' },
-    { key: 'spotlight', name: 'C · Spotlight', note: 'What you played last, large, in its cover’s colour, with Play; your quick ones staggered beside it; the rest a mosaic under.' },
+  recent: [
+    {
+      key: 'featured',
+      name: 'A · Most played, two lists beside',
+      note: 'Your idea: the most played of the week two rows tall (its cover, who made it, how often you played it, its first songs, Play); beside it, on the first row the artists you played, on the second the playlists and albums.',
+    },
+    {
+      key: 'table',
+      name: 'B · Table',
+      note: 'A real table, as the library of Spotify’s desktop app: one row each, with its kind, its songs, how often you played it this week (with a bar) and when last. The row playing is marked; the pointer puts Play on its number.',
+    },
+    {
+      key: 'resume',
+      name: 'C · Resume cards',
+      note: 'Cards of the same size in rows: each says where you left it (the song, how far into the list, what is left), Play picks up from there.',
+    },
   ],
   covers: [
     { key: 'monogram', name: 'A · Monogram', note: 'Its initials, large, on two colours of its own (the same name, the same colours, always).' },
-    { key: 'four', name: 'B · Four of its own', note: 'A playlist: its first four tracks’ covers, as Spotify does; an artist or an album: its kind’s sign on a colour of its own.' },
+    { key: 'four', name: 'B · Four of its own', note: 'A playlist: its first four songs’ covers, as Spotify does; an artist or an album: its kind’s sign on a colour of its own.' },
     { key: 'type', name: 'C · Type cover', note: 'A grainy gradient of its own with its name set on it, as Spotify’s mixes.' },
   ],
   cards: [
@@ -99,14 +200,7 @@ const PROPOSALS: Record<HomePart, Proposal[]> = {
   ],
 };
 
-const PAGE_KEYS: Record<HomePart, string> = { mosaic: 'spowk-home', covers: 'spowk-covers', cards: 'spowk-cards' };
-
-/** A number of its own for a name (the same name, the same number). */
-export function seedOf(text: string): number {
-  let seed = 0;
-  for (const char of text) seed = (seed * 31 + char.charCodeAt(0)) >>> 0;
-  return seed;
-}
+const PAGE_KEYS: Record<HomePart, string> = { recent: 'spowk-recent', covers: 'spowk-covers', cards: 'spowk-cards' };
 
 /** Its initials: the first letters of its first two words ("Songs for the rain" → "SF"). */
 export function initialsOf(title: string): string {
@@ -115,75 +209,79 @@ export function initialsOf(title: string): string {
 }
 
 /**
- * Where a card stands in a staggered mosaic (lenzi, 2026-12-05: "mosaico non in griglia un po sfalsato sempre"; never
- * all as wide): its width from its weight and a little of its own, and how far down it starts, so no two line up.
- */
-export function mosaicPlace(item: Tile, index: number): { width: number; drop: number } {
-  const seed = seedOf(item.title);
-  const base = { 1: 152, 2: 200, 3: 264 }[item.weight];
-  const width = base + (seed % 5) * 8;
-  const drop = [0, 28, 10, 40, 18, 4, 34][(index + seed) % 7]!;
-  return { width, drop };
-}
-
-/**
- * Spowk's home, mockups (lenzi, 2026-12-11: "I want a mosaic like thing ... we gotta do something to replace not
- * existing images and rework the individual tabs a bit"): one page in three parts, each with its own choice (its own
- * page key): the mosaic of the home, what stands for a missing cover, the card.
+ * Spowk's home, mockups, a section at a time (lenzi, 2026-12-11: "lo dividerei a sezioni: Una sezione sopra con i
+ * Recently played ... con dei componenti un po' piú dettagliati", "non sfalsare ... manteniamo uno schema tipo table"),
+ * then what stands for a missing cover, then the card. Each part has its own choice, and each proposal a textbox for
+ * lenzi's notes ("prima che scelgo fammi commentare i design con una textbox").
  */
 @Component({
   selector: 'app-spowk-home-page',
-  imports: [ChooseButton, MatButtonModule, MatIconModule, NgTemplateOutlet, RouterLink, RouterLinkActive],
+  imports: [ChooseButton, MatButtonModule, MatIconModule, MockupComment, NgTemplateOutlet, RouterLink, RouterLinkActive],
   templateUrl: './spowk-home-page.html',
   styleUrl: './spowk-home-page.css',
 })
 export class SpowkHomePage {
+  private readonly choices = inject(MockupChoices);
+
   /** Which part: from the route's data. */
-  readonly part = input<HomePart>('mosaic');
+  readonly part = input<HomePart>('recent');
   protected readonly pageKey = computed(() => PAGE_KEYS[this.part()]);
   protected readonly proposals = computed(() => PROPOSALS[this.part()]);
 
+  protected readonly recent = RECENT;
+  /** The most played, first. */
+  protected readonly featured = [...RECENT].sort((a, b) => b.plays - a.plays)[0]!;
+  protected readonly others = RECENT.filter((item) => item !== this.featured).slice(0, 6);
+  protected readonly artists = RECENT_ARTISTS;
+  protected readonly mostPlays = Math.max(...RECENT.map((item) => item.plays));
   protected readonly home = HOME;
   protected readonly missing = MISSING;
-  protected readonly sections = SECTIONS.map((title) => ({ title, tiles: HOME.filter((item) => item.section === title) }));
-  /** The spotlight's: the first played; its quick ones, the next six; the rest under. */
-  protected readonly spotlight = HOME[0]!;
-  protected readonly quick = HOME.slice(1, 7);
-  protected readonly rest = HOME.slice(7);
-  /** Every card with a cover, for the cards' proposals. */
-  protected readonly cardTiles = HOME.filter((item) => item.cover).slice(0, 7);
 
-  /** The covers' colours, read from them (lenziCoverColor), by title. */
+  /** What stands for a missing cover: the one chosen on its page, the monogram until then. */
+  protected readonly placeholder = computed(() => this.choices.pages()['spowk-covers']?.option ?? 'monogram');
+
+  /** The covers' colours, read from them, by title. */
   protected readonly colours = signal<Record<string, string>>({});
 
-  protected readonly place = mosaicPlace;
   protected readonly initials = initialsOf;
   protected readonly cover = demoCover;
 
   constructor() {
     const document = inject(DOCUMENT);
-    effect(() => {
-      for (const item of HOME) {
-        if (!item.cover) continue;
-        void lenziCoverColor(item.cover, document).then((colour) => {
-          if (colour) this.colours.update((all) => ({ ...all, [item.title]: colour }));
-        });
-      }
-    });
+    for (const item of [...RECENT, ...HOME]) {
+      if (!item.cover) continue;
+      const title = item.title;
+      void lenziCoverColor(item.cover, document).then((colour) => {
+        if (colour) this.colours.update((all) => ({ ...all, [title]: colour }));
+      });
+    }
   }
 
-  /** Two colours of its own, deep, for a cover that is missing. */
-  protected tones(item: Tile): { a: string; b: string } {
-    const seed = seedOf(item.title);
+  /** Two colours of its own, for a cover that is missing. */
+  protected tones(title: string): { a: string; b: string } {
+    const seed = seedOf(title);
     return { a: identityColor(seed % 997), b: identityColor((seed >> 7) % 991) };
   }
 
-  /** Its cover's colour, or one of its own while it is read. */
-  protected tint(item: Tile): string {
-    return this.colours()[item.title] ?? `color-mix(in srgb, ${this.tones(item).a} 45%, black)`;
+  /** Its cover's colour, or one of its own while it is read (or when it has none). */
+  protected tint(title: string): string {
+    return this.colours()[title] ?? `color-mix(in srgb, ${this.tones(title).a} 45%, black)`;
+  }
+
+  /** What the art template takes: a playlist's songs' covers for "four of its own". */
+  protected artOf(title: string, kind: TileKind, cover: string | null, songs: readonly string[] = []) {
+    return { title, kind, cover, tracks: songs.length ? songs.map((song) => `${song} ${title}`) : [`${title} a`, `${title} b`, `${title} c`, `${title} d`] };
+  }
+
+  protected songTitles(item: Played): string[] {
+    return item.first.map((song) => song.title);
   }
 
   protected icon(kind: TileKind): string {
     return { playlist: 'queue_music', album: 'album', artist: 'person', mix: 'graphic_eq' }[kind];
+  }
+
+  protected kindName(kind: TileKind): string {
+    return { playlist: 'Playlist', album: 'Album', artist: 'Artist', mix: 'Mix' }[kind];
   }
 }

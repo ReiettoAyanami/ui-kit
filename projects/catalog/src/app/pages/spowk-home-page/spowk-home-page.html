@@ -1,17 +1,18 @@
-<!-- Spowk's home, mockups (lenzi, 2026-12-11): the mosaic, the missing covers, the cards; a part a page, each its choice. -->
+<!-- Spowk's home, mockups (lenzi, 2026-12-11): a section at a time, then the missing covers, then the card; each part
+     its choice, each proposal its textbox for lenzi's notes. Laid out as a table: nothing staggered. -->
 <main class="page">
   <p class="lead">
-    Spowk's home, piece by piece. Its cards are made up but as Spotify gives them: some without a cover (a new
-    playlist, an artist with no picture). Each part has its proposals and its own choice: first the mosaic, then what
-    stands for a missing cover, then the card itself.
+    Spowk's home, a section at a time. The data is made up but as Spotify gives it: some playlists and artists without
+    a picture (they get what stands for a missing cover: the one chosen on its page, the monogram until then). Under
+    each proposal, a box for your notes, then Choose this.
   </p>
   <nav class="parts" aria-label="Parts">
-    <a mat-button routerLink="/spowk-home" routerLinkActive="on" ariaCurrentWhenActive="page">1 · Mosaic</a>
+    <a mat-button routerLink="/spowk-recent" routerLinkActive="on" ariaCurrentWhenActive="page">1 · Recently played</a>
     <a mat-button routerLink="/spowk-covers" routerLinkActive="on" ariaCurrentWhenActive="page">2 · Missing covers</a>
     <a mat-button routerLink="/spowk-cards" routerLinkActive="on" ariaCurrentWhenActive="page">3 · Cards</a>
   </nav>
 
-  <!-- a cover, or what stands for it when there is none -->
+  <!-- a cover, or what stands for it when there is none ("how": a placeholder's key) -->
   <ng-template #art let-item let-how="how">
     @if (item.cover) {
       <img class="cover-img" [src]="item.cover" alt="" />
@@ -25,26 +26,215 @@
               }
             </span>
           } @else {
-            <span class="sign" [style.--a]="tones(item).a" aria-hidden="true"><mat-icon>{{ icon(item.kind) }}</mat-icon></span>
+            <span class="sign" [style.--a]="tones(item.title).a" aria-hidden="true"><mat-icon>{{ icon(item.kind) }}</mat-icon></span>
           }
         }
         @case ('type') {
-          <span class="type" [style.--a]="tones(item).a" [style.--b]="tones(item).b" aria-hidden="true">
+          <span class="type" [style.--a]="tones(item.title).a" [style.--b]="tones(item.title).b" aria-hidden="true">
             <span class="type-name">{{ item.title }}</span>
           </span>
         }
         @default {
-          <span class="monogram" [style.--a]="tones(item).a" [style.--b]="tones(item).b" aria-hidden="true">{{ initials(item.title) }}</span>
+          <span class="monogram" [style.--a]="tones(item.title).a" [style.--b]="tones(item.title).b" aria-hidden="true">{{ initials(item.title) }}</span>
         }
       }
     }
   </ng-template>
 
+  <!-- the bars of "playing now" -->
+  <ng-template #eq>
+    <span class="eq" aria-label="Playing"><i></i><i></i><i></i></span>
+  </ng-template>
+
+  @for (proposal of proposals(); track proposal.key) {
+    <section class="proposal" [attr.aria-label]="proposal.name">
+      <div class="head">
+        <span class="name">{{ proposal.name }}</span>
+        <app-choose-button class="choose" [page]="pageKey()" [option]="proposal.key" [name]="proposal.name" />
+        <span class="note">{{ proposal.note }}</span>
+      </div>
+
+      <div class="stage">
+        @switch (proposal.key) {
+          <!-- 1 · Recently played: A, the most played two rows tall, the artists and the playlists beside -->
+          @case ('featured') {
+            <h2 class="section-title">Recently played</h2>
+            <div class="featured-grid">
+              <article class="hero" [style.--tint]="tint(featured.title)">
+                <div class="hero-top">
+                  <span class="hero-art"><ng-container *ngTemplateOutlet="art; context: { $implicit: artOf(featured.title, featured.kind, featured.cover, songTitles(featured)), how: placeholder() }" /></span>
+                  <div class="hero-words">
+                    <span class="eyebrow light">Most played this week</span>
+                    <h3 class="hero-title">{{ featured.title }}</h3>
+                    <span class="hero-by">{{ kindName(featured.kind) }} · {{ featured.by }} · {{ featured.songs }} songs, {{ featured.length }}</span>
+                    <span class="hero-stat"><mat-icon>trending_up</mat-icon>Played {{ featured.plays }} times · last {{ featured.last }}</span>
+                  </div>
+                </div>
+                <ol class="hero-songs">
+                  @for (song of featured.first; track song.title; let i = $index) {
+                    <li [class.now]="featured.playing && i === 0">
+                      <span class="n">
+                        @if (featured.playing && i === 0) {
+                          <ng-container *ngTemplateOutlet="eq" />
+                        } @else {
+                          {{ i + 1 }}
+                        }
+                      </span>
+                      <span class="song"><span class="title">{{ song.title }}</span><span class="line">{{ song.artist }}</span></span>
+                      <span class="length">{{ song.length }}</span>
+                    </li>
+                  }
+                </ol>
+                <div class="hero-actions">
+                  <button type="button" class="big-play" aria-label="Play {{ featured.title }}"><mat-icon>{{ featured.playing ? 'pause' : 'play_arrow' }}</mat-icon></button>
+                  <button mat-icon-button type="button" aria-label="Shuffle"><mat-icon>shuffle</mat-icon></button>
+                  <button mat-icon-button type="button" aria-label="More"><mat-icon>more_horiz</mat-icon></button>
+                  <span class="hero-more">+ {{ featured.songs - featured.first.length }} more songs</span>
+                </div>
+              </article>
+
+              <section class="block artists-block" aria-label="Artists">
+                <h3 class="block-title">Artists <a href="" (click)="$event.preventDefault()">Show all</a></h3>
+                <div class="artists">
+                  @for (artist of artists; track artist.name) {
+                    <a class="artist" href="" (click)="$event.preventDefault()">
+                      <span class="artist-art"><ng-container *ngTemplateOutlet="art; context: { $implicit: artOf(artist.name, 'artist', artist.picture), how: placeholder() }" /></span>
+                      <span class="title">{{ artist.name }}</span>
+                      <span class="line">{{ artist.plays }} plays · {{ artist.genre }}</span>
+                    </a>
+                  }
+                </div>
+              </section>
+
+              <section class="block" aria-label="Playlists and albums">
+                <h3 class="block-title">Playlists and albums <a href="" (click)="$event.preventDefault()">Show all</a></h3>
+                <div class="rows">
+                  @for (item of others; track item.title) {
+                    <a class="row" href="" (click)="$event.preventDefault()">
+                      <span class="row-art"><ng-container *ngTemplateOutlet="art; context: { $implicit: artOf(item.title, item.kind, item.cover, songTitles(item)), how: placeholder() }" /></span>
+                      <span class="row-words">
+                        <span class="title">{{ item.title }}</span>
+                        <span class="line">{{ kindName(item.kind) }} · {{ item.by }} · {{ item.songs }} songs</span>
+                      </span>
+                      <span class="row-when">{{ item.last }}</span>
+                      <span class="row-play" aria-hidden="true"><mat-icon>play_arrow</mat-icon></span>
+                    </a>
+                  }
+                </div>
+              </section>
+            </div>
+          }
+
+          <!-- B: a real table -->
+          @case ('table') {
+            <h2 class="section-title">Recently played</h2>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th class="c-n" scope="col">#</th>
+                    <th scope="col">Title</th>
+                    <th class="c-kind" scope="col">Kind</th>
+                    <th class="c-num" scope="col">Songs</th>
+                    <th class="c-plays" scope="col">Played this week</th>
+                    <th class="c-when" scope="col">Last</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of recent; track item.title; let i = $index) {
+                    <tr [class.now]="item.playing" tabindex="0">
+                      <td class="c-n">
+                        @if (item.playing) {
+                          <ng-container *ngTemplateOutlet="eq" />
+                        } @else {
+                          <span class="num">{{ i + 1 }}</span><mat-icon class="hover-play">play_arrow</mat-icon>
+                        }
+                      </td>
+                      <td>
+                        <span class="t-title">
+                          <span class="t-art"><ng-container *ngTemplateOutlet="art; context: { $implicit: artOf(item.title, item.kind, item.cover, songTitles(item)), how: placeholder() }" /></span>
+                          <span class="row-words"><span class="title">{{ item.title }}</span><span class="line">{{ item.by }} · {{ item.length }}</span></span>
+                        </span>
+                      </td>
+                      <td class="c-kind"><span class="kind-chip"><mat-icon>{{ icon(item.kind) }}</mat-icon>{{ kindName(item.kind) }}</span></td>
+                      <td class="c-num">{{ item.songs }}</td>
+                      <td class="c-plays">
+                        <span class="plays"><span class="bar"><i [style.width.%]="(item.plays / mostPlays) * 100"></i></span>{{ item.plays }}</span>
+                      </td>
+                      <td class="c-when">{{ item.last }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          <!-- C: cards of the same size that resume -->
+          @case ('resume') {
+            <h2 class="section-title">Pick up where you left</h2>
+            <div class="grid resume-grid">
+              @for (item of recent; track item.title) {
+                <a class="resume" [class.now]="item.playing" href="" (click)="$event.preventDefault()">
+                  <span class="art"><ng-container *ngTemplateOutlet="art; context: { $implicit: artOf(item.title, item.kind, item.cover, songTitles(item)), how: placeholder() }" /></span>
+                  <span class="progress" [attr.aria-label]="'Song ' + item.resume.at + ' of ' + item.songs"><i [style.width.%]="item.resume.progress * 100"></i></span>
+                  <span class="title">{{ item.title }}</span>
+                  <span class="line">{{ kindName(item.kind) }} · {{ item.by }}</span>
+                  <span class="resume-at">
+                    @if (item.playing) {
+                      <ng-container *ngTemplateOutlet="eq" />
+                    } @else {
+                      <mat-icon>history</mat-icon>
+                    }
+                    <span class="line">{{ item.resume.at }}. {{ item.resume.song }} · {{ item.resume.left }} left</span>
+                  </span>
+                  <span class="resume-foot">
+                    <span class="line">{{ item.last }}</span>
+                    <span class="row-play shown" aria-hidden="true"><mat-icon>{{ item.playing ? 'pause' : 'play_arrow' }}</mat-icon></span>
+                  </span>
+                </a>
+              }
+            </div>
+          }
+
+          <!-- 2 · a missing cover -->
+          @case ('monogram') {
+            <ng-container *ngTemplateOutlet="missingGrid; context: { how: 'monogram' }" />
+          }
+          @case ('four') {
+            <ng-container *ngTemplateOutlet="missingGrid; context: { how: 'four' }" />
+          }
+          @case ('type') {
+            <ng-container *ngTemplateOutlet="missingGrid; context: { how: 'type' }" />
+          }
+
+          <!-- 3 · the card -->
+          @default {
+            <div class="grid">
+              @for (item of home; track item.title) {
+                <ng-container *ngTemplateOutlet="card; context: { $implicit: item, style: proposal.key, how: placeholder() }" />
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <app-mockup-comment [page]="pageKey()" [option]="proposal.key" [name]="proposal.name" />
+    </section>
+  }
+
+  <ng-template #missingGrid let-how="how">
+    <div class="grid">
+      @for (item of missing; track item.title) {
+        <ng-container *ngTemplateOutlet="card; context: { $implicit: item, style: 'caption', how: how }" />
+      }
+    </div>
+  </ng-template>
+
   <!-- a card, as one of the cards' proposals has it (caption, the default, tinted or frosted) -->
-  <ng-template #card let-item let-style="style" let-how="how" let-eyebrow="eyebrow">
+  <ng-template #card let-item let-style="style" let-how="how">
     @switch (style) {
       @case ('tinted') {
-        <a class="card tinted" [class.round]="item.kind === 'artist'" [style.--tint]="tint(item)" href="" (click)="$event.preventDefault()">
+        <a class="card tinted" [class.round]="item.kind === 'artist'" [style.--tint]="tint(item.title)" href="" (click)="$event.preventDefault()">
           <span class="art"><ng-container *ngTemplateOutlet="art; context: { $implicit: item, how: how }" /></span>
           <span class="words"><span class="title">{{ item.title }}</span><span class="line">{{ item.line }}</span></span>
           <span class="play" aria-hidden="true"><mat-icon>play_arrow</mat-icon></span>
@@ -63,110 +253,10 @@
             <ng-container *ngTemplateOutlet="art; context: { $implicit: item, how: how }" />
             <span class="play" aria-hidden="true"><mat-icon>play_arrow</mat-icon></span>
           </span>
-          @if (eyebrow) {
-            <span class="eyebrow">{{ item.section }}</span>
-          }
           <span class="title">{{ item.title }}</span>
           <span class="line">{{ item.line }}</span>
         </a>
       }
     }
-  </ng-template>
-
-  @for (proposal of proposals(); track proposal.key) {
-    <section class="proposal" [attr.aria-label]="proposal.name">
-      <div class="head">
-        <span class="name">{{ proposal.name }}</span>
-        <app-choose-button class="choose" [page]="pageKey()" [option]="proposal.key" [name]="proposal.name" />
-        <span class="note">{{ proposal.note }}</span>
-      </div>
-
-      <div class="stage">
-        @switch (proposal.key) {
-          <!-- 1 · the mosaic -->
-          @case ('wall') {
-            <div class="wall">
-              @for (item of home; track item.title; let i = $index) {
-                <div class="spot" [style.--w.px]="place(item, i).width" [style.--drop.px]="place(item, i).drop">
-                  <ng-container *ngTemplateOutlet="card; context: { $implicit: item, style: 'caption', how: 'monogram', eyebrow: true }" />
-                </div>
-              }
-            </div>
-          }
-          @case ('ribbons') {
-            @for (section of sections; track section.title) {
-              <h2 class="row-title">{{ section.title }}</h2>
-              <div class="ribbon">
-                @for (item of section.tiles; track item.title; let i = $index) {
-                  <div class="spot" [style.--w.px]="place(item, i).width * 0.8" [style.--drop.px]="place(item, i).drop * 0.6">
-                    <ng-container *ngTemplateOutlet="card; context: { $implicit: item, style: 'caption', how: 'monogram' }" />
-                  </div>
-                }
-              </div>
-            }
-          }
-          @case ('spotlight') {
-            <div class="spotlight-top">
-              <div class="spotlight" [style.--tint]="tint(spotlight)">
-                <img class="spotlight-cover" [src]="spotlight.cover" alt="" />
-                <div class="spotlight-words">
-                  <span class="eyebrow">Played last</span>
-                  <span class="spotlight-title">{{ spotlight.title }}</span>
-                  <span class="line">{{ spotlight.line }}</span>
-                  <button mat-flat-button type="button" class="spotlight-play"><mat-icon>play_arrow</mat-icon>Play</button>
-                </div>
-              </div>
-              <div class="quick">
-                @for (item of quick; track item.title; let i = $index) {
-                  <a class="pill" href="" (click)="$event.preventDefault()" [style.--w.px]="place(item, i).width + 40" [style.--drop.px]="place(item, i).drop * 0.4">
-                    <span class="pill-art"><ng-container *ngTemplateOutlet="art; context: { $implicit: item, how: 'monogram' }" /></span>
-                    <span class="title">{{ item.title }}</span>
-                  </a>
-                }
-              </div>
-            </div>
-            <div class="wall">
-              @for (item of rest; track item.title; let i = $index) {
-                <div class="spot" [style.--w.px]="place(item, i + 3).width" [style.--drop.px]="place(item, i + 3).drop">
-                  <ng-container *ngTemplateOutlet="card; context: { $implicit: item, style: 'caption', how: 'monogram', eyebrow: true }" />
-                </div>
-              }
-            </div>
-          }
-
-          <!-- 2 · a missing cover -->
-          @case ('monogram') {
-            <ng-container *ngTemplateOutlet="missingRow; context: { how: 'monogram' }" />
-          }
-          @case ('four') {
-            <ng-container *ngTemplateOutlet="missingRow; context: { how: 'four' }" />
-          }
-          @case ('type') {
-            <ng-container *ngTemplateOutlet="missingRow; context: { how: 'type' }" />
-          }
-
-          <!-- 3 · the card -->
-          @default {
-            <div class="wall">
-              @for (item of cardTiles; track item.title; let i = $index) {
-                <div class="spot" [style.--w.px]="place(item, i).width" [style.--drop.px]="place(item, i).drop">
-                  <ng-container *ngTemplateOutlet="card; context: { $implicit: item, style: proposal.key, how: 'monogram' }" />
-                </div>
-              }
-            </div>
-          }
-        }
-      </div>
-    </section>
-  }
-
-  <ng-template #missingRow let-how="how">
-    <div class="wall">
-      @for (item of missing; track item.title; let i = $index) {
-        <div class="spot" [style.--w.px]="place(item, i).width" [style.--drop.px]="place(item, i).drop">
-          <ng-container *ngTemplateOutlet="card; context: { $implicit: item, style: 'caption', how: how }" />
-        </div>
-      }
-    </div>
   </ng-template>
 </main>

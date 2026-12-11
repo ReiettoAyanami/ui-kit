@@ -1,0 +1,24 @@
+@if (server.admin()) {
+  <label class="box">
+    <span class="label">Your notes on {{ name() }}</span>
+    <textarea
+      rows="2"
+      maxlength="4000"
+      placeholder="What works, what doesn't…"
+      [value]="text()"
+      (input)="type($any($event.target).value)"
+      (keydown.control.enter)="changed() && save()"
+    ></textarea>
+  </label>
+  <div class="actions">
+    <button mat-stroked-button type="button" [disabled]="!changed() || saving()" (click)="save()">
+      <mat-icon>{{ text().trim() || !kept() ? 'save' : 'delete' }}</mat-icon>{{ text().trim() || !kept() ? 'Save note' : 'Remove note' }}
+    </button>
+    @if (saved() && !changed()) {
+      <span class="saved" role="status"><mat-icon>check</mat-icon>Saved</span>
+    }
+    @if (failed(); as why) {
+      <span class="failed" role="alert">{{ why }}</span>
+    }
+  </div>
+}

@@ -36,7 +36,7 @@ const PAGES: Record<SitePath, Pick<Route, 'loadComponent' | 'data'>> = {
   'menu-open': { loadComponent: () => import('./pages/menu-open-page/menu-open-page').then((m) => m.MenuOpenPage) },
   'player-spacing': { loadComponent: () => import('./pages/player-spacing-page/player-spacing-page').then((m) => m.PlayerSpacingPage) },
   'player-h': { loadComponent: () => import('./pages/player-spacing-page/player-spacing-page').then((m) => m.PlayerSpacingPage), data: { variant: 'h' } },
-  'spowk-home': { loadComponent: () => import('./pages/spowk-home-page/spowk-home-page').then((m) => m.SpowkHomePage), data: { part: 'mosaic' } },
+  'spowk-recent': { loadComponent: () => import('./pages/spowk-home-page/spowk-home-page').then((m) => m.SpowkHomePage), data: { part: 'recent' } },
   'spowk-covers': { loadComponent: () => import('./pages/spowk-home-page/spowk-home-page').then((m) => m.SpowkHomePage), data: { part: 'covers' } },
   'spowk-cards': { loadComponent: () => import('./pages/spowk-home-page/spowk-home-page').then((m) => m.SpowkHomePage), data: { part: 'cards' } },
   'player-glass': { loadComponent: () => import('./pages/player-glass-page/player-glass-page').then((m) => m.PlayerGlassPage) },

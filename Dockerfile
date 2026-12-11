@@ -27,6 +27,7 @@ ENV NODE_ENV=production \
     SCENES_FILE=/app/data/scenes.json \
     BACKGROUNDS_FILE=/app/data/backgrounds.json \
     CHOICES_FILE=/app/data/choices.json \
+    COMMENTS_FILE=/app/data/comments.json \
     SITE_PAGES_FILE=/app/site-pages.json
 WORKDIR /app/server
 COPY server/package.json server/package-lock.json ./

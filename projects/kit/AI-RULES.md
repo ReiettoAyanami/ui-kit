@@ -76,6 +76,14 @@ styles, the fonts, `provideLenziKit({ appId })` and the interceptor. Then the ap
   kit's server, one a page (`.kit/choices.json`, `GET /api/choices`); the chosen one reads "Chosen" to
   everyone. **Read the choice from there** before going on with a mockup, rather than asking which one he
   picked. `tools/mockups.test.mjs` fails a new mockup without it.
+- **And a box for lenzi's notes under each proposal** (lenzi, 2026-12-11: "prima che scelgo fammi
+  commentare i design con una textbox", "Nella pagina le textbox"): `<app-mockup-comment page="<the
+  page's key>" [option]="<the proposal's key>" [name]="<its name>" />` (catalog `shared/mockup-comment`),
+  the admin's only. His notes are kept in `.kit/comments.json` (`GET /api/comments`, admin): **read them
+  with the choice** before going on with a mockup, and act on them.
+- **Lay out aligned, like a table** (rows and columns that line up; a featured item may span two rows),
+  **never staggered** unless lenzi asks for it (lenzi, 2026-12-11: "non sfalsare in quel modo le cose ma
+  manteniamo uno schema tipo table varia solo quando te lo dico io").
 - **When an approved design exists, implement it fully**; do not drift with choices of your own.
 - **Never push, publish or release without asking.** Commit on the working branch (`dev`).
 
