@@ -127,6 +127,10 @@ contenente boidi, blob, boidi-blob").
 | input | `animate` | `boolean` | `true` | off: a still frame |
 | input | `keepPicture` | `boolean` | `false` | its last picture stays readable in its canvas (preserveDrawingBuffer), for a piece that makes something from what is behind it (the frosted home's grain, 2026-12-11); costs a copy of every picture |
 | input | `editing` | `boolean` | `false` | being made: no fleets, the blobs still on their places |
+| input | `pauseUnfocused` | `boolean` | `true` | it stops while the window has not the focus; off for a desktop wallpaper, which never has it (2026-12-12, Wallpaper Engine) |
+| input | `fps` | `number` | `30` | at most this many pictures a second |
+| input | `resolution` | `number` | `Infinity` | at most this many canvas px for each CSS px |
+| input | `adapt` | `boolean` | `false` | fewer px when the computer cannot keep up |
 | function | `sceneLayout(scene)` | `LenziSceneLayout` | | the scene as the backgrounds take it |
 
 `LenziScene`: `{ name?, blobs: LenziBlobSpec[], fleets: { kind: 'boid' | 'blob-boid', material?, emitting?, colour?,

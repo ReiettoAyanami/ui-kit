@@ -1,9 +1,11 @@
+import { getDebugNode } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { LenziSceneBackground } from '@lenzi/ui-kit/backgrounds';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 
 import { HOME_PHONE_SCENE } from '../../scenes';
 import { sceneToCode } from '../../shared/scene-code';
-import { SceneViewPage } from './scene-view-page';
+import { SceneViewPage, wallpaperFps } from './scene-view-page';
 
 async function at(query: Record<string, string>) {
   TestBed.configureTestingModule({
@@ -30,5 +32,22 @@ describe('SceneViewPage', () => {
     const page = await at({ s: 'nothing' });
     expect(page.querySelector('lenzi-scene')).toBeNull();
     expect(page.querySelector('a[href="/scenes/maker"]')).not.toBeNull();
+  });
+
+  it('as a wallpaper (&wallpaper), it moves without the focus, 24 a second, fewer px if the computer cannot keep up', async () => {
+    const page = await at({ s: await sceneToCode(HOME_PHONE_SCENE), wallpaper: '' });
+    const scene = getDebugNode(page.querySelector('lenzi-scene')!)!.componentInstance as LenziSceneBackground;
+    expect(scene.pauseUnfocused()).toBe(false);
+    expect(scene.fps()).toBe(24);
+    expect(scene.adapt()).toBe(true);
+  });
+
+  it("takes the link's rate (&fps=), within 1 to 60; else a wallpaper's 24 or a page's 30", () => {
+    expect(wallpaperFps(null, false)).toBe(30);
+    expect(wallpaperFps(null, true)).toBe(24);
+    expect(wallpaperFps('15', true)).toBe(15);
+    expect(wallpaperFps('240', false)).toBe(60);
+    expect(wallpaperFps('nope', true)).toBe(24);
+    expect(wallpaperFps('0', false)).toBe(30);
   });
 });

@@ -1,4 +1,4 @@
-import { Boids, BoidsSettings, MAX_BOIDS, honeycomb } from './boids';
+import { Boids, BoidsSettings, MAX_BOIDS, honeycomb, roundField } from './boids';
 import { STRONGEST_CURRENT, currentsFlow } from './currents';
 
 /** A flock with every rule off, so a test turns on the one it is about. */
@@ -459,5 +459,21 @@ describe('a flock of boids', () => {
     }
     expect(farthest).toBeGreaterThan(360);
     expect(seen()).toBe(false);
+  });
+
+  it('a field of many round obstacles (kept sorted) gives the number of measuring each one', () => {
+    // a seeded random, so the test is the same every time
+    let seed = 7;
+    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const obstacles = Array.from({ length: 360 }, () => ({ x: 300 + random() * 900, y: 200 + random() * 500, radius: 3 + random() * 14 }));
+    const field = roundField(obstacles)!;
+    const each = (x: number, y: number) => Math.min(...obstacles.map((o) => Math.hypot(x - o.x, y - o.y) - o.radius));
+    for (let i = 0; i < 4000; i++) {
+      // round them, inside them, and far from every one
+      const x = -800 + random() * 3200;
+      const y = -600 + random() * 2000;
+      expect(field(x, y)).toBeCloseTo(each(x, y), 9);
+    }
+    for (const o of obstacles.slice(0, 50)) expect(field(o.x, o.y)).toBeCloseTo(each(o.x, o.y), 9);
   });
 });

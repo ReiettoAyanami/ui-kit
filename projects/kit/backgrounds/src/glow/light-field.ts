@@ -153,6 +153,8 @@ export class LenziLightField {
   private pixel: CanvasRenderingContext2D | null | undefined = undefined;
   private frame: number | null = null;
   private last = 0;
+  /** Reduced motion, asked once and kept up to date (asked at every update it cost a little each time). */
+  private readonly reduced = this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
 
   constructor() {
     this.paintWorklet();
@@ -211,7 +213,7 @@ export class LenziLightField {
   /** One frame: every surface takes the light of the lamps that reach it now. Says whether to go on. */
   update(delta = 1): boolean {
     const view = this.document.defaultView;
-    const still = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const still = this.reduced?.matches ?? false;
     const step = still ? 1 : 1 - Math.exp(-delta / FADE);
     const now = view?.performance.now() ?? 0;
     if (now - this.coloursRead > COLOURS_EVERY) {

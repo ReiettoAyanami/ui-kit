@@ -377,8 +377,8 @@ export abstract class LenziGlowBackground implements OnChanges {
   /** Where the pointer is in that space, or null (not there, or not followed). */
   protected pointerInside(): { x: number; y: number } | null {
     if (!this.pointer() || !this.pointerAt) return null;
-    const box = this.host.getBoundingClientRect();
-    return { x: this.pointerAt.x - box.left, y: this.pointerAt.y - box.top };
+    const box = this.origin();
+    return { x: this.pointerAt.x - box.x, y: this.pointerAt.y - box.y };
   }
 
   /**
@@ -550,11 +550,12 @@ export abstract class LenziGlowBackground implements OnChanges {
     }
     const lamps = this.lamps();
     if (lamps) {
-      // as lights of their own, every frame: they move
-      const box = this.host.getBoundingClientRect();
+      // as lights of their own, every frame: they move (where the space is kept as `origin` keeps it: read at every
+      // frame, it made the browser lay the page out again each time; a profile, 2026-12-12)
+      const { x, y } = this.origin();
       this.field.setSourceLamps(
         this,
-        lamps.map((lamp) => ({ ...lamp, left: lamp.left + box.left, right: lamp.right + box.left, top: lamp.top + box.top, bottom: lamp.bottom + box.top })),
+        lamps.map((lamp) => ({ ...lamp, left: lamp.left + x, right: lamp.right + x, top: lamp.top + y, bottom: lamp.bottom + y })),
       );
     }
     // and the light behind each surface, a few times a second

@@ -12,3 +12,6 @@
 - Never: two scenes on one page; a scene inside a card (a scene in a box is `fill="box"` in a `.lenzi-backdrop`).
 - `keepPicture` only when a piece reads the scene's canvas (the frosted home's grain made from the frame, 2026-12-11):
   off by default, it costs a copy of every picture.
+- A scene that is a desktop wallpaper (or anywhere nothing has the focus): `[pauseUnfocused]="false"`, else it shows a
+  still frame. In the catalog its link with `&wallpaper` does it (24 pictures a second, `adapt` on). Leave it on in a
+  page: a window in the background stops costing.

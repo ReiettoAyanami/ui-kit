@@ -1,4 +1,4 @@
-import { Component, DOCUMENT, DestroyRef, booleanAttribute, inject, input, numberAttribute } from '@angular/core';
+import { Component, DOCUMENT, DestroyRef, booleanAttribute, computed, inject, input, numberAttribute } from '@angular/core';
 
 import { BlobSettings, BlobState, DEFAULT_BLOBS, LenziBlobSpec, MAX_BLOBS, blobEdge, blobsAt, blobsBump, paletteOf, specSettings } from '../engine/blob-field';
 import { BlobMaterial, DROP, MaterialObject, MaterialScene } from '../engine/blob-materials';
@@ -900,6 +900,11 @@ export class LenziBlobFlockBackground extends LenziGlowBackground {
 
   /** What every flock shares: the inputs. */
   private flockSettings(): BoidsSettings {
+    return this.sharedSettings();
+  }
+
+  /** The inputs as flock settings, made again only when one changes (made twice a frame, they were garbage). */
+  private readonly sharedSettings = computed<BoidsSettings>(() => {
     return {
       ...DEFAULT_BOIDS,
       count: this.boids(),
@@ -923,7 +928,7 @@ export class LenziBlobFlockBackground extends LenziGlowBackground {
       // on the page they turn at its edges: none comes in from the other side
       edges: this.space() === 'page' ? 'avoid' : DEFAULT_BOIDS.edges,
     };
-  }
+  });
 
   /**
    * The boids' fleets with the settings of now, each its own flock (its leader's ways over the inputs): a fleet

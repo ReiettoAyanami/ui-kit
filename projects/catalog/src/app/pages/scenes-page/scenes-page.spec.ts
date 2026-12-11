@@ -186,6 +186,7 @@ describe('ScenesPage', () => {
     const offered = [...document.querySelectorAll('.mat-mdc-menu-panel')].at(-1)!.textContent ?? '';
     expect(offered).not.toContain('Delete');
     expect(offered).toContain('Copy the link');
+    expect(offered).toContain('Copy the wallpaper link');
   });
 
   it('a few at a time: "Show more" brings the next ones', async () => {

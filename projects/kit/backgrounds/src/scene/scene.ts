@@ -1,4 +1,4 @@
-import { Component, booleanAttribute, computed, input, viewChild } from '@angular/core';
+import { Component, booleanAttribute, computed, input, numberAttribute, viewChild } from '@angular/core';
 
 import { lenziPhone } from '@lenzi/ui-kit';
 
@@ -192,6 +192,17 @@ export class LenziSceneBackground {
   readonly animate = input(true, { transform: booleanAttribute });
   /** Its last picture stays readable in its canvas, for a piece that reads what is behind it (the background's `keepPicture`). */
   readonly keepPicture = input(false, { transform: booleanAttribute });
+  /**
+   * It stops while the window has not the focus (the background's `pauseUnfocused`, on by default); off where nothing
+   * ever has the focus and it should still move: a desktop wallpaper (lenzi, 2026-12-12, Wallpaper Engine).
+   */
+  readonly pauseUnfocused = input(true, { transform: booleanAttribute });
+  /** At most this many pictures a second (the background's `fps`, 30). */
+  readonly fps = input(30, { transform: numberAttribute });
+  /** At most this many px of the canvas for each CSS px (the background's `resolution`; none by default). */
+  readonly resolution = input(Infinity, { transform: numberAttribute });
+  /** Fewer px when the computer cannot keep up (the background's `adapt`). */
+  readonly adapt = input(false, { transform: booleanAttribute });
   /**
    * Being made (a scene maker, paused): no fleets ("the fleet should only be visible when playing the
    * simulation"), the blobs still on their places (they do not wander: "not subject to phisics"), nothing thrown.

@@ -233,19 +233,50 @@ export type BoidsField = (x: number, y: number) => number;
  * Round obstacles as a field. Exactly the nearest edge, without measuring every obstacle (2026-11-27, a profile of the
  * overview on an Intel UHD: every boid measured every blob-boid's two circles, 119 ms a second): an obstacle is far at
  * least as its farther axis less its radius, so one whose bound is no nearer than the nearest found cannot be nearer,
- * and is not measured. The ones measured are measured as before: the same number, to the last bit.
+ * and is not measured.
+ *
+ * They are kept sorted left to right, in typed arrays, and a point looks from its own x outwards, both ways, and stops
+ * where the next one is too far across already, the largest radius taken off (2026-12-12, a profile of 1,880 boids
+ * round 360 drops: the field cost as much as the flocking itself; this way about eight times less). The same nearest
+ * edge, to a billionth of a px (√ instead of hypot).
  */
 export function roundField(obstacles: readonly BoidsObstacle[]): BoidsField | null {
   if (obstacles.length === 0) return null;
+  const order = obstacles.map((_, index) => index).sort((a, b) => obstacles[a]!.x - obstacles[b]!.x);
+  const xs = Float64Array.from(order, (index) => obstacles[index]!.x);
+  const ys = Float64Array.from(order, (index) => obstacles[index]!.y);
+  const radii = Float64Array.from(order, (index) => obstacles[index]!.radius);
+  let largest = 0;
+  for (const radius of radii) largest = Math.max(largest, radius);
+  const count = xs.length;
   return (x, y) => {
+    // the first one not left of the point
+    let low = 0;
+    let high = count;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (xs[middle]! < x) low = middle + 1;
+      else high = middle;
+    }
     let least = Infinity;
-    for (const obstacle of obstacles) {
-      const dx = x - obstacle.x;
-      const dy = y - obstacle.y;
-      const r = obstacle.radius;
-      // never past the nearest found: hypot(dx, dy) ≥ max(|dx|, |dy|)
-      if ((dx < 0 ? -dx : dx) - r >= least || (dy < 0 ? -dy : dy) - r >= least) continue;
-      least = Math.min(least, Math.hypot(dx, dy) - r);
+    for (let i = low; i < count; i++) {
+      const dx = xs[i]! - x;
+      // this one and every one after it lie farther across than the nearest found
+      if (dx - largest >= least) break;
+      const r = radii[i]!;
+      const dy = ys[i]! > y ? ys[i]! - y : y - ys[i]!;
+      if (dx - r >= least || dy - r >= least) continue;
+      const d = Math.sqrt(dx * dx + dy * dy) - r;
+      if (d < least) least = d;
+    }
+    for (let i = low - 1; i >= 0; i--) {
+      const dx = x - xs[i]!;
+      if (dx - largest >= least) break;
+      const r = radii[i]!;
+      const dy = ys[i]! > y ? ys[i]! - y : y - ys[i]!;
+      if (dx - r >= least || dy - r >= least) continue;
+      const d = Math.sqrt(dx * dx + dy * dy) - r;
+      if (d < least) least = d;
     }
     return least;
   };
@@ -280,6 +311,8 @@ export class Boids {
   // the space in cells as wide as a boid sees: only the boids of the cells around are looked at
   private cellOf = new Int32Array(0);
   private cellStart = new Int32Array(0);
+  /** Where the next boid of each cell goes, kept from step to step (one less array a step). */
+  private cellFill = new Int32Array(0);
   private sorted = new Int32Array(0);
   private ax = new Float32Array(0);
   private ay = new Float32Array(0);
@@ -683,9 +716,10 @@ export class Boids {
       return length > 1e-6 ? [gx / length, gy / length] : [1, 0];
     };
 
-    // 1. the boids by cell
-    const columns = Math.max(1, Math.floor(width / see));
-    const rows = Math.max(1, Math.floor(height / see));
+    // 1. the boids by cell: half as wide as the farthest sight, the 5 by 5 round a boid's own looked at (a third less
+    // ground than 3 by 3 cells as wide as the sight, for the same boids seen; 2026-12-12, a profile of a dense flock)
+    const columns = Math.max(1, Math.floor(width / (see / 2)));
+    const rows = Math.max(1, Math.floor(height / (see / 2)));
     const cellW = width / columns;
     const cellH = height / rows;
     if (this.cellStart.length !== columns * rows + 1) this.cellStart = new Int32Array(columns * rows + 1);
@@ -698,7 +732,9 @@ export class Boids {
       cellStart[cellOf[i]! + 1]!++;
     }
     for (let c = 0; c < columns * rows; c++) cellStart[c + 1]! += cellStart[c]!;
-    const fill = cellStart.slice(0, columns * rows);
+    if (this.cellFill.length < columns * rows) this.cellFill = new Int32Array(columns * rows);
+    const fill = this.cellFill;
+    fill.set(cellStart.subarray(0, columns * rows));
     for (let i = 0; i < n; i++) sorted[fill[cellOf[i]!]!++] = i;
 
     // 2. what every boid wants
@@ -720,16 +756,16 @@ export class Boids {
       let seen = 0;
       const cx = cellOf[i]! % columns;
       const cy = (cellOf[i]! - cx) / columns;
-      for (let oy = -1; oy <= 1; oy++) {
+      for (let oy = -2; oy <= 2; oy++) {
         let ny = cy + oy;
         if (ny < 0 || ny >= rows) {
-          if (!wrap || rows < 3) continue;
+          if (!wrap || rows < 5) continue;
           ny = (ny + rows) % rows;
         }
-        for (let ox = -1; ox <= 1; ox++) {
+        for (let ox = -2; ox <= 2; ox++) {
           let nx = cx + ox;
           if (nx < 0 || nx >= columns) {
-            if (!wrap || columns < 3) continue;
+            if (!wrap || columns < 5) continue;
             nx = (nx + columns) % columns;
           }
           const cell = ny * columns + nx;

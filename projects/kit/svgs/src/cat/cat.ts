@@ -34,6 +34,13 @@ const FACE_TRAVEL = { x: 12, y: 9 };
 /** How far away, as widths of the cat, something is for the pupils to go all the way to that side. */
 const FAR = 1.4;
 /**
+ * The least time between two moves of the eyes, ms (60 a second): a screen of 144 or 200 Hz would move them at every
+ * one of its frames, for nothing the eye sees (a profile, 2026-12-12: the home's cat, 200 times a second).
+ */
+const LOOK_EVERY = 1000 / 60 - 2;
+/** How often the cat's place on the screen is read again with nothing scrolled or resized, ms (a layout that moved it). */
+const BOX_EVERY = 500;
+/**
  * The happy mouth (an ω, "il 3") opened (lenzi, 2026-11-14: "fagli aprire la bocca aggiungendo una v tra il
  * 3"): a V hanging from the bottom of its two bowls, drawn as a line as wide as the drawing's. Its points, in
  * the drawing's units, read from the mouth's outline.
@@ -258,8 +265,26 @@ export class LenziCat {
     let last = 0;
     // where the eyes look now, -1..1 each way
     const look = { x: 0, y: 0 };
-    const place = (element: SVGGElement | undefined, x: number, y: number) =>
-      x === 0 && y === 0 ? element?.removeAttribute('transform') : element?.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    // what each part was last moved to: the same again is not written (a write makes the page lay out again)
+    const placed = new WeakMap<Element, string>();
+    const place = (element: SVGGElement | undefined, x: number, y: number) => {
+      if (!element) return;
+      const transform = x === 0 && y === 0 ? '' : `translate(${x.toFixed(1)} ${y.toFixed(1)})`;
+      if (placed.get(element) === transform) return;
+      placed.set(element, transform);
+      if (transform) element.setAttribute('transform', transform);
+      else element.removeAttribute('transform');
+    };
+    // reduced motion, asked once and kept up to date (asking at every frame costs)
+    const reduced = view?.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
+    let still = reduced?.matches ?? false;
+    const onReduced = (event: MediaQueryListEvent) => (still = event.matches);
+    reduced?.addEventListener?.('change', onReduced);
+    // the drawing's place on the screen, read again only when the page scrolled or changed size (or now and then):
+    // read at every frame, just after the eyes moved, it made the browser lay the page out again each time
+    let box: DOMRect | null = null;
+    let boxRead = 0;
+    const boxStale = () => (box = null);
 
     // petting: a stroke over it closes its eyes, and they stay closed as long as the hand is on it; the hand
     // leaving opens them, the same animation the other way (lenzi, 2026-11-14: "Dovresti tenere lo stato di
@@ -299,7 +324,6 @@ export class LenziCat {
     const lidTick = (now: number) => {
       lidFrame = null;
       const target = this.petted() && this.lids() ? 1 : 0;
-      const still = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
       const step = still ? 1 : Math.max(0, now - lidLast) / LID_TIME;
       lidLast = now;
       closed = target > closed ? Math.min(target, closed + step) : Math.max(target, closed - step);
@@ -328,12 +352,15 @@ export class LenziCat {
       frame = null;
       if (!this.watching()) return;
       const svg = this.ink()?.nativeElement;
-      // not drawn yet: the next frame
-      if (!svg) {
+      // not drawn yet, or too soon after the last move: the next frame
+      if (!svg || (now >= last && now - last < LOOK_EVERY)) {
         frame = view?.requestAnimationFrame(tick) ?? null;
         return;
       }
-      const box = svg.getBoundingClientRect();
+      if (!box || now - boxRead > BOX_EVERY) {
+        box = svg.getBoundingClientRect();
+        boxRead = now;
+      }
       const scale = box.width / DRAWING_WIDTH;
       // between the eyes, on the screen
       const middle = { x: box.left + BETWEEN_EYES.x * scale, y: box.top + BETWEEN_EYES.y * scale };
@@ -349,7 +376,6 @@ export class LenziCat {
           goal = { x: (dx / distance) * reach, y: (dy / distance) * reach };
         }
       }
-      const still = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
       const step = still ? 1 : 1 - Math.exp(-Math.max(0, now - last) / 120);
       last = now;
       look.x += (goal.x - look.x) * step;
@@ -364,6 +390,8 @@ export class LenziCat {
 
     afterNextRender(() => {
       if (!view) return;
+      view.addEventListener('scroll', boxStale, { passive: true, capture: true });
+      view.addEventListener('resize', boxStale, { passive: true });
       view.addEventListener('pointermove', onPointer, { passive: true });
       view.addEventListener('pointerdown', onPointer, { passive: true });
       view.addEventListener('pointerup', onPointerGone, { passive: true });
@@ -400,11 +428,14 @@ export class LenziCat {
         }
       } else {
         look.x = look.y = 0;
-        for (const element of [this.faceGroup(), this.eyeLeft(), this.eyeRight()]) element?.nativeElement.removeAttribute('transform');
+        for (const element of [this.faceGroup(), this.eyeLeft(), this.eyeRight()]) place(element?.nativeElement, 0, 0);
       }
     });
     inject(DestroyRef).onDestroy(() => {
       if (frame !== null) view?.cancelAnimationFrame(frame);
+      view?.removeEventListener('scroll', boxStale, { capture: true });
+      view?.removeEventListener('resize', boxStale);
+      reduced?.removeEventListener?.('change', onReduced);
       view?.removeEventListener('pointermove', onPointer);
       view?.removeEventListener('pointerdown', onPointer);
       view?.removeEventListener('pointerup', onPointerGone);

@@ -99,6 +99,8 @@ export class ScenesPage {
   protected readonly savedActions: LenziMenuAction[] = [
     { id: 'open', label: 'Open in the maker', icon: 'brush' },
     { id: 'link', label: 'Copy the link', icon: 'link' },
+    // the same link for a desktop wallpaper (Wallpaper Engine's "Open from URL"): it moves without the focus
+    { id: 'wallpaper', label: 'Copy the wallpaper link', icon: 'wallpaper' },
     { id: 'iframe', label: 'Copy the iframe', icon: 'code' },
     { id: 'delete', label: 'Delete', icon: 'delete', destructive: true },
   ];
@@ -193,6 +195,7 @@ export class ScenesPage {
   protected act(card: SceneCard, action: string): void {
     if (action === 'open') this.open(card);
     else if (action === 'link') void this.copy(this.link(card.code), 'The link to the scene is in the clipboard');
+    else if (action === 'wallpaper') void this.copy(`${this.link(card.code)}&wallpaper`, 'The wallpaper link is in the clipboard');
     else if (action === 'iframe') {
       void this.copy(`<iframe src="${this.link(card.code)}" title="${card.title}" style="border: 0; width: 100%; height: 100%"></iframe>`, 'The iframe is in the clipboard');
     } else if (action === 'delete' && card.saved) void this.delete(card, card.saved);
