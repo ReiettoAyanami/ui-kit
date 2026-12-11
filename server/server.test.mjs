@@ -117,7 +117,7 @@ test('with the values kept apart (Docker), the kit\'s file is never written and 
   const valuesPath = join(dir, 'data', 'variables.json');
   const app = await buildServer({ tokensJson, tokensCss, valuesPath, ...ADMIN });
   const headers = await signIn(app);
-  assert.match((await app.inject({ method: 'GET', url: '/api/tokens.css' })).body, /--lenzi-glass: 56%;/);
+  assert.match((await app.inject({ method: 'GET', url: '/api/tokens.css' })).body, /--lenzi-glass: 72%;/);
   const answer = await app.inject({ method: 'PUT', url: '/api/tokens', headers, payload: { values: { '--lenzi-glass': '60%' } } });
   assert.equal(answer.statusCode, 200);
   assert.equal(await readFile(tokensJson, 'utf8'), before);
@@ -134,7 +134,7 @@ test('with the values kept apart (Docker), the kit\'s file is never written and 
   // a kept value the kit no longer has, or no longer accepts, is left out
   await writeFile(valuesPath, JSON.stringify({ '--lenzi-gone': '1px', '--lenzi-glass': 'red; }', '--lenzi-border': '3px' }));
   const css2 = (await again.inject({ method: 'GET', url: '/api/tokens.css' })).body;
-  assert.match(css2, /--lenzi-glass: 56%;/);
+  assert.match(css2, /--lenzi-glass: 72%;/);
   assert.match(css2, /--lenzi-border: 3px;/);
   assert.doesNotMatch(css2, /--lenzi-gone/);
 });
@@ -156,15 +156,15 @@ test('every save is kept, anyone reads the history, the admin undoes a save', as
   assert.equal(file.before, undefined, 'the replaced text stays on the server');
   assert.equal(file.bytesBefore, 14);
   // only what changed: the border was already 1px (2026-11-25: "dappertutto il 50%")
-  assert.deepEqual(variables.changes, [{ name: '--lenzi-glass', from: '56%', to: '60%' }]);
+  assert.deepEqual(variables.changes, [{ name: '--lenzi-glass', from: '72%', to: '60%' }]);
   assert.equal(variables.user, 'lenzi');
 
   assert.equal((await app.inject({ method: 'POST', url: `/api/history/${variables.id}/restore` })).statusCode, 401);
   const undone = await app.inject({ method: 'POST', url: `/api/history/${variables.id}/restore`, headers });
   assert.equal(undone.statusCode, 200);
-  assert.deepEqual(undone.json().entry.changes, [{ name: '--lenzi-glass', from: '60%', to: '56%' }]);
+  assert.deepEqual(undone.json().entry.changes, [{ name: '--lenzi-glass', from: '60%', to: '72%' }]);
   assert.equal(undone.json().entry.restores, variables.id);
-  assert.match(await readFile(tokensCss, 'utf8'), /--lenzi-glass: 56%;/);
+  assert.match(await readFile(tokensCss, 'utf8'), /--lenzi-glass: 72%;/);
 
   assert.equal((await app.inject({ method: 'POST', url: `/api/history/${file.id}/restore`, headers })).statusCode, 200);
   assert.equal(await readFile(join(kitDir, 'libraries.json'), 'utf8'), '{"groups":[]}\n');
@@ -331,8 +331,8 @@ test('while the Variables page is hidden the public gets names and values, not w
   await app.inject({ method: 'PUT', url: '/api/pages', headers, payload: { hidden: ['variables'] } });
   assert.deepEqual(
     (({ name, label, value, description, why }) => ({ name, label, value, description, why }))(await glass()),
-    { name: '--lenzi-glass', label: 'Window opacity', value: '56%', description: '', why: '' },
+    { name: '--lenzi-glass', label: 'Window opacity', value: '72%', description: '', why: '' },
   );
   assert.ok((await glass(headers)).why.length > 0);
-  assert.match((await app.inject({ method: 'GET', url: '/api/tokens.css' })).body, /--lenzi-glass: 56%;/);
+  assert.match((await app.inject({ method: 'GET', url: '/api/tokens.css' })).body, /--lenzi-glass: 72%;/);
 });

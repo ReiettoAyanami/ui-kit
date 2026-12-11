@@ -41,7 +41,7 @@ test('applyValues changes only what it is given, and refuses unknown names', asy
   const document = await readTokens();
   const { document: next } = applyValues(document, { '--lenzi-glass': '60%' });
   assert.equal(tokensByName(next).get('--lenzi-glass').value, '60%');
-  assert.equal(tokensByName(document).get('--lenzi-glass').value, '56%', 'the original is untouched');
+  assert.equal(tokensByName(document).get('--lenzi-glass').value, '72%', 'the original is untouched');
   assert.deepEqual(applyValues(document, { '--lenzi-nope': '1px' }).errors, [{ name: '--lenzi-nope', reason: 'unknown variable' }]);
   assert.equal(applyValues(document, { '--lenzi-glass': '60%', '--lenzi-border': '9px' }).document, undefined, 'all or nothing');
 });
@@ -51,7 +51,7 @@ test('the CSS has one declaration per token, in a :root block', async () => {
   const css = renderCss(document);
   assert.match(css, /^\/\* Generated from tokens\.json/);
   assert.match(css, /:root \{/);
-  assert.match(css, /--lenzi-glass: 56%;/);
+  assert.match(css, /--lenzi-glass: 72%;/);
   assert.match(css, /--mat-sys-surface: #1f1f22;/);
   assert.equal(css.match(/^ {2}--[\w-]+: .+;$/gm).length, tokensByName(document).size);
 });
