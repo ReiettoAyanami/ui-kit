@@ -9,9 +9,10 @@
     </p>
     <p class="lead">
       On a new song (next, previous, the song's end, a line of the lyrics) the knob goes back after it on a spring,
-      a little past the start as it lands. The volume and the lyrics open their menus as Menu open's do, out of their
-      button, the button a cross while they are out: the volume at the bar's end, the lyrics over its middle, as
-      Spotify's (large bold lines, the one sung now white, those to come dim, a line pressed plays from there). The
+      a little past the start as it lands. The volume opens its menu as Menu open's do, out of its button, the button a
+      cross while it is out. The lyrics open their own page over the whole window, out of the button as iOS opens an
+      app, the bar H at its foot, as
+      Spotify's (large bold lines, the one sung now white, those to come dark, a line pressed plays from there). The
       pointer on the lyrics' button shows only the line sung now, the next coming up from under it.
     </p>
   } @else {
@@ -45,6 +46,113 @@
     </svg>
   </ng-template>
 
+  <!-- a bar (the proposal's, or the lyrics' page's: key 'page'), its layout given -->
+  <ng-template #barTemplate let-key let-layout="layout">
+    <div class="bar" [attr.data-bar]="key === 'page' ? null : key">
+      <div class="glass" lenziLiquidGlass [bezel]="20" [thickness]="72" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
+      @if (guides() && key !== 'page') {
+        @for (y of measures()[key]?.lines ?? []; track y) {
+          <span class="guide" [style.top.px]="y" aria-hidden="true"></span>
+        }
+      }
+      <span class="cover" aria-hidden="true"></span>
+      <div class="who">
+        <span class="words">
+          <span class="title">{{ item.title }}</span>
+          <span class="by">{{ item.by }}</span>
+        </span>
+        @if (layout === 'now') {
+          <button type="button" class="icon" aria-label="More"><mat-icon>more_horiz</mat-icon></button>
+        }
+      </div>
+      <div class="controls">
+        <button type="button" class="icon" aria-label="Previous" (click)="previous()"><mat-icon>skip_previous</mat-icon></button>
+        <button type="button" class="play" [attr.aria-label]="playing() ? 'Pause' : 'Play'" (click)="playing.set(!playing())">
+          <mat-icon>{{ playing() ? 'pause' : 'play_arrow' }}</mat-icon>
+        </button>
+        <button type="button" class="icon" aria-label="Next" (click)="next()"><mat-icon>skip_next</mat-icon></button>
+      </div>
+      <div class="where">
+        <span class="time start">{{ clock(position()) }}</span>
+        <lenzi-glass-slider
+          class="seek"
+          label="Position"
+          track="given"
+          [min]="0"
+          [max]="duration"
+          [value]="shown()"
+          [valueText]="clock(position())"
+          (valueChange)="seek($event)"
+          (pointerdown)="scrubbing.set(true)"
+        >
+          <lenzi-sound-wave lenziSliderFill [peaks]="peaks" [progress]="shown() / duration" [level]="0.6" [playing]="playing()" />
+          <!-- on a jump, the knob springs after the song, past the start as it bounces -->
+          <lenzi-glass-knob shape="bar" [width]="8" [height]="28" [lensGlass]="strongLens" [style.translate]="past() + 'px 0'" />
+        </lenzi-glass-slider>
+        <span class="time end">{{ clock(duration) }}</span>
+      </div>
+      <div class="side">
+        <button type="button" class="icon" [class.on]="shuffle()" aria-label="Shuffle" [attr.aria-pressed]="shuffle()" (click)="shuffle.set(!shuffle())">
+          <mat-icon>shuffle</mat-icon>
+        </button>
+        <button type="button" class="icon" [class.on]="repeat() !== 'off'" [attr.aria-label]="'Repeat: ' + repeat()" (click)="cycleRepeat()">
+          <mat-icon>{{ repeat() === 'one' ? 'repeat_one' : 'repeat' }}</mat-icon>
+        </button>
+        <!-- the volume: its menu out of it (Menu open's), the button a cross while it is out -->
+        <button
+          type="button"
+          class="icon volume-button"
+          [class.x]="isOpen(key, 'volume')"
+          aria-label="Volume"
+          [attr.data-menu-button]="key + ':volume'"
+          [attr.aria-expanded]="isOpen(key, 'volume')"
+          (click)="toggleMenu(key, 'volume')"
+        >
+          <span class="face"><ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: key + '-bar' }" /></span>
+          <mat-icon class="close" aria-hidden="true">close</mat-icon>
+        </button>
+        <!-- the lyrics: their page, out of the button as iOS opens an app (lenzi, 2026-12-11: "clicking it will
+             directly show the page, no popup an actual page like spotify"); the pointer on it, the line sung now -->
+        <button
+          type="button"
+          class="icon lyrics-button"
+          [class.x]="lyricsOpen()"
+          [attr.aria-label]="lyricsOpen() ? 'Close lyrics' : 'Lyrics'"
+          [attr.data-lyrics-button]="key"
+          [attr.aria-expanded]="lyricsOpen()"
+          (mouseenter)="peekLyrics(key)"
+          (mouseleave)="leave()"
+          (focus)="peekLyrics(key)"
+          (blur)="leave()"
+          (click)="toggleLyricsPage(key)"
+        >
+          <mat-icon class="face">lyrics</mat-icon>
+          <mat-icon class="close" aria-hidden="true">close</mat-icon>
+        </button>
+        @if (layout !== 'now') {
+          <button type="button" class="icon" aria-label="More"><mat-icon>more_horiz</mat-icon></button>
+        }
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- the volume's menu, out of its button to the bar's end (Menu open's) -->
+  <ng-template #volumeMenu let-key>
+    <div class="morph" role="group" aria-label="Volume" [attr.data-menu]="key + ':volume'">
+      <div class="glass" lenziLiquidGlass [bezel]="16" [thickness]="48" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
+      <span class="ghost" aria-hidden="true">
+        <ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: key + '-ghost' }" />
+      </span>
+      <div class="content level">
+        <button type="button" class="icon" [attr.aria-label]="muted() ? 'Unmute' : 'Mute'" (click)="toggleMute()">
+          <ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: key + '-pop' }" />
+        </button>
+        <lenzi-glass-slider label="Volume" [value]="volume()" (valueChange)="volume.set($event)" [valueText]="volume() + ' %'" />
+        <span class="percent">{{ volume() }}</span>
+      </div>
+    </div>
+  </ng-template>
+
   @for (mock of mocks(); track mock.key) {
     <section class="proposal" [attr.aria-label]="mock.name">
       <div class="head">
@@ -57,91 +165,7 @@
           <span class="shape one"></span><span class="shape two"></span><span class="lines"></span>
         </div>
         <div class="dock" [class]="mock.layout">
-          <div class="bar" [attr.data-bar]="mock.key">
-            <div class="glass" lenziLiquidGlass [bezel]="20" [thickness]="72" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
-            @if (guides()) {
-              @for (y of measures()[mock.key]?.lines ?? []; track y) {
-                <span class="guide" [style.top.px]="y" aria-hidden="true"></span>
-              }
-            }
-            <span class="cover" aria-hidden="true"></span>
-            <div class="who">
-              <span class="words">
-                <span class="title">{{ item.title }}</span>
-                <span class="by">{{ item.by }}</span>
-              </span>
-              @if (mock.layout === 'now') {
-                <button type="button" class="icon" aria-label="More"><mat-icon>more_horiz</mat-icon></button>
-              }
-            </div>
-            <div class="controls">
-              <button type="button" class="icon" aria-label="Previous" (click)="previous()"><mat-icon>skip_previous</mat-icon></button>
-              <button type="button" class="play" [attr.aria-label]="playing() ? 'Pause' : 'Play'" (click)="playing.set(!playing())">
-                <mat-icon>{{ playing() ? 'pause' : 'play_arrow' }}</mat-icon>
-              </button>
-              <button type="button" class="icon" aria-label="Next" (click)="next()"><mat-icon>skip_next</mat-icon></button>
-            </div>
-            <div class="where">
-              <span class="time start">{{ clock(position()) }}</span>
-              <lenzi-glass-slider
-                class="seek"
-                label="Position"
-                track="given"
-                [min]="0"
-                [max]="duration"
-                [value]="shown()"
-                [valueText]="clock(position())"
-                (valueChange)="seek($event)"
-                (pointerdown)="scrubbing.set(true)"
-              >
-                <lenzi-sound-wave lenziSliderFill [peaks]="peaks" [progress]="shown() / duration" [level]="0.6" [playing]="playing()" />
-                <!-- on a jump, the knob springs after the song, past the start as it bounces -->
-                <lenzi-glass-knob shape="bar" [width]="8" [height]="28" [lensGlass]="strongLens" [style.translate]="past() + 'px 0'" />
-              </lenzi-glass-slider>
-              <span class="time end">{{ clock(duration) }}</span>
-            </div>
-            <div class="side">
-              <button type="button" class="icon" [class.on]="shuffle()" aria-label="Shuffle" [attr.aria-pressed]="shuffle()" (click)="shuffle.set(!shuffle())">
-                <mat-icon>shuffle</mat-icon>
-              </button>
-              <button type="button" class="icon" [class.on]="repeat() !== 'off'" [attr.aria-label]="'Repeat: ' + repeat()" (click)="cycleRepeat()">
-                <mat-icon>{{ repeat() === 'one' ? 'repeat_one' : 'repeat' }}</mat-icon>
-              </button>
-              <!-- the volume: its menu out of it (Menu open's), the button a cross while it is out -->
-              <button
-                type="button"
-                class="icon volume-button"
-                [class.x]="isOpen(mock.key, 'volume')"
-                aria-label="Volume"
-                [attr.data-menu-button]="mock.key + ':volume'"
-                [attr.aria-expanded]="isOpen(mock.key, 'volume')"
-                (click)="toggleMenu(mock.key, 'volume')"
-              >
-                <span class="face"><ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: mock.key + '-bar' }" /></span>
-                <mat-icon class="close" aria-hidden="true">close</mat-icon>
-              </button>
-              <button
-                type="button"
-                class="icon lyrics-button"
-                [class.x]="isOpen(mock.key, 'lyrics')"
-                aria-label="Lyrics"
-                aria-haspopup="dialog"
-                [attr.data-menu-button]="mock.key + ':lyrics'"
-                [attr.aria-expanded]="isOpen(mock.key, 'lyrics')"
-                (mouseenter)="peekLyrics(mock.key)"
-                (mouseleave)="leave()"
-                (focus)="peekLyrics(mock.key)"
-                (blur)="leave()"
-                (click)="toggleMenu(mock.key, 'lyrics')"
-              >
-                <mat-icon class="face">lyrics</mat-icon>
-                <mat-icon class="close" aria-hidden="true">close</mat-icon>
-              </button>
-              @if (mock.layout !== 'now') {
-                <button type="button" class="icon" aria-label="More"><mat-icon>more_horiz</mat-icon></button>
-              }
-            </div>
-          </div>
+          <ng-container *ngTemplateOutlet="barTemplate; context: { $implicit: mock.key, layout: mock.layout }" />
 
           <!-- the pointer on the lyrics' button: the line sung now, one line, the next coming up from under it -->
           @if (peek() === mock.key) {
@@ -160,44 +184,7 @@
           }
         </div>
 
-        <!-- the volume's menu, out of its button to the bar's end (Menu open's) -->
-        <div class="morph" role="group" aria-label="Volume" [attr.data-menu]="mock.key + ':volume'">
-          <div class="glass" lenziLiquidGlass [bezel]="16" [thickness]="48" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
-          <span class="ghost" aria-hidden="true">
-            <ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: mock.key + '-ghost' }" />
-          </span>
-          <div class="content level">
-            <button type="button" class="icon" [attr.aria-label]="muted() ? 'Unmute' : 'Mute'" (click)="toggleMute()">
-              <ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: mock.key + '-pop' }" />
-            </button>
-            <lenzi-glass-slider label="Volume" [value]="volume()" (valueChange)="volume.set($event)" [valueText]="volume() + ' %'" />
-            <span class="percent">{{ volume() }}</span>
-          </div>
-        </div>
-
-        <!-- the lyrics' menu, out of its button over the bar's middle, as Spotify's: every line large, the one sung now
-             white, those to come dim; a line pressed plays from there -->
-        <div class="morph lyrics-menu" role="dialog" aria-label="Lyrics" [attr.data-menu]="mock.key + ':lyrics'">
-          <div class="glass" lenziLiquidGlass [bezel]="20" [thickness]="56" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
-          <mat-icon class="ghost" aria-hidden="true">lyrics</mat-icon>
-          <div class="content words-all">
-            <div class="all">
-              @for (line of lyrics; track line[0]; let i = $index) {
-                <button
-                  type="button"
-                  class="verse"
-                  [class.sung-now]="current()?.index === i"
-                  [class.gone]="(current()?.index ?? -1) > i"
-                  [attr.data-line]="i"
-                  [attr.aria-current]="current()?.index === i"
-                  (click)="jump(line[0])"
-                >
-                  {{ line[1] }}
-                </button>
-              }
-            </div>
-          </div>
-        </div>
+        <ng-container *ngTemplateOutlet="volumeMenu; context: { $implicit: mock.key }" />
       </div>
       @let m = measures()[mock.key];
       <div class="figures">
@@ -215,4 +202,37 @@
       }
     </section>
   }
+
+  <!-- the lyrics' page over the whole window (a layer of the CDK's), as Spotify's, the bar H at its foot (lenzi,
+       2026-12-11: "with the new bar of course") -->
+  <ng-template #lyricsLayer>
+    <div class="lyrics-layer" [class.open]="lyricsOpen()">
+      <div class="morph lyrics-page" role="dialog" aria-label="Lyrics" data-menu="lyrics-page">
+        <mat-icon class="ghost" aria-hidden="true">lyrics</mat-icon>
+        <div class="content">
+          <div class="all">
+            <div class="verses">
+              @for (line of lyrics; track line[0]; let i = $index) {
+                <button
+                  type="button"
+                  class="verse"
+                  [class.sung-now]="current()?.index === i"
+                  [class.gone]="(current()?.index ?? -1) > i"
+                  [attr.data-line]="i"
+                  [attr.aria-current]="current()?.index === i"
+                  (click)="jump(line[0])"
+                >
+                  {{ line[1] }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dock h page-dock">
+        <ng-container *ngTemplateOutlet="barTemplate; context: { $implicit: 'page', layout: 'h' }" />
+      </div>
+      <ng-container *ngTemplateOutlet="volumeMenu; context: { $implicit: 'page' }" />
+    </div>
+  </ng-template>
 </main>

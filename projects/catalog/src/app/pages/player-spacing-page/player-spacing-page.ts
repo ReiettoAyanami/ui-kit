@@ -1,4 +1,6 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, ElementRef, TemplateRef, ViewContainerRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Overlay, OverlayRef } from '@angular/cdk/overlay';
+import { TemplatePortal } from '@angular/cdk/portal';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { LenziFigure, LenziPillOption, LenziPillToggle } from '@lenzi/ui-kit';
@@ -8,24 +10,22 @@ import { LenziSoundWave } from '@lenzi/ui-kit/media';
 import { ChooseButton } from '../../shared/choose-button/choose-button';
 import { Box, MorphMenus, MorphParts, SpringState, springStep } from '../../shared/spring';
 
-/** A bar's two menus out of their buttons (Menu open's, lenzi 2026-12-11: "implementa la finestra di ieri per il volume e le lyrics"). */
-export type MenuKind = 'volume' | 'lyrics';
-
-/** The volume's menu, at the bar's end (Menu open's). */
+/** The volume's menu out of its button (Menu open's, lenzi 2026-12-11: "implementa la finestra di ieri per il volume"). */
 const VOLUME_MENU = { width: 288, height: 56, radius: 20 };
-/** The lyrics' menu, over the bar's middle, as Spotify's lyrics (lenzi, 2026-12-11: "le lyrics centrale ... più effetto spotify"). */
-const LYRICS_MENU = { width: 560, height: 288, radius: 28 };
+
+/** Where the volume's menu stands open: 8 over the bar's top, at its end (never past the frame's sides, 8 in). */
+export function volumeBox(bar: Box, frame: Box): Box {
+  const width = Math.min(VOLUME_MENU.width, frame.width - 16);
+  const x = bar.x + bar.width - width;
+  return { x: Math.max(8, Math.min(frame.width - 8 - width, x)), y: bar.y - 8 - VOLUME_MENU.height, width, height: VOLUME_MENU.height };
+}
 
 /**
- * Where a menu stands open, from its button's box and its frame's: 8 over the bar's top; the volume's at the bar's end,
- * the lyrics' over its middle (never past the frame's sides, 8 in).
+ * The lyrics' page out of its button as iOS opens an app (lenzi, 2026-12-11: "clicking it will directly show the page,
+ * no popup an actual page like spotify"): the whole window, its way longer than a menu's, so a little slower and
+ * calmer.
  */
-export function menuBox(kind: MenuKind, bar: Box, frame: Box): Box {
-  const size = kind === 'volume' ? VOLUME_MENU : LYRICS_MENU;
-  const width = Math.min(size.width, frame.width - 16);
-  const x = kind === 'volume' ? bar.x + bar.width - width : bar.x + (bar.width - width) / 2;
-  return { x: Math.max(8, Math.min(frame.width - 8 - width, x)), y: bar.y - 8 - size.height, width, height: size.height };
-}
+export const PAGE_SPRING = { responseMs: 460, bounce: 14 };
 
 /**
  * The knob's way back to the start on a new song (lenzi, 2026-12-11: "fare l'effetto spring l'handle torna indietro
@@ -204,7 +204,7 @@ const DURATION = 227;
   imports: [ChooseButton, LenziFigure, LenziGlassKnob, LenziGlassSlider, LenziLiquidGlass, LenziPillToggle, LenziSoundWave, MatIconModule, NgTemplateOutlet],
   templateUrl: './player-spacing-page.html',
   styleUrl: './player-spacing-page.css',
-  host: { '(document:keydown.escape)': 'closeMenus()', '(document:pointerdown)': 'outside($event)', '(window:resize)': 'morphs.placeAll()' },
+  host: { '(document:keydown.escape)': 'escape()', '(document:pointerdown)': 'outside($event)', '(window:resize)': 'placeAll()' },
 })
 export class PlayerSpacingPage {
   /** Which page: Player spacing (the bar spaced three ways), or Player H (H perfected); from the route's data. */
@@ -260,7 +260,8 @@ export class PlayerSpacingPage {
    * The lyrics' button (lenzi, 2026-12-11: "intendevo una cosa fissa tipo sul tasto per il menu delle lyrics"): the
    * pointer on it, a little window with the line sung now, one line, the next coming up from under it (`peek`, the
    * bar's key; lenzi, 2026-12-11: "mostra solo una linea nel preview con animazione da giù a su"); pressed, the lyrics'
-   * menu out of the button over the bar's middle.
+   * page over the whole window, as Spotify's, the bar H at its foot (lenzi: "an actual page like spotify", "with the new
+   * bar of course").
    */
   protected readonly peek = signal<string | null>(null);
   /** The menu open, `<bar>:<kind>` (one at a time, on every bar). */
@@ -272,6 +273,16 @@ export class PlayerSpacingPage {
   private readonly still = !!this.view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   /** The menus out of their buttons, each on its spring (Menu open's). */
   protected readonly morphs = new MorphMenus(this.view, (key) => this.parts(key));
+
+  /** The lyrics' page open, and the bar whose button opened it (it goes back into that button). */
+  protected readonly lyricsOpen = signal(false);
+  private lyricsFrom: string | null = null;
+  private readonly pageMorph = new MorphMenus(this.view, () => this.pageParts(), PAGE_SPRING.responseMs, PAGE_SPRING.bounce);
+  private readonly lyricsLayer = viewChild.required<TemplateRef<unknown>>('lyricsLayer');
+  private readonly overlay = inject(Overlay);
+  private readonly viewContainer = inject(ViewContainerRef);
+  private layer: OverlayRef | null = null;
+  private detaching: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     const host = this.host;
@@ -307,22 +318,22 @@ export class PlayerSpacingPage {
     // the menu open, out of its button; the others back into theirs
     effect(() => {
       const open = this.menu();
-      const keys = this.mocks().flatMap((mock) => [`${mock.key}:volume`, `${mock.key}:lyrics`]);
+      const keys = [...this.mocks().map((mock) => `${mock.key}:volume`), 'page:volume'];
       untracked(() => this.morphs.show(open, keys));
     });
-    // the lyrics' menu keeps the line sung now a third of the way down as the song goes on (as Spotify's); opened, it
+    // the lyrics' page keeps the line sung now a third of the way down as the song goes on (as Spotify's); opened, it
     // is there at once
-    let shownIn: string | null = null;
+    let wasOpen = false;
     effect(() => {
       const index = this.current()?.index;
-      const open = this.menu();
+      const open = this.lyricsOpen();
       untracked(() => {
-        const opened = open !== shownIn;
-        shownIn = open;
-        if (index === undefined || !open?.endsWith(':lyrics')) return;
+        const opened = open && !wasOpen;
+        wasOpen = open;
+        if (index === undefined || !open) return;
         // once it is drawn; only its list scrolls, never the page
         setTimeout(() => {
-          const list = host.querySelector<HTMLElement>(`[data-menu="${open}"] .all`);
+          const list = host.ownerDocument.querySelector<HTMLElement>('.lyrics-page .all');
           const line = list?.querySelector<HTMLElement>(`[data-line="${index}"]`);
           if (!list || !line) return;
           const top = line.offsetTop - list.clientHeight * 0.35 + line.offsetHeight / 2;
@@ -336,6 +347,9 @@ export class PlayerSpacingPage {
       host.ownerDocument.removeEventListener('pointercancel', letGo);
       this.cancel();
       this.morphs.destroy();
+      this.pageMorph.destroy();
+      if (this.detaching) clearTimeout(this.detaching);
+      this.layer?.dispose();
       if (this.springFrame !== null) this.view?.cancelAnimationFrame(this.springFrame);
     });
   }
@@ -399,14 +413,14 @@ export class PlayerSpacingPage {
     } else this.volume.set(this.volumeBefore || 70);
   }
 
-  protected isOpen(bar: string, kind: MenuKind): boolean {
+  protected isOpen(bar: string, kind: 'volume'): boolean {
     return this.menu() === `${bar}:${kind}`;
   }
 
   /** On the lyrics' button: the window after a moment (a pointer only passing by opens nothing); not over its menu. */
   protected peekLyrics(key: string): void {
     this.cancel();
-    if (this.isOpen(key, 'lyrics') || this.peek() === key) return;
+    if (key === 'page' || this.lyricsOpen() || this.peek() === key) return;
     this.opening = setTimeout(() => this.peek.set(key), 120);
   }
 
@@ -418,7 +432,7 @@ export class PlayerSpacingPage {
   }
 
   /** A menu's button pressed: its menu out of it, or back into it; the lyrics' window gives way to it. */
-  protected toggleMenu(bar: string, kind: MenuKind): void {
+  protected toggleMenu(bar: string, kind: 'volume'): void {
     this.cancel();
     this.peek.set(null);
     const key = `${bar}:${kind}`;
@@ -427,6 +441,42 @@ export class PlayerSpacingPage {
 
   protected closeMenus(): void {
     this.menu.set(null);
+  }
+
+  /** Escape: the menu open first, then the lyrics' page. */
+  protected escape(): void {
+    if (this.menu()) this.menu.set(null);
+    else if (this.lyricsOpen()) this.toggleLyricsPage(null);
+  }
+
+  /**
+   * The lyrics' button pressed: the page out of it over the whole window (a layer of the CDK's, over the catalog), or,
+   * open, back into the button it came out of. The layer goes once the page is back in (the page behind scrolls again).
+   */
+  protected toggleLyricsPage(bar: string | null): void {
+    this.cancel();
+    this.peek.set(null);
+    this.menu.set(null);
+    if (this.lyricsOpen()) {
+      this.lyricsOpen.set(false);
+      this.pageMorph.show(null, ['lyrics-page']);
+      if (this.detaching) clearTimeout(this.detaching);
+      this.detaching = setTimeout(() => {
+        if (!this.lyricsOpen()) this.layer?.detach();
+      }, 900);
+      return;
+    }
+    if (bar && bar !== 'page') this.lyricsFrom = bar;
+    if (this.detaching) clearTimeout(this.detaching);
+    this.layer ??= this.overlay.create({ scrollStrategy: this.overlay.scrollStrategies.block() });
+    if (!this.layer.hasAttached()) this.layer.attach(new TemplatePortal(this.lyricsLayer(), this.viewContainer));
+    this.lyricsOpen.set(true);
+    this.pageMorph.show('lyrics-page', ['lyrics-page']);
+  }
+
+  protected placeAll(): void {
+    this.morphs.placeAll();
+    this.pageMorph.placeAll();
   }
 
   /** A press outside the open menu and its button closes it. */
@@ -438,13 +488,25 @@ export class PlayerSpacingPage {
     this.menu.set(null);
   }
 
-  /** A menu's parts as they are now: its frame the bar's stage, its box open from the bar's. */
+  /** The lyrics' page's parts: the layer the whole window, out of the button of the bar that opened it. */
+  private pageParts(): MorphParts | null {
+    const document = this.host.ownerDocument;
+    const frame = document.querySelector<HTMLElement>('.lyrics-layer');
+    const menu = frame?.querySelector<HTMLElement>('.lyrics-page');
+    const button = document.querySelector<HTMLElement>(`[data-lyrics-button="${this.lyricsFrom ?? this.mocks()[0]!.key}"]`);
+    if (!frame || !menu || !button) return null;
+    return { frame, button, menu, to: (_button, whole) => whole, radius: 0 };
+  }
+
+  /** A menu's parts as they are now: its frame the bar's stage (or the lyrics' page), its box open from the bar's. */
   private parts(key: string): MorphParts | null {
-    const [bar, kind] = key.split(':') as [string, MenuKind];
-    const barElement = this.host.querySelector<HTMLElement>(`[data-bar="${bar}"]`);
-    const frame = barElement?.closest<HTMLElement>('.stage');
-    const button = this.host.querySelector<HTMLElement>(`[data-menu-button="${key}"]`);
-    const menu = this.host.querySelector<HTMLElement>(`[data-menu="${key}"]`);
+    const [bar] = key.split(':') as [string, 'volume'];
+    const document = this.host.ownerDocument;
+    const barElement =
+      bar === 'page' ? document.querySelector<HTMLElement>('.lyrics-layer .page-dock .bar') : this.host.querySelector<HTMLElement>(`[data-bar="${bar}"]`);
+    const frame = barElement?.closest<HTMLElement>(bar === 'page' ? '.lyrics-layer' : '.stage');
+    const button = document.querySelector<HTMLElement>(`[data-menu-button="${key}"]`);
+    const menu = document.querySelector<HTMLElement>(`[data-menu="${key}"]`);
     if (!barElement || !frame || !button || !menu) return null;
     const origin = frame.getBoundingClientRect();
     const rect = barElement.getBoundingClientRect();
@@ -453,8 +515,8 @@ export class PlayerSpacingPage {
       frame,
       button,
       menu,
-      to: (_button, frameBox) => menuBox(kind, barBox, frameBox),
-      radius: kind === 'volume' ? VOLUME_MENU.radius : LYRICS_MENU.radius,
+      to: (_button, frameBox) => volumeBox(barBox, frameBox),
+      radius: VOLUME_MENU.radius,
     };
   }
 

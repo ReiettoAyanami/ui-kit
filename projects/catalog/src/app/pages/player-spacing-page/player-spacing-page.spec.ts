@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { H_MOCKS, LYRICS, PlayerSpacingPage, SPACING_MOCKS, clock, lineAt, menuBox } from './player-spacing-page';
+import { H_MOCKS, LYRICS, PlayerSpacingPage, SPACING_MOCKS, clock, lineAt, volumeBox } from './player-spacing-page';
 
 describe('PlayerSpacingPage', () => {
   it('gives the line sung at a second: the last that started, none before the first', () => {
@@ -14,13 +14,11 @@ describe('PlayerSpacingPage', () => {
     expect(clock(227)).toBe('3:47');
   });
 
-  it('puts the volume\'s menu at the bar\'s end and the lyrics\' over its middle, 8 over it, never past the frame', () => {
+  it('puts the volume\'s menu at the bar\'s end, 8 over it, never past the frame', () => {
     const bar = { x: 110, y: 312, width: 880, height: 100 };
-    const frame = { x: 0, y: 0, width: 1100, height: 452 };
-    expect(menuBox('volume', bar, frame)).toEqual({ x: 990 - 288, y: 312 - 8 - 56, width: 288, height: 56 });
-    expect(menuBox('lyrics', bar, frame)).toEqual({ x: 110 + (880 - 560) / 2, y: 312 - 8 - 288, width: 560, height: 288 });
-    const narrow = menuBox('lyrics', { x: 12, y: 312, width: 366, height: 100 }, { x: 0, y: 0, width: 390, height: 452 });
-    expect(narrow.width).toBe(374);
+    expect(volumeBox(bar, { x: 0, y: 0, width: 1100, height: 452 })).toEqual({ x: 990 - 288, y: 312 - 8 - 56, width: 288, height: 56 });
+    const narrow = volumeBox({ x: 12, y: 312, width: 200, height: 100 }, { x: 0, y: 0, width: 260, height: 452 });
+    expect(narrow.width).toBe(244);
     expect(narrow.x).toBe(8);
   });
 
@@ -107,21 +105,24 @@ describe('PlayerSpacingPage', () => {
     }
   });
 
-  it('pressed, the lyrics button opens every line with the one sung now lit; a line plays from there; Escape closes', () => {
-    const { fixture, page } = make();
-    const dock = page.querySelector('[data-bar="h"]')!.closest('.stage')!;
-    dock.querySelector<HTMLButtonElement>('.lyrics-button')!.click();
+  it('pressed, the lyrics button opens the lyrics\' page over the window with the bar H; a line plays from there; Escape closes', () => {
+    const { fixture, page } = make('h');
+    page.querySelector<HTMLButtonElement>('[data-bar="h"] .lyrics-button')!.click();
     fixture.detectChanges();
-    expect(dock.querySelector('.lyrics-button')!.classList).toContain('x');
-    const menu = dock.querySelector('[data-menu="h:lyrics"]')!;
-    expect(menu.querySelectorAll('.verse').length).toBe(LYRICS.length);
-    expect(menu.querySelector('.verse.sung-now')!.textContent!.trim()).toBe('Cold on my fingers, warm in my hand');
-    menu.querySelectorAll<HTMLButtonElement>('.verse')[0]!.click();
+    const layer = document.querySelector('.lyrics-layer')!;
+    expect(layer.classList).toContain('open');
+    expect(layer.querySelectorAll('.verse').length).toBe(LYRICS.length);
+    expect(layer.querySelector('.verse.sung-now')!.textContent!.trim()).toBe('Cold on my fingers, warm in my hand');
+    // the bar H at its foot, its lyrics button the one that closes
+    expect(layer.querySelector('.page-dock.h .bar')).not.toBeNull();
+    expect(layer.querySelector('.lyrics-button')!.getAttribute('aria-label')).toBe('Close lyrics');
+    layer.querySelectorAll<HTMLButtonElement>('.verse')[0]!.click();
     fixture.detectChanges();
-    expect(menu.querySelector('.verse.sung-now')!.textContent!.trim()).toBe(LYRICS[0]![1]);
-    expect(dock.querySelector('[data-bar="h"] .time')?.textContent?.trim()).toBe('0:10');
-    page.ownerDocument.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(layer.querySelector('.verse.sung-now')!.textContent!.trim()).toBe(LYRICS[0]![1]);
+    expect(page.querySelector('[data-bar="h"] .time')?.textContent?.trim()).toBe('0:10');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
-    expect(dock.querySelector('.lyrics-button')!.getAttribute('aria-expanded')).toBe('false');
+    expect(layer.classList).not.toContain('open');
+    fixture.destroy();
   });
 });

@@ -513,33 +513,57 @@
   text-align: right;
 }
 
-/* ---- the lyrics' menu as Spotify's: its glass in the song's colour (the tint much stronger), every line large and
-   bold, the one sung now white, those sung a little dim, those to come dim; the line sung now a third of the way down,
-   the list fading at its edges ---- */
+/* ---- the lyrics' page (lenzi, 2026-12-11: "clicking it will directly show the page, no popup an actual page like
+   spotify", "with the new bar of course"): over the whole window, out of the lyrics' button as iOS opens an app; in the
+   song's colour, every line large and bold, the one sung now white, those sung a little less, those to come dark (as
+   Spotify's); the line sung now a third of the way down; the bar H at its foot ---- */
 
-.lyrics-menu .glass {
-  --tint: 55%;
+.lyrics-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.lyrics-layer.open {
+  pointer-events: auto;
+}
+
+.lyrics-page {
+  z-index: 1;
+  box-shadow: none;
+  /* the song's colour, deep as Spotify's (the theme's violet, darkened with the page's ground) */
+  background-color: color-mix(in srgb, var(--mat-sys-primary-container) 62%, var(--mat-sys-surface));
+}
+
+.lyrics-page .ghost {
+  color: var(--mat-sys-on-primary-container);
 }
 
 .all {
   box-sizing: border-box;
   height: 100%;
-  padding: 24px 20px 96px;
+  padding: 96px 48px 50vh;
   overflow-y: auto;
   scrollbar-width: none;
-  mask-image: linear-gradient(transparent, #000 48px, #000 calc(100% - 64px), transparent);
+  /* faded at the top, and at the foot behind the bar */
+  mask-image: linear-gradient(transparent, #000 72px, #000 calc(100% - 200px), transparent calc(100% - 48px));
+}
+
+.verses {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  max-width: 960px;
+  margin: 0 auto;
 }
 
 .verse {
-  display: block;
-  width: 100%;
-  padding: 4px 8px;
+  padding: 4px 0;
   border: 0;
-  border-radius: 8px;
-  font: var(--mat-sys-headline-small);
+  font: var(--mat-sys-headline-large);
   font-weight: 800;
-  letter-spacing: -0.01em;
-  color: color-mix(in srgb, var(--mat-sys-on-surface) 38%, transparent);
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, var(--mat-sys-scrim) 62%, transparent);
   text-align: start;
   background: none;
   cursor: pointer;
@@ -547,7 +571,7 @@
 }
 
 .verse.gone {
-  color: color-mix(in srgb, var(--mat-sys-on-surface) 70%, transparent);
+  color: color-mix(in srgb, var(--mat-sys-on-surface) 72%, transparent);
 }
 
 .verse.sung-now {
@@ -558,8 +582,46 @@
 .verse:focus-visible {
   color: var(--mat-sys-on-surface);
   text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+  outline: none;
+}
+
+/* the bar H at the window's foot, over the page, coming up as it opens */
+.page-dock {
+  position: absolute;
+  z-index: 2;
+  bottom: 24px;
+  left: 50%;
+  width: min(880px, calc(100% - 32px));
+  opacity: 0;
+  translate: -50% 32px;
+  transition:
+    opacity 200ms ease,
+    translate 200ms ease;
+}
+
+.open .page-dock {
+  opacity: 1;
+  translate: -50% 0;
+  transition:
+    opacity 260ms ease 160ms,
+    translate 420ms cubic-bezier(0.3, 1.35, 0.5, 1) 160ms;
+}
+
+.lyrics-layer .morph:not(.lyrics-page) {
+  z-index: 3;
+}
+
+@media (max-width: 599px) {
+  .all {
+    padding-inline: 24px;
+  }
+
+  .verse {
+    font: var(--mat-sys-headline-small);
+    font-weight: 800;
+  }
 }
 
 /* ---- its button a ✕ while its menu is out (Menu open's): its icon turns away as the ✕ turns in, on a spring ---- */
@@ -710,7 +772,8 @@
   .wave,
   .face,
   .close,
-  .verse {
+  .verse,
+  .page-dock {
     transition: none !important;
   }
 }
