@@ -52,13 +52,15 @@ describe('PageBackground', () => {
     return { fixture, page, go, phone };
   }
 
-  it("every page has the same blobs, the hero's with its few fish (2026-12-10), a phone the lighter ones; the scene maker none", async () => {
+  it("every page has the same blobs, the hero's, no boids (2026-12-11: \"rimuovi i pesciolini\", \"rimuovi i boidi\"), a phone the lighter ones; the scene maker none", async () => {
     const { page, go, phone } = await open();
     phone.set(false);
     await go('/');
-    expect(page.querySelector('lenzi-blob-flock-background')).not.toBeNull();
+    expect(page.querySelector('lenzi-blob-background')).not.toBeNull();
+    expect(page.querySelector('lenzi-blob-flock-background')).toBeNull();
     await go('/components');
-    expect(page.querySelector('lenzi-blob-flock-background')).not.toBeNull();
+    expect(page.querySelector('lenzi-blob-background')).not.toBeNull();
+    expect(page.querySelector('lenzi-blob-flock-background')).toBeNull();
 
     phone.set(true);
     await go('/components');
