@@ -19,8 +19,8 @@ bottom; and "i pezzi nuovi ... nel kit").
   under it (never joined by "·"; a tap opens what plays, as the cover's), previous, play and next in the middle (play
   in the middle of the bar), and shuffle, repeat, the volume and the lyrics at the end. On the second the wave of where
   it is, as wide as all of it, with its times. The cover 76, square, as tall as both lines, corner 12.
-- **Liquid Glass** behind it, bending whatever the app, a little blur, a thin violet tint over a dark veil (the H
-  mockup's: "riduci un po' la tinta viola dev'essere sottile"); no border (highlights or a border, never both).
+- **Liquid Glass** behind it, bending whatever the app, a little blur, a thin deep violet tint over a dark veil (the H
+  mockup's: "riduci un po' la tinta viola dev'essere sottile"; 2026-12-11: "Viola piú scuro sulla barra centrale"); no border (highlights or a border, never both).
 - **Play white**, as the knobs, 40 (its icon 28); the other buttons 40 (icons 24), **each on a solid circle**
   (lenzi, 2026-12-11: "metti ogni icona su un cerchio solido"). Shuffle and repeat on are in the accent, with a dot
   under them; repeat goes off, all, one.
