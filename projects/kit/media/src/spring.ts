@@ -166,6 +166,9 @@ export class MorphMenus {
       height: `${box.height}px`,
       borderRadius: `${radius}px`,
       visibility: out ? 'visible' : 'hidden',
+      // as it lands in its button it melts into it, as iOS's apps do: a solid colour would blink out at the end (lenzi,
+      // 2026-12-11: "il colore della finestra lampeggia dopo la chiusura"); grown from another box, solid from the start
+      opacity: parts.from ? '1' : String(smooth(0, 0.3, p)),
     });
     // the button's icon becomes the menu: it fades as what the menu holds comes, grown from the button's size
     const ghost = parts.menu.querySelector<HTMLElement>('.ghost');
