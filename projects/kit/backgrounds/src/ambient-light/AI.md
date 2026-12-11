@@ -2,7 +2,9 @@
 
 - Import `LenziLit` from `@lenzi/ui-kit/backgrounds` and put `lenziLit` on the surface (a `mat-card`, a
   button, a bar of the page); nothing else to wire.
-- Never call `LenziAmbientLight` from an app: the backgrounds feed it, the directive reads it.
+- Never call `LenziAmbientLight` from an app: the backgrounds feed it, the directive reads it. The one exception is
+  `watch(listener)`, for a piece that must follow what is behind it (the frosted home's mask: lenzi, 2026-12-11,
+  "in base agli oggetti dietro e al contrasto"); stop it when the piece goes.
 - Do not light every card by default: ask, or follow the app's design; a solid card stays solid.
 - Over a background, light the page's own surfaces (cards, panels, a card's ⋮) and only while the background is
   there: `lit = lenziOverBackground()` and `[lenziLit]="lit()"` (RULES.md, 2026-11-17; `glass-page/AI.md`). Not what is inside them. A surface that sets its

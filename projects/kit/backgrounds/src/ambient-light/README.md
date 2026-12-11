@@ -52,7 +52,7 @@ and color").
 | directive | `[lenziLit]` | the element turns into a lit surface |
 | input | `lenziLit` | `boolean`, `true`: lit; `false`, the surface without it (the attribute alone: `true`) |
 | input | `litOnly` | `boolean`: lit glass even in an app of Liquid Glass (the attribute alone: `true`) |
-| service | `LenziAmbientLight` | `wanted`, `attach(surface)`, `shine(...)`, `dim(source)`: used by the backgrounds |
+| service | `LenziAmbientLight` | `wanted`, `attach(surface)`, `shine(...)`, `dim(source)`: used by the backgrounds; `watch(listener)`: the light picture behind the page (`pixels`, `width`, `height`, `area` on the screen) as each background gives it, for a piece that must follow what is behind it (the frosted home's mask, 2026-12-11) |
 | variable | `--lenzi-lit-glass` | `46%`: how much of its colour a lit surface keeps |
 | variable | `--lenzi-lit-veil` | `34%`: the light over it |
 | variable | `--lenzi-lit-rim` | `80%`: the light along its border |

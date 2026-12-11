@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
 import { LenziBento, LenziBentoTile, LenziFigure, LenziFigureGrid } from '@lenzi/ui-kit';
-import { GRAINY, GrainyRenderer, LenziGlassOption, LenziGlassSegmented, LenziGrainyLook, LenziSceneBackground, grainySpots } from '@lenzi/ui-kit/backgrounds';
+import { GRAINY, GrainyRenderer, LenziAmbientLight, LenziGlassOption, LenziGlassSegmented, LenziGrainyLook, LenziLightPicture, LenziSceneBackground } from '@lenzi/ui-kit/backgrounds';
 
 import { CATEGORIES, DOCS } from '../../registry';
 import { LowkName } from '../../shared/lowk-name/lowk-name';
@@ -13,8 +13,10 @@ import { OVERVIEW_HERO_PHONE_SCENE, OVERVIEW_HERO_SCENE } from '../../scenes';
  * The grainy gradient the frost is masked by (lenzi, 2026-12-11: "Fammi mockup sia per grainy normale, grainy nostro
  * 'dinamico', grainy nostro statico"):
  * - `css`: the common grainy gradient, CSS's way: a gradient with an SVG feTurbulence noise over it, its contrast raised;
- * - `dynamic`: the kit's grainy gradients (LenziGrainyBackground's renderer), the colours drifting, so the frost's edge
- *   breathes;
+ * - `dynamic`: the kit's grainy gradients, following what is behind (lenzi, 2026-12-11: "non come ti ho detto di renderla
+ *   dinamica (in base agli oggetti dietro e al contrasto ecc)", "Ti ho detto di non muovere la maschera a caso"): never
+ *   moved by a clock; where what is behind the band stands out from the page (a blob's contrast against it), the frost
+ *   comes in higher there, and it goes with the blob;
  * - `static`: the kit's grainy gradients, still.
  */
 export type FrostGradient = 'css' | 'dynamic' | 'static';
@@ -44,17 +46,26 @@ const MASK_FPS = 15;
 /** Frames a new mask waits on the frost not shown before that frost is shown. */
 const SWAP_FRAMES = 3;
 
+/** How softly the dynamic mask follows what is behind, seconds (most of the way in about three times this). */
+const FROST_EASE = 0.35;
+
+/** Where the mask's three spots rest: under the band's foot, reaching up to a little below its top. */
+export const FROST_SPOTS: readonly (readonly [number, number])[] = [
+  [0.17, 1.35],
+  [0.5, 1.35],
+  [0.83, 1.35],
+];
+
+/** How far a spot rises, in bands, over what stands out from the page most: the frost then whole up to the band's top. */
+export const FROST_RISE = 0.6;
+
 /**
  * The kit's grainy gradients as a mask over the band: black (clear) at the top, white (frosted) at the foot, three
- * white colours under the band's foot, reaching up to its top; their dots and their grain make the edge a frost of
- * grain, never a line (lenzi: "deve entrare come un gradient (No hard edges)").
+ * white colours at `spots` (x across the band, y down it, in bands), reaching up from under the band's foot; their
+ * dots and their grain make the edge a frost of grain, never a line (lenzi: "deve entrare come un gradient (No hard
+ * edges)").
  */
-export function frostLook(phase: number, travel: number): LenziGrainyLook {
-  const at: [number, number][] = [
-    [0.17, 1.35],
-    [0.5, 1.35],
-    [0.83, 1.35],
-  ];
+export function frostLook(spots: readonly (readonly [number, number])[] = FROST_SPOTS): LenziGrainyLook {
   return {
     ...GRAINY,
     base: [0, 0, 0],
@@ -63,9 +74,9 @@ export function frostLook(phase: number, travel: number): LenziGrainyLook {
       [1, 1, 1],
       [1, 1, 1],
     ],
-    spots: grainySpots(at, phase, travel),
-    // the band's top past their reach even when they drift up (0.12 of it): clear there, never an edge; falling
-    // almost straight (full 1.3; the kit's 2.4 holds the colour, then drops it steeply at the reach's end)
+    spots: spots.map(([x, y]) => [x, y] as [number, number]),
+    // at rest the band's top past their reach: clear there, never an edge; falling almost straight (full 1.3; the
+    // kit's 2.4 holds the colour, then drops it steeply at the reach's end)
     radius: 1.2,
     inner: 0.2,
     full: 1.3,
@@ -73,6 +84,71 @@ export function frostLook(phase: number, travel: number): LenziGrainyLook {
     blendOpacity: 1,
     grain: 0.7,
   };
+}
+
+/** A colour's relative luminance (WCAG), from 0..255 sRGB. */
+function luminanceOf(r: number, g: number, b: number): number {
+  const lin = (v: number) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+/** A box on the screen, px from the window's top left. */
+export interface FrostBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * The spots that follow what is behind: the light behind the page (the background's own picture of it, from the kit's
+ * `LenziAmbientLight.watch`) is read over the band and as far again under it, in three columns. In each, how much it
+ * stands out from the page (its contrast against `surface`, the page's luminance: nothing under 1.15:1, so that a
+ * light barely off the page never stirs it; a whole rise at 2.5:1 and over: the hero's violet blob
+ * stands at about 2:1 against the page) lifts the spot by up to FROST_RISE, and the spot goes across to where it stands out most. Nothing behind: the
+ * spots rest (FROST_SPOTS).
+ */
+export function frostSpotsFrom(light: LenziLightPicture, band: FrostBox, surface: number): [number, number][] {
+  const { pixels, width, height, area } = light;
+  const at = (x: number, y: number): number => {
+    // the light's picture at a point of the screen, read between its pixels
+    const u = Math.min(width - 1, Math.max(0, ((x - area.left) / area.width) * width - 0.5));
+    const v = Math.min(height - 1, Math.max(0, ((y - area.top) / area.height) * height - 0.5));
+    const x0 = Math.floor(u);
+    const y0 = Math.floor(v);
+    const x1 = Math.min(width - 1, x0 + 1);
+    const y1 = Math.min(height - 1, y0 + 1);
+    const fx = u - x0;
+    const fy = v - y0;
+    const lum = (px: number, py: number) => {
+      const i = (py * width + px) * 4;
+      return luminanceOf(pixels[i], pixels[i + 1], pixels[i + 2]);
+    };
+    return (lum(x0, y0) * (1 - fx) + lum(x1, y0) * fx) * (1 - fy) + (lum(x0, y1) * (1 - fx) + lum(x1, y1) * fx) * fy;
+  };
+  const COLUMNS = 8;
+  const ROWS = 8;
+  return FROST_SPOTS.map(([restX, restY], column) => {
+    let sum = 0;
+    let weighted = 0;
+    for (let i = 0; i < COLUMNS; i++) {
+      const fx = (column + (i + 0.5) / COLUMNS) / FROST_SPOTS.length;
+      for (let j = 0; j < ROWS; j++) {
+        const fy = ((j + 0.5) / ROWS) * 2;
+        const l = at(band.left + fx * band.width, band.top + fy * band.height);
+        const ratio = (Math.max(l, surface) + 0.05) / (Math.min(l, surface) + 0.05);
+        const stand = Math.min(1, Math.max(0, (ratio - 1.15) / (2.5 - 1.15)));
+        sum += stand;
+        weighted += stand * fx;
+      }
+    }
+    const share = sum / (COLUMNS * ROWS);
+    const x = sum > 1e-6 ? restX + (weighted / sum - restX) * Math.min(1, share * 2) : restX;
+    return [x, restY - FROST_RISE * share];
+  });
 }
 
 /**
@@ -148,7 +224,7 @@ export class HomeFrostPage {
     () =>
       ({
         css: 'Grainy (CSS): the common grainy gradient, a gradient with a fractal noise over it and its contrast raised; the noise is the same everywhere, so the edge is a fine even static.',
-        dynamic: 'Ours, dynamic: the kit’s grainy gradients, their dots in lumps and dust, the colours drifting slowly; the frost’s edge breathes up and down as they move.',
+        dynamic: 'Ours, dynamic: the kit’s grainy gradients following what is behind: where a blob stands out from the page, the frost comes in higher over it and goes with it; nothing moves it otherwise.',
         static: 'Ours, static: the kit’s grainy gradients, still; the same lumps and dust as dynamic, the edge where it is.',
       })[this.gradient() ?? 'dynamic'],
   );
@@ -196,10 +272,14 @@ export class HomeFrostPage {
   /** The picture each frost has, to let it go when it is replaced. */
   private readonly urls: [string | null, string | null] = [null, null];
   private run = 0;
+  /** The last light behind the page, from the scene (LenziAmbientLight.watch). */
+  private light: LenziLightPicture | null = null;
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     const ready = signal(false);
+    const stopWatching = inject(LenziAmbientLight).watch((light) => (this.light = light));
+    destroyRef.onDestroy(stopWatching);
     afterNextRender(() => {
       const element = this.screen().nativeElement as HTMLElement;
       this.canvas = this.document.createElement('canvas');
@@ -239,23 +319,60 @@ export class HomeFrostPage {
       return;
     }
     const view = this.document.defaultView;
-    const begun = view?.performance.now() ?? 0;
-    const travel = gradient === 'dynamic' ? 1 : 0;
+    if (gradient === 'static') {
+      void this.paint(frostLook(), width, height).then((url) => {
+        if (url && run === this.run) void this.swap(url, run);
+        else if (url) URL.revokeObjectURL(url);
+      });
+      return;
+    }
+    // dynamic: the spots go towards where what is behind says, softly; a mask is drawn only when they have moved
+    let shown: [number, number][] = FROST_SPOTS.map(([x, y]) => [x, y]);
+    let drawn: [number, number][] | null = null;
+    let last = view?.performance.now() ?? 0;
     const next = async () => {
       if (run !== this.run) return;
       const at = view?.performance.now() ?? 0;
-      const url = await this.paint(frostLook((at - begun) / 1000, travel), width, height);
-      if (run !== this.run) {
-        if (url) URL.revokeObjectURL(url);
-        return;
+      const target = this.behind();
+      const ease = 1 - Math.exp(-(at - last) / 1000 / FROST_EASE);
+      last = at;
+      shown = shown.map(([x, y], i) => [x + (target[i][0] - x) * ease, y + (target[i][1] - y) * ease]);
+      const moved = !drawn || shown.some(([x, y], i) => Math.abs(x - drawn![i][0]) + Math.abs(y - drawn![i][1]) > 0.002);
+      if (moved) {
+        const url = await this.paint(frostLook(shown), width, height);
+        if (run !== this.run) {
+          if (url) URL.revokeObjectURL(url);
+          return;
+        }
+        if (url) {
+          drawn = shown;
+          await this.swap(url, run);
+        }
       }
-      if (url) await this.swap(url, run);
-      if (gradient === 'dynamic') {
-        const spent = (view?.performance.now() ?? 0) - at;
-        setTimeout(next, Math.max(0, 1000 / MASK_FPS - spent));
-      }
+      const spent = (view?.performance.now() ?? 0) - at;
+      setTimeout(next, Math.max(0, 1000 / MASK_FPS - spent));
     };
     void next();
+  }
+
+  /** Where the spots should be now, from the last light behind the page and the band's place on the screen. */
+  private behind(): [number, number][] {
+    const light = this.light;
+    const frost = this.screen().nativeElement.querySelector('.frost:not(.waiting)') as HTMLElement | null;
+    if (!light || !frost) return FROST_SPOTS.map(([x, y]) => [x, y]);
+    const box = frost.getBoundingClientRect();
+    return frostSpotsFrom(light, { left: box.left, top: box.top, width: box.width, height: this.bandHeight() }, this.surface());
+  }
+
+  /** The page's luminance, under the frost (the screen's colour). */
+  private surface(): number {
+    const colour = getComputedStyle(this.screen().nativeElement).backgroundColor.match(/[\d.]+/g)?.map(Number);
+    if (!colour || colour.length < 3) return 0.015;
+    const lin = (v: number) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * lin(colour[0]) + 0.7152 * lin(colour[1]) + 0.0722 * lin(colour[2]);
   }
 
   /** One mask, drawn by the kit's renderer, as a picture's address, decoded before it is shown (no blink). */

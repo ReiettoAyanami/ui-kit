@@ -8,6 +8,14 @@ export interface LenziLightArea {
   height: number;
 }
 
+/** A background's light as it was given: r, g, b, a for `width` × `height` px, top row first, over `area` on the screen. */
+export interface LenziLightPicture {
+  pixels: Uint8Array;
+  width: number;
+  height: number;
+  area: LenziLightArea;
+}
+
 /**
  * The light a glowing background sheds on the page (lenzi, 2026-11-13: "the glow in the light should
  * behave like the youtube backlight feature where elements get slightly alominated by it"). The
@@ -33,10 +41,24 @@ export class LenziAmbientLight {
   private placing: number | null = null;
   private listening = false;
   private readonly onMove = () => this.placeSoon();
+  /** What follows the light itself (`watch`). */
+  private readonly watchers = new Set<(light: LenziLightPicture) => void>();
 
-  /** Whether a surface wants the light: a background reads its light back only then. */
+  /** Whether a surface, or a watcher, wants the light: a background reads its light back only then. */
   get wanted(): boolean {
-    return this.surfaces.size > 0;
+    return this.surfaces.size > 0 || this.watchers.size > 0;
+  }
+
+  /**
+   * Follows the light behind the page, as each background gives it (a few times a second, while it moves): for a piece
+   * that must know what is behind it (2026-12-11, the frosted home's mask: lenzi, "in base agli oggetti dietro e al
+   * contrasto"). Gives back how to stop.
+   */
+  watch(listener: (light: LenziLightPicture) => void): () => void {
+    this.watchers.add(listener);
+    return () => {
+      this.watchers.delete(listener);
+    };
   }
 
   /** A surface wants the light (`lenziLit` calls it). Gives back how to stop. */
@@ -64,6 +86,11 @@ export class LenziAmbientLight {
       const value = parseFloat(root?.getPropertyValue(name) ?? '');
       return Number.isFinite(value) ? Math.min(1, Math.max(0, value / 100)) : otherwise;
     };
+    if (this.watchers.size) {
+      const light = { pixels, width, height, area: area() };
+      for (const listener of this.watchers) listener(light);
+    }
+    if (!this.surfaces.size) return;
     const share = withLamps ? amount('--lenzi-lit-picture-veil', 0.5) : 1;
     const veil = this.encode(pixels, width, height, amount('--lenzi-lit-veil', 0.34) * share);
     const rim = veil ? this.encode(pixels, width, height, amount('--lenzi-lit-rim', 0.8)) : null;
