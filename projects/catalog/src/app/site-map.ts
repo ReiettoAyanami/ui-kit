@@ -56,6 +56,9 @@ export const SITE = [
   { path: 'list-layouts', title: 'List layouts', mockup: "The list's entries laid out and spaced in several ways." },
   // the home with grainy gradients, a mockup (lenzi, 2026-12-07: "Fammi un mockup per introdurre dei grainy gradients nella
   // home")
+  // the background under the hero turned to frosted glass through a grainy gradient (lenzi, 2026-12-11: "fammi dei
+  // mockup per uno sfondo-blur che appare come un gradient ... l-intento é farlo sembrare frosted glass")
+  { path: 'home-frost', title: 'Home frost', mockup: 'The home frosted under its hero, the frost coming in through a grainy gradient: CSS’s, ours dynamic, ours static.' },
   { path: 'home-grainy', title: 'Home grainy', mockup: 'The home with grainy gradients: smoke, ink, grainy blobs, Orb.' },
   // the catchphrase under the name in other faces, a mockup (lenzi, 2026-12-10: "fammi diversi mockup con diversi font")
   { path: 'lowk-fonts', title: 'Lowk fonts', mockup: 'The catchphrase under the name in other faces.' },

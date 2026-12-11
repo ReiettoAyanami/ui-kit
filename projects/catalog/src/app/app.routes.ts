@@ -28,6 +28,7 @@ const PAGES: Record<SitePath, Pick<Route, 'loadComponent' | 'data'>> = {
   'ai-rules': { loadComponent: markdownPage, data: { kind: 'ai' } },
   variables: { loadComponent: () => import('./pages/variables-page/variables-page').then((m) => m.VariablesPage) },
   highlights: { loadComponent: () => import('./pages/highlights-page/highlights-page').then((m) => m.HighlightsPage) },
+  'home-frost': { loadComponent: () => import('./pages/home-frost-page/home-frost-page').then((m) => m.HomeFrostPage) },
   'home-grainy': { loadComponent: () => import('./pages/home-grainy-page/home-grainy-page').then((m) => m.HomeGrainyPage) },
   'lowk-fonts': { loadComponent: () => import('./pages/lowk-fonts-page/lowk-fonts-page').then((m) => m.LowkFontsPage) },
   mockups: { loadComponent: () => import('./pages/mockups-page/mockups-page').then((m) => m.MockupsPage) },

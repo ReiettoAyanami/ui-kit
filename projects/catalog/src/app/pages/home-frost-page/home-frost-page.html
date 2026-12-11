@@ -1,0 +1,120 @@
+<!-- Frosted home (lenzi, 2026-12-11): from under "Scroll to explore" the background turns to frosted glass, coming in
+     through a grainy gradient, never an edge; three gradients for the mask. -->
+<main class="page">
+  <p class="lead">
+    From under “Scroll to explore” what is behind the page turns to frosted glass. It comes in through a grainy gradient,
+    so it starts as a few grains of frost and thickens into whole frost further down, never along a line. Scroll the screen to see
+    it rise over the blobs; choose which grainy gradient cuts it, and look at the mask itself.
+  </p>
+
+  <div class="choices">
+    <lenzi-glass-segmented label="Gradient" [options]="gradients" [(value)]="gradient" />
+    <lenzi-glass-segmented label="Frost" [options]="blurs" [(value)]="blur" />
+    <lenzi-glass-segmented label="Show" [options]="views" [(value)]="view" />
+    <button mat-button type="button" class="whole" (click)="full.set(true)">
+      <mat-icon aria-hidden="true">open_in_full</mat-icon>Whole window
+    </button>
+  </div>
+
+  <section #screen class="screen lenzi-backdrop" [class.full]="full()" aria-label="The home, frosted under its hero">
+    <!-- the hero's blobs behind the page, fixed to the screen: the page scrolls over them as over the home's background -->
+    <div class="layer lenzi-backdrop" aria-hidden="true">
+      <lenzi-scene [scene]="heroScene" [phoneScene]="heroPhoneScene" fill="box" />
+    </div>
+
+    <div class="scroller">
+      <div class="content">
+        <!-- the frost: from the hero's foot to the page's end, cut by the grainy band at its top, whole under it -->
+        @if (band(); as image) {
+          <div
+            class="frost"
+            aria-hidden="true"
+            [class.see-mask]="view() === 'mask'"
+            [style.top.px]="frostTop()"
+            [style.--band]="image"
+            [style.--band-height.px]="bandHeight()"
+            [style.--frost-blur.px]="blurPx()"
+          ></div>
+        }
+
+        <div class="stage" [style.zoom]="stage().scale">
+          <!-- the overview's hero, as it is (overview-page.html) -->
+          <section class="hero" [style.min-height.px]="heroHeight()">
+            <div class="hero-words">
+              <app-lowk-name />
+              <span class="explore"><span class="rule" aria-hidden="true"></span>Scroll to explore<mat-icon aria-hidden="true">south</mat-icon></span>
+            </div>
+            <div class="hero-side">
+              <p class="hero-lead">
+                Lenzi's own web kit: Angular Material 3 reworked into glass and violet, and the rules every app follows, so
+                every app looks and behaves the same.
+              </p>
+              <lenzi-figure-grid class="hero-figures">
+                <lenzi-figure label="Components" [value]="components" />
+                <lenzi-figure label="Categories" [value]="categories" />
+              </lenzi-figure-grid>
+              <div class="actions">
+                <button mat-flat-button type="button" tabindex="-1">Open the components<mat-icon iconPositionEnd aria-hidden="true">north_east</mat-icon></button>
+                <code class="command">ng add &#64;lenzi/ui-kit</code>
+                <button mat-button type="button" tabindex="-1">Copy</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- its tiles, their words only -->
+          <lenzi-bento class="tiles">
+            <lenzi-bento-tile class="tile" [span]="6">
+              <span class="head"><mat-icon class="icon" aria-hidden="true">landscape</mat-icon><span class="name">Scenes</span></span>
+              <span class="words">Glowing backgrounds as data: blobs, boids and blob-boids.</span>
+            </lenzi-bento-tile>
+            <lenzi-bento-tile class="tile" [span]="6" [rows]="2">
+              <span class="name large">Components</span>
+              <lenzi-figure-grid class="numbers">
+                <lenzi-figure label="Pages" [value]="components" />
+                <lenzi-figure label="Categories" [value]="categories" />
+              </lenzi-figure-grid>
+              <span class="words">These are the kit's own controls, live: try them.</span>
+            </lenzi-bento-tile>
+            <lenzi-bento-tile class="tile" [span]="3">
+              <span class="head"><mat-icon class="icon" aria-hidden="true">tune</mat-icon><span class="name">Variables</span></span>
+              <span class="words">What each one is for, its value and why.</span>
+            </lenzi-bento-tile>
+            <lenzi-bento-tile class="tile" [span]="3" [rows]="2">
+              <span class="name">The cat</span>
+              <span class="words">Pet it.</span>
+            </lenzi-bento-tile>
+            <lenzi-bento-tile class="tile" [span]="3">
+              <span class="head"><mat-icon class="icon" aria-hidden="true">rule</mat-icon><span class="name">Rules</span></span>
+              <span class="words">The look and the behaviour every app follows.</span>
+            </lenzi-bento-tile>
+            <lenzi-bento-tile class="tile" [span]="3">
+              <span class="head"><mat-icon class="icon" aria-hidden="true">smart_toy</mat-icon><span class="name">AI rules</span></span>
+              <span class="words">How Claude works with the kit, and how an app takes it.</span>
+            </lenzi-bento-tile>
+            <lenzi-bento-tile class="tile" [span]="3">
+              <span class="head"><mat-icon class="icon" aria-hidden="true">inventory_2</mat-icon><span class="name">Libraries</span></span>
+              <span class="words">Every library the apps use, its version and its rules.</span>
+            </lenzi-bento-tile>
+            <lenzi-bento-tile class="tile changes" [span]="12">
+              <span class="name">What changed</span>
+              <span class="words">The last saves from the catalog, newest first.</span>
+            </lenzi-bento-tile>
+          </lenzi-bento>
+        </div>
+      </div>
+    </div>
+
+    @if (full()) {
+      <button mat-flat-button type="button" class="close" (click)="full.set(false)">
+        <mat-icon aria-hidden="true">close_fullscreen</mat-icon>Close
+      </button>
+    }
+  </section>
+
+  <div class="about">
+    <p class="about-words">{{ about() }}</p>
+    @if (unavailable()) {
+      <p class="about-words">No WebGL here: the kit’s grainy gradients cannot be drawn, so the band is a plain gradient.</p>
+    }
+  </div>
+</main>

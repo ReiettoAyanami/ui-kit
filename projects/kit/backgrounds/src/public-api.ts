@@ -47,6 +47,8 @@ export {
   GRAINY_MIXES,
   GRAINY_MAX_COLOURS,
   grainySpots,
+  GrainyRenderer,
+  type LenziGrainyLook,
   type LenziGrainyBlend,
   type LenziGrainyMix,
 } from './engine/grainy';

@@ -12,3 +12,7 @@
   effect) to animate it; change `travel` and `speed`.
 - Look at it before presenting: render the page headless at density 1 and 2 and zoom on the dots (the brain's notes on
   headless renders); a change to the grain is judged by eye at the pixel.
+- Drawing the grainy gradients somewhere other than behind a page or a box (a picture to use as a mask, lenzi
+  2026-12-11's frosted home): `GrainyRenderer.create(canvas)` and `draw(look, width, height, dpr)` on a canvas of your
+  own, the look's colours already sRGB 0..1 (`LenziGrainyLook`), `grainySpots` for where they are at a moment; never
+  copy the shaders.

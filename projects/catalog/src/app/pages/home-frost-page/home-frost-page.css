@@ -1,0 +1,290 @@
+/* The page: the choices, the screen with the home on it, what the chosen gradient does. */
+.page {
+  box-sizing: border-box;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 32px;
+  }
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 24px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+
+/* a choice wider than the row scrolls by itself, so the page never scrolls sideways */
+.own-row {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.whole {
+  margin-left: auto;
+}
+
+/* The screen: a window of the home, 16:10, the page's colour under the grain; its page scrolls inside it. At the whole
+   window it covers everything, square. */
+.screen {
+  aspect-ratio: 16 / 10;
+  max-height: 78vh;
+  width: 100%;
+  border-radius: var(--lenzi-widget-radius);
+  border: var(--lenzi-border) solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface);
+}
+
+@media (max-width: 599px) {
+  .screen {
+    aspect-ratio: 9 / 16;
+    max-height: 80svh;
+  }
+}
+
+.screen.full {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: auto;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+}
+
+.scroller {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* as tall as the page on the screen: the grain that scrolls is laid against it */
+.content {
+  position: relative;
+}
+
+/* a picture behind the page, fixed to the screen; the upper one blended into the lower one (its mix-blend-mode) */
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* The home, at a window's width (zoomed to the screen: its layout as the home's, its px smaller) */
+.stage {
+  position: relative;
+  box-sizing: border-box;
+  padding: 8px 48px 48px;
+}
+
+@media (max-width: 599px) {
+  .stage {
+    padding: 8px 12px 32px;
+  }
+}
+
+/* The hero, as the overview's (overview-page.css) on a window 1440 px wide: two halves parted by a hairline, the name
+   at the bottom of the left one, the words, the numbers and the actions low on the right. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-bottom: 48px;
+}
+
+.hero-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 28px;
+  padding: 0 32px 8px 0;
+}
+
+app-lowk-name {
+  align-self: flex-start;
+  font-size: 158px;
+}
+
+.explore {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.explore .rule {
+  width: 32px;
+  height: 1px;
+  background: var(--mat-sys-outline-variant);
+}
+
+.explore mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+}
+
+.hero-side {
+  display: flex;
+  max-width: 640px;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 28px;
+  padding: 0 0 8px 40px;
+  border-left: 1px solid color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+}
+
+.hero-lead {
+  max-width: 56ch;
+  margin: 0;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.hero-figures,
+.numbers {
+  max-width: 360px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 4px;
+}
+
+.command {
+  font: var(--mat-sys-body-medium);
+  font-family: 'Roboto Mono', monospace;
+  color: var(--mat-sys-tertiary);
+  overflow-wrap: anywhere;
+}
+
+/* a phone: one column, the picture on top, the words under it (as the overview's) */
+@media (max-width: 599px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 46svh;
+    gap: 28px;
+  }
+
+  .hero-words {
+    padding: 0;
+  }
+
+  app-lowk-name {
+    font-size: clamp(72px, 11vw, 200px);
+  }
+
+  .hero-side {
+    padding: 0;
+    border-left: 0;
+  }
+}
+
+/* the tiles, as wide as the overview's */
+/* across the whole page, as the overview's (2026-12-10) */
+.tiles {
+  display: block;
+}
+
+.tile {
+  gap: 8px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.icon {
+  flex: none;
+  color: var(--mat-sys-primary);
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.name.large {
+  font: var(--mat-sys-headline-small);
+  font-weight: 700;
+}
+
+.words {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.about {
+  margin-top: 16px;
+}
+
+.about-words {
+  max-width: 80ch;
+  margin: 4px 0 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* the last tile, so that the page goes on under the frost */
+.changes {
+  min-height: 220px;
+}
+
+/* ---- the frost (lenzi, 2026-12-11: "l-intento é farlo sembrare frosted glass"): what is behind the page blurred,
+   a little brighter and more saturated, from the hero's foot to the page's end. The grainy band at its top cuts it
+   (white frosted, black clear, its luminance), the rest of it whole. ---- */
+.frost {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(1.5) brightness(1.08);
+  backdrop-filter: blur(var(--frost-blur)) saturate(1.5) brightness(1.08);
+  background: rgb(255 255 255 / 0.04);
+  /* the band, and the whole frost under it coming in over the band's last third (so they meet without a seam) */
+  mask-image: var(--band), linear-gradient(#000 calc(var(--band-height) * 0.65), #fff var(--band-height));
+  mask-mode: luminance;
+  mask-size: 100% var(--band-height), 100% 100%;
+  mask-position: 0 0, 0 0;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/* The mask: the mask itself, white where it frosts */
+.frost.see-mask {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #fff;
+}

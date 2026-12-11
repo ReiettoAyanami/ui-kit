@@ -17,7 +17,7 @@ describe('the pages of the catalog', () => {
   it('the catalog itself is always public: the overview, the components, each piece; so is the Admin page', () => {
     const toggled = pages.filter((page) => !page.always && !page.admin).map((page) => page.key);
     // the highlights' page (2026-12-01) is the admin's to hide, as the variables' it tunes
-    expect(toggled.sort()).toEqual(['ai-rules', 'highlights', 'history', 'home-grainy', 'libraries', 'list-layouts', 'list-lens', 'lowk-fonts', 'menu-open', 'mockups', 'player-glass', 'player-layouts', 'player-spacing', 'rules', 'tab-lens', 'variables']);
+    expect(toggled.sort()).toEqual(['ai-rules', 'highlights', 'history', 'home-frost', 'home-grainy', 'libraries', 'list-layouts', 'list-lens', 'lowk-fonts', 'menu-open', 'mockups', 'player-glass', 'player-layouts', 'player-spacing', 'rules', 'tab-lens', 'variables']);
     // the mockups and their list are public, the admin's to hide (2026-12-10: "prima mettile pubbliche"); none private yet
     const adminOnly = pages.filter((page) => page.admin).map((page) => page.key);
     expect(adminOnly).toEqual([]);
