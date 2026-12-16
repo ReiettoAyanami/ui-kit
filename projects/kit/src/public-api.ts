@@ -27,6 +27,7 @@ export * from './lib/card-menu/card-menu';
 export * from './lib/preview-card/preview-card';
 
 // Showing data
+export * from './lib/marquee/marquee';
 export * from './lib/figure/figure';
 export * from './lib/figure/figure-grid';
 export * from './lib/delta/delta';

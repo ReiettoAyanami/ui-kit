@@ -1,0 +1,285 @@
+/* Spowk's home as a mosaic, one layout (lenzi, 2026-12-15, for this home the table rule does not hold: "Home a
+   mosaico, 'un po' de fuori'"); every card is the kit's. */
+:host {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* a media home's sections in the kit's title font (RULES.md, Typography) */
+.section-title {
+  margin: 16px 0 0;
+  font-family: var(--lenzi-font-title);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.section-title:first-child {
+  margin-top: 0;
+}
+
+.mosaic {
+  display: grid;
+  gap: 12px;
+}
+
+.cell {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* A: a fixed editorial pattern, 6 columns by 3 rows */
+.bento {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 170px);
+  grid-template-areas:
+    'a a b c c d'
+    'a a b e f d'
+    'g g g e f h';
+}
+
+/* A small, going on sideways: its pattern a page of 8, the pages in a row that scrolls, each snapping to the start */
+.strip {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 0 16px 0 0;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  /* no scroll bar: the arrows say there is more (lenzi, 2026-12-15: "metti una > al posto dello scroll") */
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.strip-frame {
+  position: relative;
+  min-width: 0;
+}
+
+/* ">" at the right edge while there is more after, "<" at the left once it moved on: white rounds as the cards' Play,
+   a little larger, over the cards' middle */
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: white;
+  color: black;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  translate: 0 -50%;
+  transition: scale 150ms;
+}
+
+.arrow:hover {
+  scale: 1.08;
+}
+
+.arrow:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.arrow.on {
+  right: 8px;
+}
+
+.arrow.back {
+  left: 8px;
+}
+
+.arrow mat-icon {
+  width: 28px;
+  height: 28px;
+  font-size: 28px;
+}
+
+/* A's rhythm on 5 columns, so that no cell is narrower than about 150 px (6 were too narrow for a title): a big square,
+   a tall one, wide ones */
+.strip-page {
+  flex: none;
+  width: 790px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 140px);
+  grid-template-areas:
+    'a a b c c'
+    'a a d e f'
+    'g g d h h';
+  gap: 10px;
+  scroll-snap-align: start;
+}
+
+/* proposal (spowk-strip, until lenzi chooses): A's same pattern made as wide as the strip, so no card is cut at its
+   edge; the pattern never changes, only its columns narrow */
+.strip-page.fit {
+  width: 100%;
+}
+
+/* the strip with no low cell: 7 a page, a big square and six taller than wide */
+.strip-page.tall {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 190px);
+  grid-template-areas:
+    'a a b c d'
+    'a a e f g';
+}
+
+:host([data-mosaic='strip']) .section-title,
+:host([data-mosaic='strip-tall']) .section-title {
+  font-size: 24px;
+}
+
+/* B: the big one is what plays, 4 columns by 3 rows */
+.playing {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 200px;
+  grid-auto-flow: dense;
+}
+
+.playing .big {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.playing .wide {
+  grid-column: span 2;
+}
+
+/* B's cells growing on Play: the transition's pseudo-elements live on the document, not in this component, so the
+   rules leave its scope (::ng-deep; in its scope they never applied, lenzi 2026-12-15: "foto album ancora buggate");
+   only B's cells (their view-transition-class), their pictures cut to the cell as it grows, never stretched or spilling */
+::ng-deep ::view-transition-group(*.spowk-cell) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.3, 1.2, 0.5, 1);
+  overflow: clip;
+  border-radius: 16px;
+}
+
+::ng-deep ::view-transition-old(*.spowk-cell),
+::ng-deep ::view-transition-new(*.spowk-cell) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* C: thrown on the table, 5 columns by 3 rows (two big, one wide), each a little tilted and nudged, touching but
+   never over another's words */
+.collage {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 180px);
+  grid-template-areas:
+    'a a b c c'
+    'a a d c c'
+    'e f f g h';
+  gap: 14px;
+  padding: 12px 8px 20px;
+}
+
+.collage .cell {
+  position: relative;
+  rotate: var(--tilt, 0deg);
+  translate: 0 var(--nudge, 0px);
+  transition:
+    rotate 260ms cubic-bezier(0.3, 1.4, 0.5, 1),
+    scale 260ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.collage .cell:hover,
+.collage .cell:focus-within {
+  z-index: 2;
+  rotate: 0deg;
+  scale: 1.04;
+}
+
+:host([data-mosaic='collage']) .section-title {
+  position: relative;
+  z-index: 3;
+  margin-bottom: -22px;
+  font-size: 44px;
+  rotate: -2deg;
+  transform-origin: left;
+}
+
+@media (max-width: 599px) {
+
+  .section-title {
+    font-size: 28px;
+  }
+
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(7, 140px);
+    grid-template-areas:
+      'a a'
+      'a a'
+      'b c'
+      'b e'
+      'd d'
+      'f g'
+      'h h';
+  }
+
+  .playing {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 150px;
+  }
+
+  .collage {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(8, 140px);
+    grid-template-areas:
+      'a a'
+      'a a'
+      'b d'
+      'c c'
+      'c c'
+      'e g'
+      'f f'
+      'h h';
+  }
+
+  :host([data-mosaic='collage']) .section-title {
+    font-size: 34px;
+  }
+
+  .strip-page.tall {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(4, 150px);
+    grid-template-areas:
+      'a a b'
+      'a a c'
+      'd e f'
+      'g . .';
+  }
+
+  /* the strip keeps A's own pattern on a phone, a page a little narrower than the screen */
+  .strip-page {
+    width: 86vw;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(5, 112px);
+    grid-template-areas:
+      'a a b'
+      'a a c'
+      'd e e'
+      'f e e'
+      'g g h';
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collage .cell {
+    transition: none;
+  }
+}

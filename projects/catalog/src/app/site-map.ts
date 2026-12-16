@@ -54,6 +54,9 @@ export const SITE = [
   { path: 'list-lens', title: 'List lens', mockup: "The showcase's list with the tab bar's lens." },
   // the list's entries laid out and spaced in several ways (lenzi, 2026-12-06: "fammi una pagina con diverse impaginazioni")
   { path: 'list-layouts', title: 'List layouts', mockup: "The list's entries laid out and spaced in several ways." },
+  // when a card's title too long slides on its one line (lenzi, 2026-12-15, Spowk's cards: "metti testo scorrevole su una
+  // sola linea con fade ambo i lati se il titolo é troppo lungo"), the kit's LenziMarquee
+  { path: 'marquee', title: 'Title marquee', mockup: "A card's title too long on one line, sliding and faded at its sides: always, while pointed at, or while it plays." },
   // the home with grainy gradients, a mockup (lenzi, 2026-12-07: "Fammi un mockup per introdurre dei grainy gradients nella
   // home")
   // the background under the hero turned to frosted glass through a grainy gradient (lenzi, 2026-12-11: "fammi dei
@@ -81,7 +84,26 @@ export const SITE = [
   { path: 'spowk-recent', title: 'Spowk recently played', mockup: "Spowk's home, its Recently played: the most played with two lists beside, a table, resume cards." },
   { path: 'spowk-covers', title: 'Spowk covers', mockup: "What stands for a missing cover on Spowk's home: a monogram, four of its own, a type cover." },
   { path: 'spowk-cards', title: 'Spowk cards', mockup: "Spowk's home's card: caption, tinted, frosted." },
+  // the whole home from the choices (lenzi, 2026-12-14): Type cover, Recently played A with the hero glass in its
+  // cover's colour and the lists solid, the card lenzi drew (the title crossed by a blurred line to the edge, Play, a
+  // small wave while it plays: "quando quella card sta suonando, mostra sulla card una piccola barra dinamica"), the bar H
+  { path: 'spowk-home', title: 'Spowk home', mockup: "Spowk's whole home from the choices: the card's frost fading in as the home's, what lies on its edge, cyan over a scene of its own." },
+  // Spowk's home as a mosaic (lenzi, 2026-12-15: "Home a mosaico, 'un po' de fuori'", "La parte bassa della Home un po'
+  // più interessante"): an editorial pattern, the big one is what plays, covers thrown on the table
+  { path: 'spowk-mosaic', title: 'Spowk mosaic', mockup: "Spowk's home as a mosaic: an editorial pattern, the big one is what plays, or covers thrown on the table." },
+  { path: 'spowk-low', title: 'Spowk low cards', mockup: "Spowk's low cards show their cover: the words beside it, over it, on one line, or no low cells at all." },
+  { path: 'spowk-app', title: 'Spowk home', mockup: "Spowk's home alone, every choice applied; the title font, the low cards and the fade still to pick." },
+  // how far the album's colours go once its Play starts, picked on /spowk-app (lenzi, 2026-12-15: "una volta che usiamo
+  // il play tutto si colora da li partendo dal play"); its own key, so its choice is apart from the home's
+  { path: 'spowk-colour', title: 'Spowk album colour', mockup: "Spowk's home coloured from the Play pressed: the accents only, or the accents and the background." },
+  { path: 'spowk-crop', title: 'Spowk covers in cells', mockup: "How Spowk's covers fill a wide or tall cell: cut round the middle, round their detail, or whole over a blur of themselves." },
+  { path: 'spowk-strip', title: 'Spowk strip edge', mockup: "Spowk's strip of Playlists and albums, mosaic A as chosen: its pages wider than the column (cut at its edge), or A's same pattern as wide as the column." },
+  { path: 'spowk-fade', title: 'Spowk card fade', mockup: "Spowk's cards' frost from the bottom, softer: as now, on an ease curve, or as the kit home's hero; small squares round from Play." },
+  { path: 'spowk-fonts', title: 'Spowk title font', mockup: "Spowk's cards' title font, on the strip of Playlists and albums: a warm serif, a technical grotesk, a heavy plain one." },
   { path: 'player-glass', title: 'Player glass', mockup: "Spowk's player bar of Liquid Glass: squarer, the volume in a popup, the knob's light." },
+  // the Play in the album's colour (lenzi, 2026-12-15: "fai adattare il pulsante play ecc all'album. Hai presente la
+  // cosa del pixel di generare delle palette automaticamente con l'immagine dello sfondo?")
+  { path: 'album-palette', title: 'Album palette', mockup: "Spowk's Play in the album's colour, Material You's way: each cover's palette measured; the Play filled, ringed, or the whole bar tinted." },
   // the mockups above, listed, from a button in the drawer: public, as they are (lenzi, 2026-12-10: "Fai magari una
   // sezione mockups")
   { path: 'mockups', title: 'Mockups' },

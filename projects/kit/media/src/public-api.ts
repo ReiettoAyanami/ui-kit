@@ -8,3 +8,6 @@ export * from './player-bar/player-bar';
 export * from './track-list/track-list';
 export * from './cover-header/cover-header';
 export * from './sound-wave/sound-wave';
+export * from './cover-art/cover-art';
+export * from './media-card/media-card';
+export * from './album-palette/album-palette';

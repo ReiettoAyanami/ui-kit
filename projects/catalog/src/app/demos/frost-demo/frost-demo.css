@@ -1,0 +1,24 @@
+/* a photo, its lower half frosted: the edge is the frost's top */
+.photo {
+  position: relative;
+  max-width: 420px;
+  aspect-ratio: 4 / 3;
+  margin: 16px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: url('/demo/covers/p57.jpg') center / cover;
+}
+
+.foot {
+  position: absolute;
+  inset: 50% 0 0;
+  display: grid;
+  align-content: end;
+  padding: 16px;
+}
+
+.words {
+  position: relative;
+  font: var(--mat-sys-title-large);
+  color: white;
+}

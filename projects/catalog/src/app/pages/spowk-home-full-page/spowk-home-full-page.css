@@ -1,0 +1,405 @@
+/* the faces of the title font proposals (spowk-fonts), for the home's picker: their latin letters */
+@import '@fontsource/fraunces/latin-800.css';
+@import '@fontsource/space-grotesk/latin-700.css';
+@import '@fontsource/inter/latin-800.css';
+
+/* Spowk's whole home, mockup: only the page's layout; every card, cover, frost, list and the bar are the kit's, the
+   accent cyan the kit's (.lenzi-accent-cyan), the scene behind the whole home Spowk's own. Laid out as a table. */
+.page {
+  box-sizing: border-box;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 24px 48px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 24px;
+}
+
+.parts .on {
+  background-color: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 56px;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+
+.choose {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.note {
+  max-width: 90ch;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* a proposal's cards on Spowk's dark (the scene is only once on the page, behind the whole home) */
+.stage {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 24px;
+  background-color: var(--mat-sys-surface-container-lowest);
+}
+
+/* ---- the whole home: Spowk's window, its scene behind ---- */
+.whole {
+  display: grid;
+  gap: 12px;
+}
+
+.whole-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.whole-head .name {
+  margin: 0;
+}
+
+.pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* a picker with its "Choose this" beside it (the title's motion, kept as /marquee's choice) */
+.picker-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lower {
+  margin-top: 16px;
+}
+
+.window {
+  min-width: 0;
+  border-radius: 24px;
+  background-color: var(--mat-sys-surface-container-lowest);
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+.content {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+}
+
+/* a media home's sections in the kit's title font (RULES.md, Typography), as in the mosaics */
+.section-title {
+  margin: 16px 0 0;
+  font-family: var(--lenzi-font-title);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.section-title:first-child {
+  margin-top: 0;
+}
+
+/* an artist's name is a LenziMarquee: one line, sliding when too long, never "…" */
+.line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}
+
+.line {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* ---- Recently played, A: the most played two rows tall, the artists and the playlists beside ---- */
+.featured-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: auto 1fr;
+  gap: 16px;
+}
+
+/* liquid glass in its cover's colour over the scene (lenzi: "keep the glass design and have keep the tint of the
+   album"; 2026-12-15: "questo liquid glass", then "keep the blur but make ... the tint of the album very low on the
+   blur": 6 %): the glass a layer of its own under the words, its fill the kit's */
+.hero {
+  position: relative;
+  grid-row: span 2;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 20px;
+  overflow: hidden;
+  border-radius: 24px;
+  color: white;
+  /* the hero is a card: its Play and its list's accent in its own album's colours (LenziAlbumPalette on it), whatever
+     the window has */
+  --mat-sys-primary: var(--lenzi-album-primary);
+  --mat-sys-on-primary: var(--lenzi-album-on-primary);
+}
+
+.hero > .glass {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  --lenzi-liquid-fill: color-mix(in srgb, var(--hero-tint, var(--mat-sys-primary-container)) 6%, transparent);
+}
+
+.hero > :not(.glass) {
+  position: relative;
+}
+
+.hero-top {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  align-items: end;
+  gap: 16px;
+}
+
+.hero-words {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* a LenziMarquee: one line, sliding when too long, never "…" */
+.hero-title {
+  font: var(--mat-sys-headline-medium);
+  font-weight: 800;
+}
+
+.eyebrow {
+  font: var(--mat-sys-label-small);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.8);
+}
+
+.hero-by {
+  font: var(--mat-sys-body-small);
+  color: rgb(255 255 255 / 0.78);
+}
+
+/* the lists beside it: solid (lenzi: "the right ones be solid") */
+.block {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 20px;
+  background-color: var(--mat-sys-surface-container);
+}
+
+.block-title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.artists {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.artist {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 14px;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+
+.artist:hover,
+.row:hover {
+  background-color: var(--mat-sys-surface-container-highest);
+}
+
+.artist-art {
+  width: 100%;
+  max-width: 88px;
+  margin-bottom: 6px;
+}
+
+.artist .title,
+.artist .line {
+  max-width: 100%;
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 6px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.row-words {
+  display: grid;
+  min-width: 0;
+}
+
+/* ---- the cards: a table of them ---- */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.states {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  gap: 16px;
+}
+
+.state {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.state figcaption {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+  text-align: center;
+}
+
+/* the bar H at the window's foot, as the shell's dock has it */
+.dock {
+  display: grid;
+  margin-top: 16px;
+}
+
+@media (max-width: 899px) {
+  .featured-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 32px;
+  }
+
+  .section-title {
+    font-size: 28px;
+  }
+
+  .stage,
+  .content {
+    padding: 16px 12px;
+  }
+
+  .hero {
+    padding: 16px;
+  }
+
+  .hero-top {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .artists {
+    grid-template-columns: repeat(5, 64px);
+    overflow-x: auto;
+  }
+
+  .grid,
+  .states {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* mosaic A beside the hero, small, scrolling sideways, on the scene with no panel behind (lenzi, 2026-12-15: "no panel
+   behind this") */
+.strip-block {
+  min-width: 0;
+}
+
+/* the home alone: its head (one "Choose this"), the window as wide as the page */
+.app-head {
+  margin-bottom: 16px;
+}
+
+/* how far the album's colours go: two proposals side by side, aligned */
+.colourings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.colouring {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}

@@ -1,0 +1,87 @@
+/* Spowk's home as a mosaic, mockup: only the page around the three (the mosaics are app-spowk-mosaic); every card and
+   the bar are the kit's, the accent cyan the kit's. */
+.page {
+  box-sizing: border-box;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 24px 32px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 24px;
+}
+
+.parts .on {
+  background-color: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 56px;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+
+.choose {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.note {
+  max-width: 90ch;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.stage {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 24px;
+  background-color: var(--mat-sys-surface-container-lowest);
+}
+
+/* the bar H at the page's foot, always in reach */
+.dock {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: grid;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 24px;
+  }
+
+  .stage {
+    padding: 16px 12px;
+  }
+}
+

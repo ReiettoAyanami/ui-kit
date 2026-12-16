@@ -1,0 +1,56 @@
+/* One line, in the font it is in. Its box reaches 0.3em above and below the line (padding, taken back by the margin, so
+   the layout does not change): the tails of g, y, p, j hang over the line under it, never cut (lenzi, 2026-12-15:
+   "permetti ai titoli di andare sotto i sottotitoli, tipo una g che overlappa"). Cut only at the sides. */
+:host {
+  --lenzi-marquee-fade: 0.75em;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  margin-block: -0.3em;
+  padding-block: 0.3em;
+  overflow: clip visible;
+  white-space: nowrap;
+}
+
+.line {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Too long: a fade at a side where words are hidden, the mask only across (its height the box's, tails included).
+   Two layers a fade wider than the box: each shows its fade, or slides it out of the box. At the start the right one,
+   on the way both, at the end the left one; with reduced motion it stays at the start. */
+:host([data-overflow]) {
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--lenzi-marquee-fade)),
+    linear-gradient(to left, transparent, #000 var(--lenzi-marquee-fade));
+  mask-size: calc(100% + var(--lenzi-marquee-fade)) 100%;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+  mask-position:
+    calc(-1 * var(--lenzi-marquee-fade)) 0,
+    calc(-1 * var(--lenzi-marquee-fade)) 0;
+  transition: mask-position 300ms ease;
+}
+
+:host([data-overflow][data-at='moving']) {
+  mask-position:
+    0 0,
+    calc(-1 * var(--lenzi-marquee-fade)) 0;
+}
+
+:host([data-overflow][data-at='end']) {
+  mask-position:
+    0 0,
+    0 0;
+}
+
+:host([data-overflow]) .line {
+  will-change: translate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host([data-overflow]) {
+    transition: none;
+  }
+}

@@ -1,0 +1,15 @@
+# AI notes: Media card
+
+- `import { LenziMediaCard } from '@lenzi/ui-kit/media'`; in a grid of equal columns (`repeat(4, minmax(0, 1fr))` on
+  a computer, two on a phone), never a shelf that staggers.
+- `by` is one line the app writes, kind first: "Album, Lowk", "Playlist, lenzi", "Artist" (never "·").
+- `toggled` does not say play or pause: the app knows from `playing`; `playing` only for the one that plays now.
+- Give the player's `peaks` and `level` to the card that plays, the same the player bar takes.
+- `progress` is real: where it was left (keep it per item while another plays), and while it plays where it is.
+- In a mosaic give it `fill` and the cell's size (grid spans); never set its title's size or font from the app.
+- Its frost is `LenziFrost`, the home's: never a blur, a strip or a gradient of the app's on it, never restyle it.
+- `edge` is what keeps its time (README); the cards of one page all on the same `edge`. With `dots` the title's font
+  is the card's own (the display font): never change it from the app.
+- Its title is one line, a `LenziMarquee` (lenzi, 2026-12-15): never clamp it, cut it with "…" or hide what hangs
+  below it (its tails go over the line under it). `titleMotion` says when it slides: the same for every card of a page,
+  from the catalog's `/marquee` choice.

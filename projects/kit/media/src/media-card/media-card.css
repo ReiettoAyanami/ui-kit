@@ -1,0 +1,336 @@
+/* 4 by 5, corners 20, the cover all over it, sharp; from the title down the home's frost, its top edge the line lenzi
+   drew; on it the title large and the one line with Play, white as the player bar's. */
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 20px;
+  /* its size, both ways: a title can follow how tall the card is (E's, in a short cell) */
+  container-type: size;
+  color: white;
+  cursor: pointer;
+  outline: none;
+  transition: translate 200ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+:host(.fill) {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+:host(:hover),
+:host(:focus-visible) {
+  translate: 0 -3px;
+}
+
+:host(:focus-visible) {
+  box-shadow: 0 0 0 2px var(--mat-sys-primary);
+}
+
+.art {
+  position: absolute;
+  inset: 0;
+}
+
+/* the frosted foot: the frost fades in over its first 40 px (the band), whole from about 30 px on; the edge's line
+   and wave lie over the fade, at the title's top */
+.foot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 40px 12px 12px 14px;
+}
+
+/* A: a sharp edge, lit as far as it got */
+.edge-line {
+  position: absolute;
+  top: 30px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background-color: rgb(255 255 255 / 0.28);
+}
+
+.edge-line i {
+  display: block;
+  height: 100%;
+  background-color: white;
+  transition: width 250ms linear;
+}
+
+/* the wave lies over the fade, over the title (B stopped; every edge while it plays) */
+.edge-wave {
+  position: absolute;
+  top: 18px;
+  right: 10px;
+  left: 10px;
+  height: 16px;
+  color: white;
+  --lenzi-sound-wave-rest: rgb(255 255 255 / 0.5);
+}
+
+/* the outline keeps time (lenzi, 2026-12-15: "outline che fa segnatempo"): the card's own outline, faint, lit around it
+   clockwise from the top left as far as it got; over the cover and the frost */
+.outline {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.outline rect {
+  x: 1px;
+  y: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  rx: 19px;
+  fill: none;
+  stroke-width: 2px;
+}
+
+.outline .rest {
+  stroke: rgb(255 255 255 / 0.22);
+}
+
+.outline .done {
+  stroke: white;
+  stroke-linecap: butt;
+  transition: stroke-dasharray 250ms linear;
+}
+
+/* the dots on the edge, always (lenzi: "in alto"): over the fade, fading in and out at its ends */
+:host([data-edge='dots-top']) .edge-wave {
+  mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
+}
+
+/* the dots at the foot (lenzi: "in basso ... tienilo alla stessa posizione y del play e fai un effetto fade (come se
+   andasse sotto alla barra di riproduzione)"): on Play's row, as tall as it, fading out as they reach it */
+.foot-wave {
+  position: relative;
+  height: 36px;
+  margin-top: 8px;
+  color: white;
+  --lenzi-sound-wave-rest: rgb(255 255 255 / 0.5);
+  mask-image: linear-gradient(to right, black calc(100% - 84px), transparent calc(100% - 36px));
+}
+
+/* with the dots at the foot the title has the whole width and a third line, in the kit's display font (taller and
+   narrower than Syne: lenzi, "usa più spazio per il titolo in altezza magari usando un altro font") */
+:host([data-edge='dots']) .words {
+  position: static;
+  padding-right: 0;
+}
+
+/* Play then lies on the foot's row (the words no longer hold it): the words over the frost by themselves */
+:host([data-edge='dots']) .title,
+:host([data-edge='dots']) .by {
+  position: relative;
+}
+
+:host([data-edge='dots']) .title {
+  font-family: var(--lenzi-font-display);
+  font-size: clamp(20px, min(14cqi, 22cqb), 60px);
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+}
+
+:host([data-edge='dots']) .play {
+  right: 12px;
+  bottom: 12px;
+}
+
+/* the title and its line close together (lenzi, 2026-12-15: "meno spazio tra i due"); Play apart, at the foot's right */
+.words {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding-right: 44px;
+}
+
+/* the kit's title font (Syne 800), large and tight, growing with the card (lenzi, 2026-12-15: a little smaller than
+   13 %, "così è ridicolo"; then 10 % was "leggermente basso": 11 % less 1 px, so narrow cards stay at 18 px and the rest grow 7 to 9 %);
+   one line, a LenziMarquee: too long, it slides, faded at its sides, its tails over the line under it (lenzi, 2026-12-15:
+   "metti testo scorrevole su una sola linea con fade ambo i lati se il titolo é troppo lungo"; two lines until then) */
+.title {
+  font-family: var(--lenzi-font-title);
+  font-size: clamp(18px, calc(11cqi - 1px), 48px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+
+/* a narrow card (a mosaic's small cell) keeps a long word whole beside Play ("Halogen" was cut off at 18 px) */
+@container (max-width: 190px) {
+  .title {
+    font-size: 16px;
+  }
+}
+
+.by {
+  overflow: hidden;
+  font: var(--mat-sys-body-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgb(255 255 255 / 0.82);
+}
+
+.play {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  /* its own album's colours (LenziAlbumPalette on the card), white and black without them */
+  background-color: var(--lenzi-album-primary, white);
+  color: var(--lenzi-album-on-primary, black);
+  cursor: pointer;
+  transition:
+    scale 150ms,
+    background-color 300ms,
+    color 300ms;
+}
+
+.play:hover {
+  scale: 1.08;
+}
+
+.play:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.play mat-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .play,
+  .edge-line i,
+  .outline .done {
+    transition: none;
+  }
+}
+
+/* A low card (180 px tall or less: a strip's 140 px cell, never a mosaic's 200 px one; lenzi 2026-12-15, "le card si
+   buggano": at 200 B's ordinary cells turned low) shows its cover (lenzi, 2026-12-15: "questi mostrano troppo poco l'immagine"), three
+   ways (`low`; proposals on the catalog's Spowk low cards page, until lenzi chooses) */
+.frost-side {
+  display: none;
+}
+
+/* side only on a low card wide enough for a column beside its cover (a narrow one, 150 px, would cut its title) */
+@container (max-height: 180px) and (min-width: 240px) {
+  /* side: the words in a column of frost on the left, coming in from its right; the cover sharp beside */
+  :host([data-low='side']) .foot {
+    top: 0;
+    right: auto;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: 58%;
+    padding: 12px 44px 12px 14px;
+  }
+
+  :host([data-low='side']) .frost-top {
+    display: none;
+  }
+
+  :host([data-low='side']) .frost-side {
+    display: block;
+  }
+
+  :host([data-low='side']) .play {
+    right: 44px;
+  }
+
+  :host([data-low='side']) .foot-wave {
+    margin-right: -32px;
+  }
+}
+
+@container (max-height: 180px) {
+  /* float: no frost, the words over the sharp cover, a soft shade under them only */
+  :host([data-low='float']) .foot > lenzi-frost {
+    display: none;
+  }
+
+  :host([data-low='float']) .foot {
+    padding-top: 28px;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.25) 60%, transparent);
+  }
+
+  :host([data-low='float']) .title,
+  :host([data-low='float']) .by {
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
+  }
+
+  /* slim: one line, the title beside Play; the dots on the frost's edge, as on top; no "Album, …" */
+  :host([data-low='slim']) .foot {
+    padding-top: 34px;
+  }
+
+  :host([data-low='slim']) .by {
+    display: none;
+  }
+
+  :host([data-low='slim']) .words {
+    padding-right: 48px;
+  }
+
+  :host([data-low='slim']) .foot-wave {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    height: 16px;
+    margin: 0;
+    mask-image: linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent);
+  }
+}
+
+/* the longer fades start higher than the foot, the words where they were (lenzi, 2026-12-15: "aumenta la sfumatura un
+   pochino") */
+.frost-top {
+  top: calc(var(--lenzi-card-fade-above, 0px) * -1);
+}
+
+/* A small square (220 px or less, both ways: a mosaic's small cell) has its frost round from Play, covering the words
+   and fading towards the top left, the cover showing above (lenzi, 2026-12-15: "nel caso dei quadrati piccoli un
+   radiale che parte dal play"); only as `low` frost, the other lows have their own */
+.frost-play {
+  display: none;
+}
+
+@container (max-width: 220px) and (max-height: 220px) {
+  :host([data-low='frost']) .frost-play {
+    display: block;
+  }
+
+  :host([data-low='frost']) .frost-top {
+    display: none;
+  }
+}
+
+/* a deep fade's lighter frost lets the cover show (lenzi, 2026-12-15: "abbassa i blur per permetter che si veda
+   l'immagine"); the words kept readable by a soft shadow round them, not by more blur */
+:host([data-frost='deep']) .words {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.28), 0 2px 14px rgb(0 0 0 / 0.42);
+}

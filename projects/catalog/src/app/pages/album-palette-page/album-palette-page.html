@@ -1,0 +1,78 @@
+<!-- The Play in the album's colour (lenzi, 2026-12-15): the palettes, measured, then three ways to use them, each with
+     its "Choose this" and its notes. -->
+<main class="page lenzi-accent-cyan">
+  <p class="lead">
+    Each cover's palette, grown from it as a Pixel grows its colours from the wallpaper: the colour both common and
+    colourful is the source, the roles are tones of its hue for the dark theme. The last cover does not load: the
+    theme's cyan. Then three ways to use it; a card's Play puts it on the bar.
+  </p>
+
+  <section class="palettes" aria-label="The palettes">
+    <h2>The palettes</h2>
+    @for (album of albums; track album.id) {
+      <div class="row" [lenziAlbumPalette]="album.cover" #p="lenziAlbumPalette">
+        <lenzi-cover-art class="thumb" [src]="album.cover" [name]="album.name" [id]="album.id" [named]="false" />
+        <div class="figure title">
+          <span class="label">{{ album.name }}</span>
+          <span class="value">{{ album.by }}</span>
+        </div>
+        @for (role of roles; track role.key) {
+          <div class="figure swatch">
+            <span class="dot lenzi-round" [style.background-color]="role.variable ? 'var(' + role.variable + ')' : valueOf(p.palette(), role.key)"></span>
+            <span class="label">{{ role.name }}</span>
+            <span class="value">{{ valueOf(p.palette(), role.key) }}</span>
+          </div>
+        }
+        <div class="figure">
+          <span class="label">Contrast</span>
+          <span class="value">{{ p.palette() ? p.palette()!.contrast + ':1' : 'theme' }}</span>
+        </div>
+        <div class="figure">
+          <span class="label">Read in</span>
+          <span class="value">{{ readOf(album, p.palette()) }}</span>
+        </div>
+        <div class="figure">
+          <span class="label">Corrected</span>
+          <span class="value">{{ correctedOf(p.palette()) }}</span>
+        </div>
+      </div>
+    }
+  </section>
+
+  @for (proposal of proposals; track proposal.key) {
+    <section class="proposal" [attr.data-proposal]="proposal.key" [attr.aria-label]="proposal.name">
+      <div class="head">
+        <span class="name">{{ proposal.name }}</span>
+        <app-choose-button class="choose" [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+        <span class="note">{{ proposal.note }}</span>
+      </div>
+      <div class="stage">
+        <div class="cards">
+          @for (album of albums; track album.id) {
+            <div class="card" [lenziAlbumPalette]="album.cover">
+              <div class="art">
+                <lenzi-cover-art [src]="album.cover" [name]="album.name" [id]="album.id" [named]="false" fill />
+                <button type="button" class="play lenzi-round" [attr.aria-label]="'Play ' + album.name" (click)="play(album)">
+                  <mat-icon>{{ current() === album && playing() ? 'pause' : 'play_arrow' }}</mat-icon>
+                </button>
+              </div>
+              <span class="card-title">{{ album.name }}</span>
+            </div>
+          }
+        </div>
+        <div class="bar" [lenziAlbumPalette]="current().cover">
+          <lenzi-cover-art class="bar-cover" [src]="current().cover" [name]="current().name" [id]="current().id" [named]="false" />
+          <div class="bar-words">
+            <span class="bar-title">{{ current().name }}</span>
+            <span class="bar-by">{{ current().by }}</span>
+          </div>
+          <button type="button" class="play lenzi-round" [attr.aria-label]="playing() ? 'Pause' : 'Play'" (click)="toggle()">
+            <mat-icon>{{ playIcon() }}</mat-icon>
+          </button>
+          <div class="progress" aria-hidden="true"><i></i></div>
+        </div>
+      </div>
+      <app-mockup-comment [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+    </section>
+  }
+</main>

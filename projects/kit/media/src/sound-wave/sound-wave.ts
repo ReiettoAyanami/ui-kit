@@ -82,6 +82,13 @@ export class LenziSoundWave {
   /** A bar's width (a dot's too) and the gap after it, px. */
   readonly bar = input(3, { transform: numberAttribute });
   readonly gap = input(6, { transform: numberAttribute });
+  /**
+   * How gently it moves, s (the time constants of its easing): `ease`, how fast what it shows reaches the sound's level;
+   * `grow`, how fast the dots grow into bars and back. Larger is smoother (a card's: lenzi, 2026-12-15, "make the
+   * animation of the bar smoother").
+   */
+  readonly ease = input(EASE, { transform: numberAttribute });
+  readonly grow = input(GROW, { transform: numberAttribute });
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -143,10 +150,10 @@ export class LenziSoundWave {
       const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
       last = now;
       const goal = target();
-      this.shown += (goal - this.shown) * (1 - Math.exp(-dt / EASE));
+      this.shown += (goal - this.shown) * (1 - Math.exp(-dt / Math.max(0.01, this.ease())));
       const grownGoal = grownTarget();
       // with reduced motion the dots become bars at once, never growing
-      this.grown = still ? grownGoal : this.grown + (grownGoal - this.grown) * (1 - Math.exp(-dt / GROW));
+      this.grown = still ? grownGoal : this.grown + (grownGoal - this.grown) * (1 - Math.exp(-dt / Math.max(0.01, this.grow())));
       const settled = Math.abs(goal - this.shown) < 0.01 && Math.abs(grownGoal - this.grown) < 0.01;
       if (settled) {
         this.shown = goal;

@@ -1,0 +1,39 @@
+<!-- When a card's title too long slides (lenzi, 2026-12-15, Spowk's cards: "metti testo scorrevole su una sola linea con
+     fade ambo i lati se il titolo é troppo lungo"): LenziMarquee in cards of four widths, once per proposal; each its
+     "Choose this" and notes. -->
+<main class="page lenzi-accent-cyan">
+  <p class="lead">
+    A title too long stays on one line and slides slowly to show its end, faded at the sides; the tails of g, y, p, j
+    hang over the line under it. A title that fits stands still. Three ways to say when it slides; the same cards in each.
+  </p>
+
+  @for (proposal of proposals; track proposal.key) {
+    <section class="proposal" [attr.aria-label]="proposal.name">
+      <div class="head">
+        <span class="name">{{ proposal.name }}</span>
+        <app-choose-button class="choose" [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+        <span class="note">{{ proposal.note }}</span>
+      </div>
+      <div class="cards">
+        @for (card of cards; track card.title; let i = $index) {
+          @let id = proposal.key + '/' + i;
+          <article class="card" [style.width.px]="card.width" [attr.data-card]="id" tabindex="0"
+            (pointerenter)="hovered.set(id)" (pointerleave)="leave(id)" (focusin)="hovered.set(id)" (focusout)="leave(id)">
+            <img class="cover" [src]="card.cover" alt="" />
+            <div class="foot">
+              <div class="words">
+                <lenzi-marquee class="title" [running]="running(proposal.key, id)">{{ card.title }}</lenzi-marquee>
+                <span class="by">{{ card.by }}</span>
+              </div>
+              <button type="button" class="play" [attr.aria-label]="(playing() === id ? 'Pause ' : 'Play ') + card.title"
+                (click)="toggle(id)">
+                <mat-icon>{{ playing() === id ? 'pause' : 'play_arrow' }}</mat-icon>
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+      <app-mockup-comment [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+    </section>
+  }
+</main>

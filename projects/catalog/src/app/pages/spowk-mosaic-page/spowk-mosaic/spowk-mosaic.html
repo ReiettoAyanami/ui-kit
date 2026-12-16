@@ -1,0 +1,64 @@
+<ng-template #cardTpl let-card let-section="section">
+  <lenzi-media-card fill [title]="card.title" [by]="byLine(card)" [cover]="card.cover" [id]="card.id" [edge]="edge()" [low]="low()" [fade]="fade()" [coverFit]="coverFit()" [titleMotion]="titleMotion()"
+    [progress]="playback.progress(card)" [playing]="playback.isPlaying(card)" [peaks]="audio.peaks()" [level]="audio.level()"
+    (toggled)="play(card, section)" />
+</ng-template>
+
+@for (section of sections(); track section.title) {
+  <h2 class="section-title">{{ section.title }}</h2>
+  <!-- both strips are one: the pattern of their pages is their CSS's -->
+  @switch (layout() === 'strip-tall' ? 'strip' : layout()) {
+    @case ('bento') {
+      <div class="mosaic bento">
+        @for (card of section.cards; track card.id; let i = $index) {
+          <div class="cell" [style.grid-area]="bentoArea(i)">
+            <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: card, section }" />
+          </div>
+        }
+      </div>
+    }
+    @case ('playing') {
+      <div class="mosaic playing">
+        @for (card of bigFirst(section); track card.id; let i = $index) {
+          <div class="cell" [class.big]="i === 0" [class.wide]="i === 5" [style.view-transition-name]="'spowk-playing-' + card.id" style="view-transition-class: spowk-cell">
+            <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: card, section }" />
+          </div>
+        }
+      </div>
+    }
+    @case ('strip') {
+      <div class="strip-frame">
+        <div class="strip" tabindex="0" [attr.data-section]="section.title" [attr.aria-label]="section.title + ', scroll sideways'" (scroll)="measure($event.target)">
+          @for (page of pagesOf(section); track $index) {
+            <div class="mosaic bento strip-page" [class.tall]="layout() === 'strip-tall'" [class.fit]="stripFit() === 'fit'">
+              @for (card of page; track card.id; let i = $index) {
+                <div class="cell" [style.grid-area]="bentoArea(i)">
+                  <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: card, section }" />
+                </div>
+              }
+            </div>
+          }
+        </div>
+        @if (ends()[section.title]?.before) {
+          <button #back type="button" class="arrow back" [attr.aria-label]="'Back along ' + section.title" (click)="scroll(back, -1)">
+            <mat-icon aria-hidden="true">chevron_left</mat-icon>
+          </button>
+        }
+        @if (ends()[section.title]?.after) {
+          <button #on type="button" class="arrow on" [attr.aria-label]="'On along ' + section.title" (click)="scroll(on, 1)">
+            <mat-icon aria-hidden="true">chevron_right</mat-icon>
+          </button>
+        }
+      </div>
+    }
+    @case ('collage') {
+      <div class="mosaic collage">
+        @for (card of section.cards; track card.id; let i = $index) {
+          <div class="cell" [style.grid-area]="bentoArea(i)" [style.--tilt.deg]="tilt(card)" [style.--nudge.px]="nudge(card)">
+            <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: card, section }" />
+          </div>
+        }
+      </div>
+    }
+  }
+}

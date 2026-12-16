@@ -23,6 +23,17 @@ the rule says what, the variable says how much.
   viola/g scuro come obsidian"). `color-scheme: dark`: the system's light setting is not followed.
 - **Accents from Material's violet palette** (primary), cyan for the tertiary. The accent roles are
   global variables too (2026-11-12, "Accents"), with the palette's own values.
+- **An app may have cyan as its accent** (lenzi, 2026-12-15, Spowk: "Spowk con tema azzurro", "'Azzurro' vuol dire
+  CIANO (cyan), non azzurro chiaro"): `.lenzi-accent-cyan` on its root, the accent roles from the cyan palette (the
+  tertiary's); the surfaces stay the neutral greys. No other accent, no colours of the app's own.
+- **What plays may take its cover's colours** (lenzi, 2026-12-15, Spowk: "il play il colore fai adattare il pulsante play
+  ecc all'album. Hai presente la cosa del pixel di generare delle palette automaticamente con l'immagine dello
+  sfondo?"): `LenziAlbumPalette` (`@lenzi/ui-kit/media`) grows a palette from the cover, Material You's way, and the
+  Plays read it (`--lenzi-album-*`); Play's icon always at 4.5:1 or more; no cover, the theme's cyan. The only colours
+  an app does not take from the theme. **Every card's Play keeps its own album's colours**; once a Play starts, the page
+  takes that album's, as a circle from the Play (lenzi, 2026-12-15: "una volta che usiamo il play tutto si colora da li
+  partendo dal play. (MANTENENDO I COLORI SINGOLI DEL PLAY PER LE CARD)"); how far (the accents, or the background
+  too) is lenzi's choice on /spowk-app.
 - **Surfaces are neutral greys**, not the palette's violet-tinted ones: the page anthracite (`#1f1f22`),
   the chart cards almost black (`surface-container-lowest`), windows and menus lighter.
 - **Colours come from the theme's variables** (`--mat-sys-*`, `--lenzi-*`), never written by hand in a
@@ -48,6 +59,16 @@ the rule says what, the variable says how much.
   "Just lowk is okay enough, change font in another one", then from the Fonts page's proposals: "19"),
   `--lenzi-font-display`, bundled (`styles/fonts.css`), 700 or 800: a hero's title, a word or two, once on a screen.
   Never words to read.
+- **A title font for the titles of things to play: Syne 800** (lenzi, 2026-12-15, Spowk's cards: "Titoli delle card più
+  grandi e un po' stilizzati: NON Roboto per i titoli, scegli un font da titolo con carattere"),
+  `--lenzi-font-title`, bundled (`styles/fonts.css`): a media card's title on its cover, large (it grows with the
+  card), tight, and the names of a media home's sections. Many on a screen, a few words each;
+  never for controls, lists, body text or values.
+- **A title on its cover is one line; too long, it slides** (lenzi, 2026-12-15, Spowk's cards: "metti testo scorrevole
+  su una sola linea con fade ambo i lati se il titolo é troppo lungo"; two lines at most until then): `LenziMarquee`,
+  slowly, at one speed, resting at its ends, faded at the side where words are hidden; never cut with "…". **Its tails
+  hang over its subtitle** ("permetti ai titoli di andare sotto i sottotitoli, tipo una g che overlappa"): nothing cuts a
+  title from above or below.
 
 ## Figures
 

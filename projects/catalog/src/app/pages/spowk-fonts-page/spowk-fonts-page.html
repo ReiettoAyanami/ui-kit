@@ -1,0 +1,41 @@
+<!-- Spowk's cards' title font (lenzi, 2026-12-15): the strip of Playlists and albums as the baseline, no panel behind,
+     once per face; each proposal its "Choose this" and its notes. -->
+<main class="page lenzi-accent-cyan">
+  <p class="lead">
+    The title font of Spowk's cards, on the strip of Playlists and albums as it is on the whole home (mosaic A going on
+    sideways, no panel behind). Syne as today, then three other faces. Scroll each strip sideways; Play plays.
+  </p>
+  <nav class="parts" aria-label="Parts">
+    <a mat-button routerLink="/spowk-recent" routerLinkActive="on" ariaCurrentWhenActive="page">1 · Recently played</a>
+    <a mat-button routerLink="/spowk-covers" routerLinkActive="on" ariaCurrentWhenActive="page">2 · Missing covers</a>
+    <a mat-button routerLink="/spowk-cards" routerLinkActive="on" ariaCurrentWhenActive="page">3 · Cards</a>
+    <a mat-button routerLink="/spowk-home" routerLinkActive="on" ariaCurrentWhenActive="page">4 · The whole home</a>
+    <a mat-button routerLink="/spowk-mosaic" routerLinkActive="on" ariaCurrentWhenActive="page">5 · Mosaic</a>
+    <a mat-button routerLink="/spowk-fonts" routerLinkActive="on" ariaCurrentWhenActive="page">6 · Title font</a>
+    <a mat-button routerLink="/spowk-low" routerLinkActive="on" ariaCurrentWhenActive="page">7 · Low cards</a>
+    <a mat-button routerLink="/spowk-fade" routerLinkActive="on" ariaCurrentWhenActive="page">8 · Card fade</a>
+    <a mat-button routerLink="/spowk-app" routerLinkActive="on" ariaCurrentWhenActive="page">9 · Home</a>
+    <a mat-button routerLink="/spowk-crop" routerLinkActive="on" ariaCurrentWhenActive="page">10 · Covers in cells</a>
+    <a mat-button routerLink="/spowk-strip" routerLinkActive="on" ariaCurrentWhenActive="page">11 · Strip edge</a>
+  </nav>
+
+  @for (font of fonts; track font.key) {
+    <section class="proposal" [attr.aria-label]="font.name">
+      <div class="head">
+        <span class="name">{{ font.name }}</span>
+        <app-choose-button class="choose" [page]="pageKey" [option]="font.key" [name]="font.name" />
+        <span class="note">{{ font.note }}</span>
+      </div>
+      <div class="stage" [style.--lenzi-font-title]="font.face" [style.--lenzi-font-display]="font.tall ?? null">
+        <app-spowk-mosaic layout="strip" [sections]="strip" [edge]="edge()" />
+      </div>
+      <app-mockup-comment [page]="pageKey" [option]="font.key" [name]="font.name" />
+    </section>
+  }
+
+  <div class="dock">
+    <lenzi-player-bar [item]="playback.item()" [playing]="audio.playing()" [position]="audio.position()" [duration]="audio.duration()"
+      [peaks]="audio.peaks()" [level]="audio.playing() ? audio.level() : null" (toggled)="playback.toggle()" (next)="playback.move(1)"
+      (previous)="playback.move(-1)" (seek)="audio.seek($event)" />
+  </div>
+</main>

@@ -1,0 +1,142 @@
+/* The marquee mockup: the page around the proposals (as Spowk's mockups), and stand-in cards: a cover, a dark foot with
+   the title (the kit's title font, growing with the card as on the media card) and its line, Play at the right. */
+.page {
+  box-sizing: border-box;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 24px 32px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 24px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 56px;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+
+.choose {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.note {
+  max-width: 90ch;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* one row, aligned at the top; it wraps on a narrow window */
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  max-width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 20px;
+  background-color: var(--mat-sys-surface-container-lowest);
+  container-type: inline-size;
+  outline: none;
+}
+
+.card:focus-visible {
+  box-shadow: 0 0 0 2px var(--mat-sys-primary);
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+
+.foot {
+  position: relative;
+  padding: 12px 12px 12px 14px;
+  background-color: var(--mat-sys-surface-container-lowest);
+}
+
+/* the title and its line close together; Play apart, at the right */
+.words {
+  display: grid;
+  gap: 1px;
+  padding-right: 44px;
+}
+
+.title {
+  font-family: var(--lenzi-font-title, var(--lenzi-font-display));
+  font-size: clamp(18px, calc(11cqi - 1px), 48px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  color: var(--mat-sys-on-surface);
+}
+
+.by {
+  overflow: hidden;
+  font: var(--mat-sys-body-small);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.play {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  corner-shape: round;
+  background-color: var(--mat-sys-on-surface);
+  color: var(--mat-sys-surface);
+  cursor: pointer;
+}
+
+.play:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+.play mat-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 24px;
+  }
+}

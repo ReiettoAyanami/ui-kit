@@ -1,0 +1,54 @@
+.covers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 16px;
+}
+
+figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.art {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+
+.play {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--lenzi-album-primary);
+  color: var(--lenzi-album-on-primary);
+  cursor: pointer;
+  transition:
+    background-color 300ms,
+    color 300ms;
+}
+
+.roles {
+  display: flex;
+  gap: 6px;
+}
+
+.roles span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  outline: var(--lenzi-border) solid var(--mat-sys-outline-variant);
+}
+
+figcaption {
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}

@@ -1,0 +1,203 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+
+import { LenziMediaCard } from '../media-card/media-card';
+import {
+  LENZI_PALETTE_MIN_CONTRAST,
+  LENZI_PALETTE_READER,
+  LenziAlbumPalette,
+  LenziPalette,
+  lenziContrast,
+  lenziPaletteFrom,
+  lenziPaletteOf,
+  lenziPaletteStyle,
+} from './album-palette';
+
+/** A cover of RGBA pixels: each colour given with how many of the 4096 pixels it fills. */
+function cover(...parts: [number, number, number, number][]): Uint8ClampedArray {
+  const pixels = new Uint8ClampedArray(64 * 64 * 4);
+  let at = 0;
+  for (const [r, g, b, count] of parts) {
+    for (let i = 0; i < count; i++, at += 4) pixels.set([r, g, b, 255], at);
+  }
+  return pixels;
+}
+
+/** A hex colour's hue, in degrees (HSL's: enough to say red, green, blue). */
+function hueOf(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const most = Math.max(r, g, b);
+  const d = most - Math.min(r, g, b);
+  const h = most === r ? ((g - b) / d + 6) % 6 : most === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return h * 60;
+}
+
+const hueDistance = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+describe('lenziPaletteOf', () => {
+  it('grows the palette from the cover’s colour: a red cover, a red Play', () => {
+    const palette = lenziPaletteOf(cover([200, 30, 40, 4096]))!;
+    expect(hueDistance(hueOf(palette.primary), hueOf('#c81e28'))).toBeLessThan(15);
+    expect(palette.corrected).toEqual([]);
+  });
+
+  it('takes the colour that is common and colourful, not the grey that fills the most (Material’s Score)', () => {
+    const palette = lenziPaletteOf(cover([120, 120, 120, 3000], [20, 120, 230, 1096]))!;
+    expect(hueDistance(hueOf(palette.primary), hueOf('#1478e6'))).toBeLessThan(15);
+  });
+
+  it('Play’s icon reads on its fill at 4.5:1 or more, on every hue and every lightness of cover', () => {
+    for (let hue = 0; hue < 360; hue += 15) {
+      for (const lightness of [0.15, 0.4, 0.6, 0.85]) {
+        const [r, g, b] = hsl(hue, 0.8, lightness);
+        const palette = lenziPaletteOf(cover([r, g, b, 4096]))!;
+        expect(palette.contrast).toBeGreaterThanOrEqual(LENZI_PALETTE_MIN_CONTRAST);
+        expect(lenziContrast(palette.primary, palette.onPrimary)).toBeGreaterThanOrEqual(LENZI_PALETTE_MIN_CONTRAST);
+        expect(lenziContrast(palette.container, palette.onContainer)).toBeGreaterThanOrEqual(LENZI_PALETTE_MIN_CONTRAST);
+      }
+    }
+  });
+
+  it('lifts a dark cover: a navy cover still gives a light, colourful Play', () => {
+    const palette = lenziPaletteOf(cover([10, 20, 70, 4096]))!;
+    expect(palette.corrected).toContain('dark');
+    expect(lenziContrast(palette.primary, '#000000')).toBeGreaterThan(9);
+  });
+
+  it('makes a greyish cover colourful enough, keeping its hue', () => {
+    const palette = lenziPaletteOf(cover([110, 118, 135, 4096]))!;
+    expect(palette.corrected).toContain('grey');
+    expect(hueDistance(hueOf(palette.primary), hueOf('#6e7687'))).toBeLessThan(25);
+  });
+
+  it('no palette for a cover with no colour (black and white) or no pixels: the theme’s then', () => {
+    expect(lenziPaletteOf(cover([0, 0, 0, 2000], [255, 255, 255, 2096]))).toBeNull();
+    expect(lenziPaletteOf(new Uint8ClampedArray(16))).toBeNull();
+  });
+});
+
+describe('lenziPaletteStyle', () => {
+  it('writes the five variables; without a palette, the theme’s cyan (its tertiary roles)', () => {
+    const palette = lenziPaletteOf(cover([200, 30, 40, 4096]))!;
+    expect(lenziPaletteStyle(palette)['--lenzi-album-primary']).toBe(palette.primary);
+    const theme = lenziPaletteStyle(null);
+    expect(Object.keys(theme)).toEqual([
+      '--lenzi-album-primary',
+      '--lenzi-album-on-primary',
+      '--lenzi-album-container',
+      '--lenzi-album-on-container',
+      '--lenzi-album-tint',
+    ]);
+    expect(theme['--lenzi-album-primary']).toBe('var(--mat-sys-tertiary)');
+  });
+});
+
+describe('lenziPaletteFrom', () => {
+  it('no cover, or a picture with no address: null, at once', async () => {
+    expect(await lenziPaletteFrom('', document)).toBeNull();
+    expect(await lenziPaletteFrom(document.createElement('img'), document)).toBeNull();
+  });
+});
+
+@Component({
+  imports: [LenziAlbumPalette],
+  template: `<div [lenziAlbumPalette]="cover()" #p="lenziAlbumPalette"><button>Play</button></div>`,
+})
+class Host {
+  readonly cover = signal<string | null>(null);
+}
+
+describe('LenziAlbumPalette', () => {
+  it('without a cover, its element carries the theme’s cyan', () => {
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const element = (fixture.nativeElement as HTMLElement).querySelector('div')!;
+    expect(element.getAttribute('data-album-palette')).toBe('theme');
+    expect(element.style.getPropertyValue('--lenzi-album-primary')).toBe('var(--mat-sys-tertiary)');
+    expect(element.style.getPropertyValue('--lenzi-album-on-primary')).toBe('var(--mat-sys-on-tertiary)');
+  });
+});
+
+/** A palette of its own for each cover, as a reader gives it: its primary says which cover it is. */
+export function fakePalette(cover: string): LenziPalette {
+  const n = [...cover].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 4096, 7);
+  const primary = `#${n.toString(16).padStart(3, '0')}abc`;
+  return { source: primary, primary, onPrimary: '#101010', container: '#202020', onContainer: '#e0e0e0', tint: '#151515', contrast: 9, corrected: [], hue: n % 360 };
+}
+
+describe('LenziAlbumPalette, read when near the screen', () => {
+  const observers: { callback: IntersectionObserverCallback; disconnected: boolean }[] = [];
+  class FakeObserver {
+    readonly entry = { callback: null as unknown as IntersectionObserverCallback, disconnected: false };
+    constructor(callback: IntersectionObserverCallback) {
+      this.entry.callback = callback;
+      observers.push(this.entry);
+    }
+    observe(): void {}
+    disconnect(): void {
+      this.entry.disconnected = true;
+    }
+  }
+
+  it('reads the cover only once it comes near the screen, then writes its colours', async () => {
+    const real = window.IntersectionObserver;
+    (window as { IntersectionObserver: unknown }).IntersectionObserver = FakeObserver;
+    const read: string[] = [];
+    try {
+      TestBed.configureTestingModule({
+        providers: [{ provide: LENZI_PALETTE_READER, useValue: (cover: string) => (read.push(cover), Promise.resolve(fakePalette(cover))) }],
+      });
+      const fixture = TestBed.createComponent(Host);
+      fixture.componentInstance.cover.set('covers/a.jpg');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(read).toEqual([]);
+      const element = (fixture.nativeElement as HTMLElement).querySelector('div')!;
+      expect(element.style.getPropertyValue('--lenzi-album-primary')).toBe('var(--mat-sys-tertiary)');
+
+      const observer = observers.at(-1)!;
+      observer.callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(read).toEqual(['covers/a.jpg']);
+      expect(observer.disconnected).toBe(true);
+      expect(element.style.getPropertyValue('--lenzi-album-primary')).toBe(fakePalette('covers/a.jpg').primary);
+    } finally {
+      (window as { IntersectionObserver: unknown }).IntersectionObserver = real;
+    }
+  });
+});
+
+describe('LenziMediaCard, Play in its own album’s colours', () => {
+  it('every card carries its own cover’s palette, the one its Play reads', async () => {
+    TestBed.configureTestingModule({ providers: [{ provide: LENZI_PALETTE_READER, useValue: (cover: string) => Promise.resolve(fakePalette(cover)) }] });
+    const cards = ['covers/a.jpg', 'covers/b.jpg'].map((cover) => {
+      const fixture = TestBed.createComponent(LenziMediaCard);
+      fixture.componentRef.setInput('title', 'A');
+      fixture.componentRef.setInput('cover', cover);
+      fixture.detectChanges();
+      return { fixture, cover };
+    });
+    for (const { fixture, cover } of cards) {
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.style.getPropertyValue('--lenzi-album-primary')).toBe(fakePalette(cover).primary);
+      expect(host.style.getPropertyValue('--lenzi-album-on-primary')).toBe('#101010');
+      expect(host.getAttribute('data-album-palette')).toBe('cover');
+    }
+  });
+});
+
+/** An HSL colour (degrees, 0-1, 0-1) as 0-255 channels. */
+function hsl(h: number, s: number, l: number): [number, number, number] {
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const channel = (t: number) => {
+    t = (t + 1) % 1;
+    const v = t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p;
+    return Math.round(v * 255);
+  };
+  return [channel(h / 360 + 1 / 3), channel(h / 360), channel(h / 360 - 1 / 3)];
+}

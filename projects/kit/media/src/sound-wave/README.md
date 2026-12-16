@@ -37,6 +37,7 @@ soundcloud man").
 | input | `level` | `number` 0 to 1 | `1` | how loud it is now |
 | input | `playing` | `boolean` | `true` | alive; false: still |
 | input | `bar`, `gap` | px | `3`, `6` | a bar's width (a dot's) and the gap after it |
+| input | `ease`, `grow` | s | `0.1`, `0.18` | how gently it follows the sound's level, and how gently the dots grow into bars and back; larger is smoother (a media card: 0.3, 0.5) |
 | variable | `--lenzi-sound-wave-rest` | colour | the text's at 26 % | the bars not played |
 | function | `soundBars(peaks, count)`, `soundCurve(bars)`, `soundSwell(index, at, level, played)`, `soundReach(peak, swell, grown)` | | | the bars of a width; their curves drawn out; how much a bar swells; how far it reaches, grown from a dot |
 

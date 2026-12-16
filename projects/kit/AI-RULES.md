@@ -84,6 +84,8 @@ styles, the fonts, `provideLenziKit({ appId })` and the interceptor. Then the ap
 - **Lay out aligned, like a table** (rows and columns that line up; a featured item may span two rows),
   **never staggered** unless lenzi asks for it (lenzi, 2026-12-11: "non sfalsare in quel modo le cose ma
   manteniamo uno schema tipo table varia solo quando te lo dico io").
+  **Spowk's home is a mosaic**, cards of different sizes, a little bold, still readable (lenzi, 2026-12-15: "Home a
+  mosaico, 'un po' de fuori'": for that home the table rule does not hold).
 - **When an approved design exists, implement it fully**; do not drift with choices of your own.
 - **Never push, publish or release without asking.** Commit on the working branch (`dev`).
 

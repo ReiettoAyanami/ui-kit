@@ -1,0 +1,78 @@
+/* Spowk's card fade, mockup: only the page around the strips (app-spowk-mosaic, as on the whole home, no panel behind:
+   lenzi, 2026-12-15, the strip "as a basline"). */
+.page {
+  box-sizing: border-box;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 24px 32px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 24px;
+}
+
+.parts .on {
+  background-color: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 56px;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+
+.choose {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.note {
+  max-width: 90ch;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.stage {
+  min-width: 0;
+}
+
+/* the bar H at the page's foot, always in reach */
+.dock {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: grid;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 24px;
+  }
+}
+

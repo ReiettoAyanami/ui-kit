@@ -1,0 +1,193 @@
+/* As large as its holder makes it (absolute, inset 0 by default); the frost and the grain on layers of their own, both
+   coming in over the band from the top with the home's own mask (lenzi, 2026-12-15: "make it so the blur fades at the
+   end like the home"): a plain gradient, clear at its top, whole from the band's last third on. */
+:host {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.frost,
+.grain {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(#000, #fff), linear-gradient(#000 calc(var(--lenzi-frost-band) * 0.65), #fff var(--lenzi-frost-band));
+  mask-mode: luminance;
+  mask-size: 100% var(--lenzi-frost-band), 100% 100%;
+  mask-position: 0 0, 0 0;
+  mask-repeat: no-repeat;
+}
+
+/* from its right: the same mask turned, the band at its right edge */
+:host([data-from='right']) .frost,
+:host([data-from='right']) .grain {
+  mask-image: linear-gradient(to left, #000, #fff), linear-gradient(to left, #000 calc(var(--lenzi-frost-band) * 0.65), #fff var(--lenzi-frost-band));
+  mask-size: var(--lenzi-frost-band) 100%, 100% 100%;
+  mask-position: 100% 0, 0 0;
+}
+
+/* on an ease curve (smoothstep) over the band from its top: no edge, no knee (the progressive's tint and grain too) */
+:host([data-curve='eased']:not([data-from='right'], [data-from='play'])) .frost,
+:host([data-curve='eased']:not([data-from='right'], [data-from='play'])) .grain,
+:host([data-curve='progressive']:not([data-from='right'], [data-from='play'])) .wash,
+:host([data-curve='progressive']:not([data-from='right'], [data-from='play'])) .grain {
+  mask-image: linear-gradient(
+    #000 0,
+    rgb(7 7 7) calc(var(--lenzi-frost-band) * 0.1),
+    rgb(27 27 27) calc(var(--lenzi-frost-band) * 0.2),
+    rgb(90 90 90) calc(var(--lenzi-frost-band) * 0.4),
+    rgb(165 165 165) calc(var(--lenzi-frost-band) * 0.6),
+    rgb(228 228 228) calc(var(--lenzi-frost-band) * 0.8),
+    rgb(248 248 248) calc(var(--lenzi-frost-band) * 0.9),
+    #fff var(--lenzi-frost-band)
+  );
+  mask-size: 100% 100%;
+  mask-position: 0 0;
+}
+
+/* round from the bottom right corner (a card's Play, 30 px in): whole round it (a third of the way to the farthest
+   corner), fading out towards the top left on an ease curve, clear before that corner */
+:host([data-from='play']) .frost,
+:host([data-from='play']) .grain {
+  mask-image: radial-gradient(
+    circle at calc(100% - 30px) calc(100% - 30px),
+    #fff 0,
+    #fff 34%,
+    rgb(228 228 228) 44%,
+    rgb(165 165 165) 54%,
+    rgb(90 90 90) 66%,
+    rgb(27 27 27) 78%,
+    #000 88%
+  );
+  mask-size: 100% 100%;
+  mask-position: 0 0;
+}
+
+/* round Play, eased: as far out, whole only near Play, then a long S curve to clear (lenzi, 2026-12-15: "bordo meno
+   netto") */
+:host([data-from='play'][data-curve='eased']) .frost,
+:host([data-from='play'][data-curve='eased']) .grain,
+:host([data-from='play'][data-curve='progressive']) .wash,
+:host([data-from='play'][data-curve='progressive']) .grain {
+  mask-image: radial-gradient(
+    circle at calc(100% - 30px) calc(100% - 30px),
+    #fff 0,
+    #fff 18%,
+    rgb(246 246 246) 26%,
+    rgb(222 222 222) 34%,
+    rgb(184 184 184) 42%,
+    rgb(140 140 140) 50%,
+    rgb(96 96 96) 58%,
+    rgb(56 56 56) 66%,
+    rgb(26 26 26) 74%,
+    rgb(8 8 8) 81%,
+    #000 88%
+  );
+}
+
+/* the progressive blur: each step a layer of its own blur, coming in over a window of the band; they overlap, so the
+   blur grows smoothly; the tint (wash) and the grain on the ease curve over the whole band */
+.step {
+  position: absolute;
+  inset: 0;
+  mask-mode: alpha;
+  mask-repeat: no-repeat;
+}
+
+.s1 {
+  -webkit-backdrop-filter: blur(calc(var(--lenzi-frost-blur) / 8));
+  backdrop-filter: blur(calc(var(--lenzi-frost-blur) / 8));
+  mask-image: linear-gradient(transparent 0, #000 calc(var(--lenzi-frost-band) * 0.3));
+}
+
+.s2 {
+  -webkit-backdrop-filter: blur(calc(var(--lenzi-frost-blur) / 4));
+  backdrop-filter: blur(calc(var(--lenzi-frost-blur) / 4));
+  mask-image: linear-gradient(transparent calc(var(--lenzi-frost-band) * 0.15), #000 calc(var(--lenzi-frost-band) * 0.5));
+}
+
+.s3 {
+  -webkit-backdrop-filter: blur(calc(var(--lenzi-frost-blur) / 2));
+  backdrop-filter: blur(calc(var(--lenzi-frost-blur) / 2));
+  mask-image: linear-gradient(transparent calc(var(--lenzi-frost-band) * 0.35), #000 calc(var(--lenzi-frost-band) * 0.75));
+}
+
+:host([data-curve='progressive']) .frost {
+  background: none;
+  mask-mode: alpha;
+  mask-size: 100% 100%;
+  mask-position: 0 0;
+  mask-image: linear-gradient(transparent calc(var(--lenzi-frost-band) * 0.55), #000 var(--lenzi-frost-band));
+}
+
+.wash {
+  position: absolute;
+  inset: 0;
+  background: var(--lenzi-frost-tint);
+  mask-mode: luminance;
+  mask-repeat: no-repeat;
+}
+
+/* round Play: the whole blur near it, the lighter ones further out, clear at the same distance as the others */
+:host([data-from='play']) .s1 {
+  mask-image: radial-gradient(circle at calc(100% - 30px) calc(100% - 30px), #000 0, #000 70%, transparent 88%);
+}
+
+:host([data-from='play']) .s2 {
+  mask-image: radial-gradient(circle at calc(100% - 30px) calc(100% - 30px), #000 0, #000 56%, transparent 76%);
+}
+
+:host([data-from='play']) .s3 {
+  mask-image: radial-gradient(circle at calc(100% - 30px) calc(100% - 30px), #000 0, #000 42%, transparent 62%);
+}
+
+:host([data-from='play'][data-curve='progressive']) .frost {
+  mask-image: radial-gradient(circle at calc(100% - 30px) calc(100% - 30px), #000 0, #000 28%, transparent 48%);
+}
+
+.frost {
+  -webkit-backdrop-filter: blur(var(--lenzi-frost-blur)) saturate(var(--lenzi-frost-saturate)) brightness(var(--lenzi-frost-brightness));
+  backdrop-filter: blur(var(--lenzi-frost-blur)) saturate(var(--lenzi-frost-saturate)) brightness(var(--lenzi-frost-brightness));
+  background: var(--lenzi-frost-tint);
+}
+
+.grain {
+  background: var(--lenzi-frost-grain) 0 0 / var(--lenzi-frost-grain-tile) var(--lenzi-frost-grain-tile) repeat;
+  mix-blend-mode: overlay;
+  opacity: var(--lenzi-frost-grain-opacity);
+}
+
+/* a deep frost (lenzi, 2026-12-15: "i blur sono ancora dei muri"): each layer's mask and the wash's come from
+   lenziDeepFrost (alpha, eased); the layers' blurs grow, the last one whole and saturated as the frost */
+.layer {
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(var(--lenzi-frost-layer-blur));
+  backdrop-filter: blur(var(--lenzi-frost-layer-blur));
+  mask-mode: alpha;
+  mask-size: 100% 100%;
+  mask-position: 0 0;
+  mask-repeat: no-repeat;
+}
+
+.layer.whole {
+  -webkit-backdrop-filter: blur(var(--lenzi-frost-layer-blur)) saturate(var(--lenzi-frost-saturate)) brightness(var(--lenzi-frost-brightness));
+  backdrop-filter: blur(var(--lenzi-frost-layer-blur)) saturate(var(--lenzi-frost-saturate)) brightness(var(--lenzi-frost-brightness));
+}
+
+.deep-wash {
+  opacity: var(--lenzi-frost-veil, 1);
+}
+
+.deep-grain {
+  opacity: calc(var(--lenzi-frost-grain-opacity) * var(--lenzi-frost-veil, 1));
+}
+
+.deep-wash,
+.deep-grain {
+  mask-mode: alpha;
+  mask-size: 100% 100%;
+  mask-position: 0 0;
+  mask-repeat: no-repeat;
+}

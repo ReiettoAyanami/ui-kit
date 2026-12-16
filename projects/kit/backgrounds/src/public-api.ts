@@ -72,3 +72,4 @@ export {
   type LenziLiquidBlobGlass,
   type LenziLiquidGlassNumber,
 } from './engine/liquid-profile';
+export * from './frost/frost';

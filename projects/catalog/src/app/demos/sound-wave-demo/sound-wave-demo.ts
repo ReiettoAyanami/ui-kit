@@ -5,7 +5,7 @@ import { LenziSoundWave } from '@lenzi/ui-kit/media';
 import { Values } from '../../registry';
 
 /** A made-up track's loudness: parts that come and go, a beat, a little grain. */
-const PEAKS = Array.from({ length: 240 }, (_, i) => {
+export const PEAKS = Array.from({ length: 240 }, (_, i) => {
   const part = 0.5 + 0.35 * Math.sin(i / 18) * Math.sin(i / 7.3);
   const beat = i % 4 === 0 ? 0.2 : 0;
   return Math.min(1, Math.max(0.05, part + beat + 0.1 * Math.sin(i * 12.9898)));

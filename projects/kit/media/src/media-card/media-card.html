@@ -1,0 +1,27 @@
+<lenzi-cover-art class="art" fill [src]="cover()" [name]="title()" [id]="id()" [named]="false" [fit]="coverFit()" />
+@if (edge() === 'outline') {
+  <svg class="outline" aria-hidden="true"><rect class="rest" /><rect class="done" pathLength="1" [style.stroke-dasharray]="progress() + ' 1'" /></svg>
+}
+<!-- a small square: the frost round from Play instead of from the bottom (shown by its CSS) -->
+<lenzi-frost class="frost-play" from="play" [curve]="curve()" [reach]="deep().reach" [tintFrom]="deep().tintFrom" [tintReach]="deep().tintReach" [blur]="deep().blur" [veil]="deep().veil" />
+<div class="foot">
+  <lenzi-frost class="frost-top" [band]="band()" [curve]="curve()" [reach]="deep().reach" [tintFrom]="deep().tintFrom" [tintReach]="deep().tintReach" [blur]="deep().blur" [veil]="deep().veil" />
+  @if (low() === 'side') {
+    <lenzi-frost class="frost-side" from="right" [band]="40" />
+  }
+  @if (wavePlace() === 'edge') {
+    <lenzi-sound-wave class="edge-wave" aria-hidden="true" [peaks]="peaks()" [progress]="progress()" [level]="playing() ? (level() ?? 1) : 1" [playing]="playing()" [ease]="waveEase" [grow]="waveGrow" />
+  } @else if (edge() === 'progress') {
+    <span class="edge-line" aria-hidden="true"><i [style.width.%]="progress() * 100"></i></span>
+  }
+  <div class="words">
+    <lenzi-marquee class="title" [running]="titleRunning()">{{ title() }}</lenzi-marquee>
+    <span class="by">{{ by() }}</span>
+    <button type="button" class="play" [attr.aria-label]="(playing() ? 'Pause ' : 'Play ') + title()" (click)="press($event)" (keydown.enter)="$event.stopPropagation()">
+      <mat-icon>{{ playing() ? 'pause' : 'play_arrow' }}</mat-icon>
+    </button>
+  </div>
+  @if (wavePlace() === 'foot') {
+    <lenzi-sound-wave class="foot-wave" aria-hidden="true" [peaks]="peaks()" [progress]="progress()" [level]="playing() ? (level() ?? 1) : 1" [playing]="playing()" [ease]="waveEase" [grow]="waveGrow" />
+  }
+</div>

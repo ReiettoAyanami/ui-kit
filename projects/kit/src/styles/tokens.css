@@ -76,6 +76,9 @@
   --lenzi-font-accent: 'Instrument Serif', Georgia, serif;
   /* a short line under a display name, small (lenzi, 2026-12-10, of the catalog's "lenzi's own webkit": "11 ok") */
   --lenzi-font-tagline: 'Syne', 'Roboto', system-ui, sans-serif;
+  /* the titles of things to play, on their covers, in 800 (lenzi, 2026-12-15, Spowk's cards: "Titoli delle card più
+     grandi e un po' stilizzati: NON Roboto per i titoli, scegli un font da titolo con carattere") */
+  --lenzi-font-title: 'Syne', 'Bricolage Grotesque', system-ui, sans-serif;
 
   /* Accents */
   --mat-sys-primary: #d5baff;

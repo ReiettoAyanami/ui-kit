@@ -1,0 +1,24 @@
+.covers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 140px));
+  gap: 16px;
+  padding: 16px;
+}
+
+figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+figcaption {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+  text-align: center;
+}
+
+@media (max-width: 599px) {
+  .covers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

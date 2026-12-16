@@ -1,0 +1,16 @@
+<div class="covers">
+  @for (cover of covers; track cover.id) {
+    <figure [lenziAlbumPalette]="cover.src" #p="lenziAlbumPalette">
+      <div class="art">
+        <lenzi-cover-art [src]="cover.src" [name]="cover.name" [id]="cover.id" [named]="false" fill />
+        <button type="button" class="play lenzi-round" [attr.aria-label]="'Play ' + cover.name"><mat-icon>play_arrow</mat-icon></button>
+      </div>
+      <div class="roles" aria-hidden="true">
+        @for (role of roles; track role) {
+          <span class="lenzi-round" [style.background-color]="'var(--lenzi-album-' + role + ')'"></span>
+        }
+      </div>
+      <figcaption>{{ p.palette() ? cover.name : 'Not loading: the theme' }}</figcaption>
+    </figure>
+  }
+</div>

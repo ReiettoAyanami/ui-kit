@@ -1,0 +1,21 @@
+@if (curve() === 'deep' && from() !== 'right') {
+  <!-- a deep frost: six blurs, the lightest first, each on its own window of the way in; the last one whole, more
+       saturated; the tint and the grain on their own S curve -->
+  @for (layer of deep().layers; track $index) {
+    <span class="layer" [class.whole]="$last" [style.--lenzi-frost-layer-blur.px]="layer.blur" [style.mask-image]="layer.mask"></span>
+  }
+  <span class="wash deep-wash" [style.mask-image]="deep().wash"></span>
+  <span class="grain deep-grain" [style.mask-image]="deep().wash"></span>
+} @else {
+  @if (curve() === 'progressive') {
+    <!-- a progressive blur: lighter blurs first, each coming in a little further down (round Play: a little further out) -->
+    <span class="step s1"></span>
+    <span class="step s2"></span>
+    <span class="step s3"></span>
+  }
+  <span class="frost"></span>
+  @if (curve() === 'progressive') {
+    <span class="wash"></span>
+  }
+  <span class="grain"></span>
+}

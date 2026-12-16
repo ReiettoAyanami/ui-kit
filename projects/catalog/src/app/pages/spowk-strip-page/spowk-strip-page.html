@@ -1,0 +1,43 @@
+<!-- Spowk's strip edge: mosaic A in the strip of Playlists and albums as lenzi chose it, and A's same pattern as wide
+     as the column, the cards never cut at its edge; each its "Choose this" and notes. The layout stays lenzi's until
+     lenzi chooses (2026-12-15: "why hai scelto di eliminare totalmente i mosaici per quello che hai deciso te?"). -->
+<main class="page lenzi-accent-cyan">
+  <p class="lead">
+    The strip's pages are 790 px; in a column narrower than that (the home beside Recently played: 623 px at 1280) the
+    right part of each page is cut at the strip's edge, there by scrolling. Mosaic A stays in both; only whether a page
+    fits the column changes. Play plays.
+  </p>
+  <nav class="parts" aria-label="Parts">
+    <a mat-button routerLink="/spowk-recent" routerLinkActive="on" ariaCurrentWhenActive="page">1 · Recently played</a>
+    <a mat-button routerLink="/spowk-covers" routerLinkActive="on" ariaCurrentWhenActive="page">2 · Missing covers</a>
+    <a mat-button routerLink="/spowk-cards" routerLinkActive="on" ariaCurrentWhenActive="page">3 · Cards</a>
+    <a mat-button routerLink="/spowk-home" routerLinkActive="on" ariaCurrentWhenActive="page">4 · The whole home</a>
+    <a mat-button routerLink="/spowk-mosaic" routerLinkActive="on" ariaCurrentWhenActive="page">5 · Mosaic</a>
+    <a mat-button routerLink="/spowk-fonts" routerLinkActive="on" ariaCurrentWhenActive="page">6 · Title font</a>
+    <a mat-button routerLink="/spowk-low" routerLinkActive="on" ariaCurrentWhenActive="page">7 · Low cards</a>
+    <a mat-button routerLink="/spowk-fade" routerLinkActive="on" ariaCurrentWhenActive="page">8 · Card fade</a>
+    <a mat-button routerLink="/spowk-app" routerLinkActive="on" ariaCurrentWhenActive="page">9 · Home</a>
+    <a mat-button routerLink="/spowk-crop" routerLinkActive="on" ariaCurrentWhenActive="page">10 · Covers in cells</a>
+    <a mat-button routerLink="/spowk-strip" routerLinkActive="on" ariaCurrentWhenActive="page">11 · Strip edge</a>
+  </nav>
+
+  @for (proposal of proposals; track proposal.key) {
+    <section class="proposal" [attr.aria-label]="proposal.name">
+      <div class="head">
+        <span class="name">{{ proposal.name }}</span>
+        <app-choose-button class="choose" [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+        <span class="note">{{ proposal.note }}</span>
+      </div>
+      <div class="stage">
+        <app-spowk-mosaic [layout]="proposal.layout" [low]="low()" [fade]="fade()" [stripFit]="proposal.key" [sections]="strip" [edge]="edge()" />
+      </div>
+      <app-mockup-comment [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+    </section>
+  }
+
+  <div class="dock">
+    <lenzi-player-bar [item]="playback.item()" [playing]="audio.playing()" [position]="audio.position()" [duration]="audio.duration()"
+      [peaks]="audio.peaks()" [level]="audio.playing() ? audio.level() : null" (toggled)="playback.toggle()" (next)="playback.move(1)"
+      (previous)="playback.move(-1)" (seek)="audio.seek($event)" />
+  </div>
+</main>

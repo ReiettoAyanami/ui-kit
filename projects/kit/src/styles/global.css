@@ -127,6 +127,16 @@ html {
   backdrop-filter: var(--lenzi-glass-filter);
 }
 
+/* An app's accent of cyan (lenzi, 2026-12-15, Spowk: "Spowk con tema azzurro", "'Azzurro' vuol dire CIANO"): on its
+   root (or on a box that shows it), the accent roles take Material's cyan palette, the kit's tertiary; the surfaces
+   stay the neutral greys. Every piece that uses the accent (the player bar, the waves, the toggles) follows. */
+.lenzi-accent-cyan {
+  --mat-sys-primary: var(--mat-sys-tertiary);
+  --mat-sys-on-primary: var(--mat-sys-on-tertiary);
+  --mat-sys-primary-container: var(--mat-sys-tertiary-container);
+  --mat-sys-on-primary-container: var(--mat-sys-on-tertiary-container);
+}
+
 /* A control's glass seen all the time (the tab bar's capsules, the search field) outside an app of Liquid Glass: the
    kit's frosted glass (lenzi, 2026-12-03: "preferendo una sfumatura classica"; glassLens). */
 .lenzi-glass-frosted {

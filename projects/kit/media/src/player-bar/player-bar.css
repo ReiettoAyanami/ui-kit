@@ -183,12 +183,13 @@
   color: var(--mat-sys-on-surface);
 }
 
-/* play white, as the knobs: the violet only in the wave and what is on */
+/* play white, as the knobs: the violet only in the wave and what is on; in the album's colours when the page gives
+   them (LenziAlbumPalette, lenzi 2026-12-15: "una volta che usiamo il play tutto si colora da li") */
 .play {
   width: 40px;
   height: 40px;
-  background-color: var(--mat-sys-on-surface);
-  color: var(--mat-sys-surface);
+  background-color: var(--lenzi-album-primary, var(--mat-sys-on-surface));
+  color: var(--lenzi-album-on-primary, var(--mat-sys-surface));
 }
 
 .play mat-icon {
@@ -198,7 +199,7 @@
 }
 
 .play:not(:disabled):hover {
-  background-color: color-mix(in srgb, var(--mat-sys-surface) 10%, var(--mat-sys-on-surface));
+  background-color: color-mix(in srgb, var(--mat-sys-surface) 10%, var(--lenzi-album-primary, var(--mat-sys-on-surface)));
 }
 
 .icon:disabled,

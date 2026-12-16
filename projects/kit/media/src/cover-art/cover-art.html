@@ -1,0 +1,13 @@
+@if (shown(); as url) {
+  @if (fit() === 'whole') {
+    <!-- the whole cover over a blurred copy of itself that fills the rest -->
+    <img class="behind" [src]="url" alt="" aria-hidden="true" />
+  }
+  <img class="picture" [class.waiting]="!ready()" [src]="url" alt="" [style.object-position]="position()" (error)="failed.set(url)" (load)="look(url)" />
+} @else {
+  <span class="type" aria-hidden="true">
+    @if (named()) {
+      <span class="name">{{ name() }}</span>
+    }
+  </span>
+}

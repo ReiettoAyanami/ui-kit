@@ -1,0 +1,6 @@
+<div class="cards">
+  @for (card of cards; track card.id) {
+    <lenzi-media-card [title]="card.title" [by]="card.by" [cover]="card.cover" [id]="card.id" [edge]="edge()"
+      [progress]="progress(card.id)" [playing]="isPlaying(card.id)" [peaks]="audio.peaks()" [level]="audio.level()" (toggled)="play(card.id)" />
+  }
+</div>

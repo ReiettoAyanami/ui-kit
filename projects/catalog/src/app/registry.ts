@@ -698,6 +698,82 @@ usageLanguage: 'html',
     usageLanguage: 'html',
     height: 380,
   },
+  {
+    id: 'cover-art',
+    name: 'Cover art',
+    category: 'Media',
+    summary: 'A cover, or the Type cover when there is none or it does not load: a grainy gradient of its own colours with its name.',
+    api: '<lenzi-cover-art>',
+    entry: '@lenzi/ui-kit/media',
+    origin: 'Spowk\'s home (lenzi, 2026-12-11: "C · Type cover", chosen on the Spowk covers page)',
+    files: mediaPiece('cover-art'),
+    ...docs('media/src/cover-art'),
+    demo: () => import('./demos/cover-art-demo/cover-art-demo').then((m) => m.CoverArtDemo),
+    controls: [{ key: 'named', label: 'Its name on the Type cover', type: 'boolean', default: true, code: { absent: /\[named\]="false"/ } }],
+    usage: (v) => `<lenzi-cover-art [src]="album.cover" [name]="album.name" [id]="album.id"${v['named'] === false ? ' [named]="false"' : ''} />`,
+    usageLanguage: 'html',
+    height: 260,
+  },
+  {
+    id: 'album-palette',
+    name: 'Album palette',
+    category: 'Media',
+    summary: "A cover's colours, Material You's way, as variables on an element: Play in the album's colour, its icon always readable; no cover, the theme's cyan.",
+    api: '[lenziAlbumPalette]',
+    entry: '@lenzi/ui-kit/media',
+    origin: 'Spowk (lenzi, 2026-12-15: "fai adattare il pulsante play ecc all\'album", like a Pixel\'s palette from its wallpaper)',
+    files: ['ts', 'spec.ts'].map((extension) => `media/src/album-palette/album-palette.${extension}`).concat('media/src/album-palette/album-palette-colors.ts'),
+    ...docs('media/src/album-palette'),
+    demo: () => import('./demos/album-palette-demo/album-palette-demo').then((m) => m.AlbumPaletteDemo),
+    controls: [],
+    usage: () => `<div class="now-playing" [lenziAlbumPalette]="item.cover">
+  <button class="play">…</button>
+</div>
+
+<!-- .play { background-color: var(--lenzi-album-primary); color: var(--lenzi-album-on-primary); } -->`,
+    usageLanguage: 'html',
+    height: 280,
+  },
+  {
+    id: 'media-card',
+    name: 'Media card',
+    category: 'Media',
+    summary: "A playlist, an album, an artist as a card: its cover sharp, the home's frost under the title, Play; playing, the wave on the frost's edge.",
+    api: '<lenzi-media-card>',
+    entry: '@lenzi/ui-kit/media',
+    origin: 'Spowk\'s card, drawn by lenzi (2026-12-14), with Play and the wave while it plays',
+    files: mediaPiece('media-card'),
+    ...docs('media/src/media-card'),
+    demo: () => import('./demos/media-card-demo/media-card-demo').then((m) => m.MediaCardDemo),
+    controls: [
+      {
+        key: 'edge',
+        label: "On the frost's edge",
+        type: 'select',
+        default: 'soft',
+        options: [
+          { value: 'progress', label: 'a line lit as far as it got' },
+          { value: 'wave', label: 'the wave, still' },
+          { value: 'soft', label: 'nothing, only the fade' },
+        ],
+      },
+    ],
+    usage: (v) => `<lenzi-media-card
+  [title]="album.name"
+  [by]="'Album, ' + album.artist"
+  [cover]="album.cover"
+  [id]="album.id"
+  edge="${v['edge']}"
+  [progress]="leftAt(album)"
+  [playing]="isPlaying(album)"
+  [peaks]="player.peaks()"
+  [level]="player.level()"
+  (opened)="open(album)"
+  (toggled)="play(album)"
+/>`,
+    usageLanguage: 'html',
+    height: 340,
+  },
   // Actions and inputs --------------------------------------------------------------------------
   {
     id: 'add-button',
@@ -880,6 +956,41 @@ usageLanguage: 'html',
 </lenzi-figure-grid>`,
 usageLanguage: 'html',
     height: 300,
+  },
+  {
+    id: 'marquee',
+    name: 'Marquee',
+    category: 'Data',
+    summary: 'One line of text, a title: too long, it slides slowly to its end and back, faded at the sides; its tails hang over the line under.',
+    api: '<lenzi-marquee>',
+    entry: '@lenzi/ui-kit',
+    origin: 'Spowk’s media cards (lenzi, 2026-12-15: "testo scorrevole su una sola linea con fade ambo i lati")',
+    files: component('marquee'),
+    ...docs('src/lib/marquee'),
+    demo: () => import('./demos/marquee-demo/marquee-demo').then((m) => m.MarqueeDemo),
+    controls: [
+      { key: 'text', label: 'Title', type: 'text', default: 'Songs for the long drive home', code: { match: />([^<]*)<\/lenzi-marquee>/ } },
+      { key: 'width', label: 'Width of its box (px)', type: 'number', default: 220, min: 120, max: 480, step: 10, code: false },
+      { key: 'speed', label: 'Speed (px a second)', type: 'number', default: 32, min: 8, max: 120, step: 4, code: { attr: 'speed', otherwise: 32 } },
+      { key: 'pause', label: 'Rest at each end (ms)', type: 'number', default: 1600, min: 0, max: 4000, step: 100, code: { attr: 'pause', otherwise: 1600 } },
+      { key: 'running', label: 'Running', type: 'boolean', default: true, code: { attr: 'running', otherwise: true } },
+      {
+        key: 'font',
+        label: 'Font',
+        type: 'select',
+        default: 'title',
+        code: false,
+        options: [
+          { value: 'title', label: 'title (Syne)' },
+          { value: 'display', label: 'display (Bricolage Grotesque)' },
+          { value: 'interface', label: 'interface (Roboto)' },
+        ],
+      },
+    ],
+    usage: (v) =>
+      `<lenzi-marquee class="title"${v['running'] === false ? ' [running]="false"' : ''}${Number(v['speed']) === 32 ? '' : attr('[speed]', Number(v['speed']))}${Number(v['pause']) === 1600 ? '' : attr('[pause]', Number(v['pause']))}>${v['text']}</lenzi-marquee>`,
+    usageLanguage: 'html',
+    height: 200,
   },
   {
     id: 'delta',
@@ -1879,6 +1990,22 @@ readonly scene: LenziScene = { ...${v['scene']}, follow: '${v['follow']}', throw
 // <lenzi-scene [scene]="scene" [phoneScene]="phoneScene" />`,
     usageLanguage: 'typescript',
     height: 560,
+  },
+  {
+    id: 'frost',
+    name: 'Frost',
+    category: 'Backgrounds',
+    summary: "The home's frost as a piece: what is behind it blurred Strong, a light dark tint, the static grain; a sharp or a soft edge.",
+    api: '<lenzi-frost>',
+    entry: '@lenzi/ui-kit/backgrounds',
+    origin: 'the catalog\'s home (2026-12-11), a kit piece for Spowk\'s card (lenzi, 2026-12-15: "Usa lo stesso pezzo/effetto della Home del kit, non rifarlo")',
+    files: BACKGROUND_FILES('frost'),
+    ...docs('backgrounds/src/frost'),
+    demo: () => import('./demos/frost-demo/frost-demo').then((m) => m.FrostDemo),
+    controls: [{ key: 'band', label: 'Soft edge (px, 0 sharp)', type: 'number', default: 0, min: 0, max: 120, step: 4 }],
+    usage: (v) => `<lenzi-frost${Number(v['band']) ? ` [band]="${v['band']}"` : ''} />`,
+    usageLanguage: 'html',
+    height: 360,
   },
   {
     id: 'glass-page',
