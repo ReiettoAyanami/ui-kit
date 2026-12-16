@@ -917,9 +917,34 @@ void main() {
   color = sum / 12.0;
 }`;
 
+/**
+ * Zero into every output of the framebuffer drawn into, at once: how the fields are emptied before each frame, in place
+ * of `gl.clear`. Chrome on Windows (ANGLE on Direct3D 11) with an NVIDIA driver (an RTX 5060 Ti, 2026-12-13) sometimes
+ * left a cleared layer of the fields' half-float texture arrays stale in tiles of 16 × 16 px: the glass read last frame's
+ * share there, its blur came out under the frosted one and it showed the lamps under it almost sharp, squares and
+ * stairs of flat colour (lenzi's video of 2026-12-13). The textures read back right; Vulkan and a draw of zeros never
+ * showed a tile (31 shots, against 5 to 7 with the clear). A fragment that writes zero is drawn like the rest, so its
+ * result is there for the reads after it.
+ */
+const ZERO = `#version 300 es
+precision highp float;
+layout(location = 0) out vec4 zero0;
+layout(location = 1) out vec4 zero1;
+layout(location = 2) out vec4 zero2;
+layout(location = 3) out vec4 zero3;
+
+void main() {
+  zero0 = vec4(0.0);
+  zero1 = vec4(0.0);
+  zero2 = vec4(0.0);
+  zero3 = vec4(0.0);
+}`;
+
 export class MaterialScene {
   private readonly field: WebGLProgram;
   private readonly glassHue: WebGLProgram;
+  /** Empties the fields (`ZERO`). */
+  private readonly zero: WebGLProgram;
   private readonly lamps: WebGLProgram;
   private readonly surfaces: WebGLProgram;
   private readonly solidPass: WebGLProgram;
@@ -957,6 +982,7 @@ export class MaterialScene {
     const gl = engine.gl;
     this.field = engine.program(FIELD_FRAGMENT, FIELD_VERTEX);
     this.glassHue = engine.program(GLASS_HUE_FRAGMENT, FIELD_VERTEX);
+    this.zero = engine.program(ZERO);
     this.lamps = engine.program(levelZero(LAMPS));
     this.surfaces = engine.program(levelZero(SURFACES));
     this.solidPass = engine.program(levelZero(SOLIDS));
@@ -1004,13 +1030,17 @@ export class MaterialScene {
     gl.useProgram(this.field);
     gl.uniform2f(engine.uniform(this.field, 'space'), engine.cssWidth, engine.cssHeight);
     const fields = this.fields!;
+    // emptied by a draw of zeros, never gl.clear: see ZERO
+    const zeroed = (framebuffer: WebGLFramebuffer) => {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.disable(gl.BLEND);
+      gl.useProgram(this.zero);
+      engine.fullscreen();
+    };
     this.levels.forEach((objects, slot) => {
       gl.viewport(0, 0, fields.width, fields.height);
-      gl.clearColor(0, 0, 0, 0);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fields.hueFramebuffers[slot]!);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fields.framebuffers[slot]!);
-      gl.clear(gl.COLOR_BUFFER_BIT);
+      zeroed(fields.hueFramebuffers[slot]!);
+      zeroed(fields.framebuffers[slot]!);
       const count = objects.length;
       if (count === 0) return;
       if (this.data.length < count * FLOATS) this.data = new Float32Array(Math.max(count, 64) * FLOATS);
