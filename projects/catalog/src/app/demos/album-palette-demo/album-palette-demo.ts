@@ -12,7 +12,7 @@ import { LenziAlbumPalette, LenziCoverArt } from '@lenzi/ui-kit/media';
 export class AlbumPaletteDemo {
   protected readonly covers = [
     { id: 'al-violet', name: 'Violet', src: 'demo/covers/p40.jpg' },
-    { id: 'al-saudade', name: 'Saudade', src: 'demo/covers/p42.jpg' },
+    { id: 'al-grain', name: 'Film Grain', src: 'demo/covers/p43.jpg' },
     { id: 'al-halogen', name: 'Halogen', src: 'demo/covers/p46.jpg' },
     { id: 'al-bezel', name: 'Bezel', src: 'demo/covers/missing.jpg' },
   ];

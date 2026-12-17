@@ -3,13 +3,15 @@ import { Component, DOCUMENT, computed, inject, input, signal } from '@angular/c
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { identityColor } from '@lenzi/ui-kit';
+import { LenziMarquee, identityColor } from '@lenzi/ui-kit';
 import { lenziCoverColor } from '@lenzi/ui-kit/media';
 
+import { DEMO_TRACK, DemoAudio } from '../../demos/demo-audio';
 import { demoCover } from '../../demos/media-covers';
 import { ChooseButton } from '../../shared/choose-button/choose-button';
 import { MockupChoices } from '../../shared/mockup-choices';
 import { MockupComment } from '../../shared/mockup-comment/mockup-comment';
+import { PublicPages } from '../../shared/public-pages';
 
 /** What a card of the home opens. */
 export type TileKind = 'playlist' | 'album' | 'artist' | 'mix';
@@ -131,6 +133,13 @@ export const RECENT: readonly Played[] = [
   played('Gym', 'playlist', 'lenzi', 25, '1 h 20 min', 3, 'last week', true),
 ];
 
+/** Original stills for the library comparison only. The regular missing-cover choice stays in effect elsewhere. */
+const RESUME_SCENES: Record<string, string> = {
+  Treno: 'demo/resume/train.webp',
+  'Songs for the rain that never stops': 'demo/resume/rain.webp',
+  Gym: 'demo/resume/track.webp',
+};
+
 /** The artists played lately, the most played first; some without a picture. */
 export const RECENT_ARTISTS: readonly PlayedArtist[] = [
   { name: 'Nadia Vela', plays: 41, genre: 'Bossa, soul', picture: null },
@@ -216,17 +225,32 @@ export function initialsOf(title: string): string {
  */
 @Component({
   selector: 'app-spowk-home-page',
-  imports: [ChooseButton, MatButtonModule, MatIconModule, MockupComment, NgTemplateOutlet, RouterLink, RouterLinkActive],
+  imports: [ChooseButton, LenziMarquee, MatButtonModule, MatIconModule, MockupComment, NgTemplateOutlet, RouterLink, RouterLinkActive],
+  providers: [DemoAudio],
   templateUrl: './spowk-home-page.html',
-  styleUrls: ['./spowk-home-page.css', './spowk-home-cards.css'],
+  styleUrls: ['./spowk-home-page.css', './spowk-home-cards.css', './spowk-resume.css'],
 })
 export class SpowkHomePage {
   private readonly choices = inject(MockupChoices);
+  private readonly pages = inject(PublicPages);
 
   /** Which part: from the route's data. */
   readonly part = input<HomePart>('recent');
+  readonly resumeOnly = input(false);
   protected readonly pageKey = computed(() => PAGE_KEYS[this.part()]);
-  protected readonly proposals = computed(() => PROPOSALS[this.part()]);
+  protected readonly proposals = computed(() => this.resumeOnly() ? [] : PROPOSALS[this.part()]);
+
+  protected readonly showResume = computed(() => this.part() === 'recent' && this.pages.shows('spowk-resume'));
+  protected readonly resumeOptions = [
+    { key: 'letters', name: 'C1 · Letters' },
+    { key: 'scenes', name: 'C2 · Scenes' },
+  ];
+  protected readonly resumeItems = RECENT.filter((item) => !item.cover).map((item) => ({
+    ...item, scene: RESUME_SCENES[item.title],
+  }));
+  private readonly audio = inject(DemoAudio);
+  private readonly preview = signal<Played | null>(null);
+  protected readonly playing = computed(() => this.audio.playing() ? this.preview() : null);
 
   protected readonly recent = RECENT;
   /** The most played, first. */
@@ -275,6 +299,16 @@ export class SpowkHomePage {
 
   protected songTitles(item: Played): string[] {
     return item.first.map((song) => song.title);
+  }
+
+  /** Both covers preview the same playlist. Load the catalog's clip only on the first Play. */
+  protected togglePreview(item: Played): void {
+    if (this.preview() === item) {
+      this.audio.toggle();
+    } else {
+      this.preview.set(item);
+      void this.audio.play(DEMO_TRACK);
+    }
   }
 
   protected icon(kind: TileKind): string {

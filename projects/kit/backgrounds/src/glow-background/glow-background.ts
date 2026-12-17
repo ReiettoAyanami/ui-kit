@@ -330,6 +330,11 @@ export abstract class LenziGlowBackground implements OnChanges {
 
   /** Any parameter changed: a moving background takes it at its next frame, a still one is drawn again. */
   ngOnChanges(): void {
+    // The CSS fallback has no frame loop to pick up a new scene's accent and base.
+    if (this.unavailable()) {
+      this.readColours();
+      return;
+    }
     this.fit();
     this.loop();
     this.drawSoon();

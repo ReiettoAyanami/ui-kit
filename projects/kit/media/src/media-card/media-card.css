@@ -1,5 +1,5 @@
 /* 4 by 5, corners 20, the cover all over it, sharp; from the title down the home's frost, its top edge the line lenzi
-   drew; on it the title large and the one line with Play, white as the player bar's. */
+   drew; on it the title large and the one line with Play in the cover's colours. */
 :host {
   position: relative;
   display: block;
@@ -10,6 +10,11 @@
   /* its size, both ways: a title can follow how tall the card is (E's, in a short cell) */
   container-type: size;
   color: white;
+  /* The card's focus rings follow its own Play even when another album sets the page accent. */
+  --mat-sys-primary: var(--lenzi-album-primary);
+  --mat-sys-on-primary: var(--lenzi-album-on-primary);
+  --mat-sys-primary-container: var(--lenzi-album-container);
+  --mat-sys-on-primary-container: var(--lenzi-album-on-container);
   cursor: pointer;
   outline: none;
   transition: translate 200ms cubic-bezier(0.3, 1.4, 0.5, 1);
@@ -114,6 +119,8 @@
    andasse sotto alla barra di riproduzione)"): on Play's row, as tall as it, fading out as they reach it */
 .foot-wave {
   position: relative;
+  /* The transparent end of the wave overlaps Play. The button must receive the press. */
+  pointer-events: none;
   height: 36px;
   margin-top: 8px;
   color: white;

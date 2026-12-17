@@ -147,6 +147,41 @@ for (const width of WIDTHS) {
   });
 }
 
+test('/spowk-app: Play through the dots takes a grey cover to the scene and player while other cards keep their colours', { skip }, async () => {
+  await open('spowk-app', 1280);
+  const grey = '.lower lenzi-media-card[aria-label="City walks"]';
+  await evaluate(`() => document.querySelector('${grey}').scrollIntoView({ block: 'center' })`);
+  const colours = () => evaluate(() => {
+    const colour = (selector, property) => getComputedStyle(document.querySelector(selector)).getPropertyValue(property).trim();
+    const fallback = document.querySelector('.whole .scene .lenzi-background-still');
+    return {
+      grey: colour('.lower lenzi-media-card[aria-label="City walks"]', '--lenzi-album-primary'),
+      other: colour('.lower lenzi-media-card[aria-label="Coding at night"] button.play', 'background-color'),
+      hero: colour('.whole .hero-actions button', 'background-color'),
+      accent: colour('.whole .window', '--mat-sys-primary'),
+      glow: fallback && getComputedStyle(fallback).getPropertyValue('--lenzi-glow-accent').trim(),
+      play: colour('.lower lenzi-media-card[aria-label="City walks"] button.play', 'background-color'),
+      player: colour('.whole lenzi-player-bar .play', 'background-color'),
+    };
+  });
+  await sleep(600);
+  const before = await colours();
+  assert.match(before.grey, /^#([0-9a-f]{2})\1\1$/i);
+  assert.notEqual(before.other, before.play);
+  assert.ok(await click(`${grey} button.play`));
+  let after;
+  for (let i = 0; i < 50; i++) {
+    await sleep(100);
+    after = await colours();
+    if (after.accent === before.grey && after.player === before.play) break;
+  }
+  assert.equal(after.accent, before.grey);
+  if (after.glow !== null) assert.equal(after.glow, before.grey);
+  assert.equal(after.player, before.play);
+  assert.equal(after.hero, before.hero);
+  assert.equal(after.other, before.other);
+});
+
 test('/spowk-app: no card changes size while Play starts or the strip moves on', { skip }, async () => {
   await open('spowk-app', 1280);
   const sizes = async () => new Map((await cards()).map((c) => [`${c.title}@${Math.round(c.cell.width)}x${Math.round(c.cell.height)}`, `${Math.round(c.card.width)}x${Math.round(c.card.height)}`]));

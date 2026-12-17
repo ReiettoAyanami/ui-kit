@@ -18,10 +18,13 @@ pixel di generare delle palette automaticamente con l'immagine dello sfondo?").
 - **Five roles**, variables on the element: `--lenzi-album-primary` (a filled Play, a progress),
   `--lenzi-album-on-primary` (Play's icon), `--lenzi-album-container` (a quiet fill: a ring's track, a chip),
   `--lenzi-album-on-container`, `--lenzi-album-tint` (a background: dark, a little of the hue).
-- **Always readable**: Play's icon reads on its fill at 4.5:1 or more, on every cover (it darkens until it does). A
-  dark cover is lifted, a greyish one made more colourful, keeping its hue.
-- **No colour, no palette**: no cover, a cover that cannot be read (no CORS, an error) or one in black and white gives
-  the theme's cyan (its tertiary roles). The variables are always there.
+- **Play stays readable** with at least 4.5:1 contrast between the icon and its fill. A dark cover gets a lighter
+  Play. A muted cover with a distinct hue keeps that hue.
+- **Grey is a colour** (lenzi, 2026-12-15, Spowk B, "also grey is a color too"). For black, white and greyscale
+  pictures the source keeps the mean OKLab lightness of the sampled pixels. All five roles and scene lights stay
+  neutral. The directive reports `data-album-palette="cover"`.
+- **Missing, unreadable or transparent pictures** give a null palette. Pixels with alpha below 128 are ignored.
+  When no pixels remain, the element uses the theme's cyan tertiary roles and reports `data-album-palette="theme"`.
 - **Read once, small**: the cover reduced to 64 × 64 px, read in about a millisecond, kept by its address (the last
   100). No worker: it is too little work to send away.
 - **Read when near the screen** (IntersectionObserver, 300 px ahead): a home of 33 covers reads 10 at first, the rest as
@@ -33,8 +36,8 @@ pixel di generare delle palette automaticamente con l'immagine dello sfondo?").
   circle from the Play pressed (700 ms, a view transition); with reduced motion only a fade (250 ms). Paused, the
   colours stay.
 - **A new cover keeps the old colours until its own are ready**: nothing flashes back to cyan between two songs.
-- **Surfaces only where lenzi chose it**: an app's page may take the album's tint and its scene the album's hue (Spowk,
-  /spowk-app's "Album colour"); everywhere else the surfaces stay the kit's neutral greys (RULES.md, Theme).
+- **Spowk colour B** on `/spowk-app` applies the playing album's palette to the player, accents and background.
+  The hero and each media card keep their own palettes. In A the scene stays cyan.
 
 ## API
 
@@ -50,10 +53,12 @@ pixel di generare delle palette automaticamente con l'immagine dello sfondo?").
 | input | `lenziAlbumPaletteLazy` | `boolean` | `true` | read only once near the screen |
 | token | `LENZI_PALETTE_READER` | | `lenziPaletteFrom` | what reads a cover (a test gives its own) |
 | function | `lenziRevealFrom(element, point, update, document)` | `Promise<void>` | | new colours as a circle from a point |
-| function | `lenziPaletteTone(hue, lightness, chroma)` | `string` | | a colour of the palette's hue (a scene's lamps) |
+| function | `lenziPaletteTone(paletteOrHue, lightness, chroma)` | `string` | | a hex tone for a lamp or glow. Pass the palette to preserve greys, or a numeric hue in degrees |
 
 `LenziPalette`: `source`, `primary`, `onPrimary`, `container`, `onContainer`, `tint` (hex), `contrast` (of the icon on
-Play), `corrected` (`'dark'`, `'grey'`), `hue`.
+Play), `corrected` (`'dark'` for a lifted source, `'grey'` for a boosted faint hue), `hue` (degrees) and optional
+`neutral` (boolean). With `neutral: true`, `lenziPaletteTone(palette, lightness, chroma)` uses zero chroma and ignores
+the numeric hue. A numeric hue of zero alone is a valid colour.
 
 ## Example
 

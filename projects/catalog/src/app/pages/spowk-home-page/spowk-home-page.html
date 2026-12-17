@@ -1,13 +1,18 @@
 <!-- Spowk's home, mockups (lenzi, 2026-12-11): a section at a time, then the missing covers, then the card; each part
      its choice, each proposal its textbox for lenzi's notes. Laid out as a table: nothing staggered. -->
 <main class="page">
-  <p class="lead">
-    Spowk's home, a section at a time. The data is made up but as Spotify gives it: some playlists and artists without
-    a picture (they get what stands for a missing cover: the one chosen on its page, the monogram until then). Under
-    each proposal, a box for your notes, then Choose this.
-  </p>
+  @if (!resumeOnly()) {
+    <p class="lead">
+      Spowk's home, a section at a time. The data is made up but as Spotify gives it: some playlists and artists without
+      a picture (they get what stands for a missing cover: the one chosen on its page, the monogram until then). Under
+      each proposal, a box for your notes, then Choose this.
+    </p>
+  }
   <nav class="parts" aria-label="Parts">
     <a mat-button routerLink="/spowk-recent" routerLinkActive="on" ariaCurrentWhenActive="page">1 · Recently played</a>
+    @if (showResume()) {
+      <a mat-button routerLink="/spowk-resume" routerLinkActive="on" ariaCurrentWhenActive="page">Compare resume cards</a>
+    }
     <a mat-button routerLink="/spowk-covers" routerLinkActive="on" ariaCurrentWhenActive="page">2 · Missing covers</a>
     <a mat-button routerLink="/spowk-cards" routerLinkActive="on" ariaCurrentWhenActive="page">3 · Cards</a>
     <a mat-button routerLink="/spowk-home" routerLinkActive="on" ariaCurrentWhenActive="page">4 · The whole home</a>
@@ -52,6 +57,15 @@
   <!-- the bars of "playing now" -->
   <ng-template #eq>
     <span class="eq" aria-label="Playing"><i></i><i></i><i></i></span>
+  </ng-template>
+
+  <!-- The same line in C and both library cards, measured in songs through the playlist. -->
+  <ng-template #progress let-item>
+    <span class="progress" role="progressbar" [attr.aria-label]="item.title"
+      [attr.aria-valuenow]="item.resume.at" [attr.aria-valuemax]="item.songs"
+      [attr.aria-valuetext]="'Song ' + item.resume.at + ' of ' + item.songs">
+      <i [style.width.%]="item.resume.progress * 100"></i>
+    </span>
   </ng-template>
 
   @for (proposal of proposals(); track proposal.key) {
@@ -184,7 +198,7 @@
               @for (item of recent; track item.title) {
                 <a class="resume" [class.now]="item.playing" href="" (click)="$event.preventDefault()">
                   <span class="art"><ng-container *ngTemplateOutlet="art; context: { $implicit: artOf(item.title, item.kind, item.cover, songTitles(item)), how: placeholder() }" /></span>
-                  <span class="progress" [attr.aria-label]="'Song ' + item.resume.at + ' of ' + item.songs"><i [style.width.%]="item.resume.progress * 100"></i></span>
+                  <ng-container *ngTemplateOutlet="progress; context: { $implicit: item }" />
                   <span class="title">{{ item.title }}</span>
                   <span class="line">{{ kindName(item.kind) }} · {{ item.by }}</span>
                   <span class="resume-at">
@@ -227,6 +241,58 @@
       </div>
 
       <app-mockup-comment [page]="pageKey()" [option]="proposal.key" [name]="proposal.name" />
+    </section>
+  }
+
+  @if (showResume()) {
+    <section id="resume" class="stage lenzi-accent-cyan" aria-labelledby="resume-heading">
+      <h2 id="resume-heading" class="section-title">Resume cards for your library</h2>
+      <p class="lead">Compare initials and miniature scenes for playlists without covers. Your Recently played layout stays the same. Press Play to hear a sample.</p>
+      <div class="resume-options">
+        @for (option of resumeOptions; track option.key) {
+          <section class="resume-option" [attr.aria-label]="option.name">
+            <div class="option-heading">
+              <h3 class="name">{{ option.name }}</h3>
+              <app-choose-button page="spowk-resume" [option]="option.key" [name]="option.name" />
+            </div>
+            <div class="samples">
+              @for (item of resumeItems; track item.title) {
+                @let active = playing() === item;
+                <article class="sample" [class.now]="active">
+                  <span class="art">
+                    <ng-container *ngTemplateOutlet="art; context: { $implicit: item, how: 'monogram' }" />
+                    @if (option.key === 'scenes' && item.scene) {
+                      <img #image class="scene" [src]="item.scene" alt="" width="480" height="480"
+                        loading="lazy" decoding="async" (error)="image.hidden = true" />
+                    }
+                  </span>
+                  <div class="details">
+                    <lenzi-marquee class="sample-title">{{ item.title }}</lenzi-marquee>
+                    <span class="line">{{ kindName(item.kind) }}, {{ item.by }}</span>
+                    <ng-container *ngTemplateOutlet="progress; context: { $implicit: item }" />
+                    <div class="resume-at">
+                      @if (active) {
+                        <ng-container *ngTemplateOutlet="eq" />
+                      } @else {
+                        <mat-icon>history</mat-icon>
+                      }
+                      <span class="line">{{ item.resume.at }}. {{ item.resume.song }}</span>
+                    </div>
+                    <div class="resume-foot">
+                      <span class="line">{{ item.resume.left }} left</span>
+                      <button type="button" class="row-play shown lenzi-round" (click)="togglePreview(item)"
+                        [attr.aria-label]="(active ? 'Pause ' : 'Play ') + item.title">
+                        <mat-icon>{{ active ? 'pause' : 'play_arrow' }}</mat-icon>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+            <app-mockup-comment page="spowk-resume" [option]="option.key" [name]="option.name" />
+          </section>
+        }
+      </div>
     </section>
   }
 

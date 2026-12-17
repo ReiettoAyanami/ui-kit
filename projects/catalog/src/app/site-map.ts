@@ -82,6 +82,8 @@ export const SITE = [
   // something to replace not existing images and rework the individual tabs a bit"; "lo dividerei a sezioni: Una
   // sezione sopra con i Recently played"; laid out as a table, never staggered)
   { path: 'spowk-recent', title: 'Spowk recently played', mockup: "Spowk's home, its Recently played: the most played with two lists beside, a table, resume cards." },
+  // The comparison under C has its own choice, independent of the layout at the top of Recently played.
+  { path: 'spowk-resume', title: 'Spowk resume cards', mockup: 'Resume cards for the library with initials or miniature scenes on playlists without a cover.' },
   { path: 'spowk-covers', title: 'Spowk covers', mockup: "What stands for a missing cover on Spowk's home: a monogram, four of its own, a type cover." },
   { path: 'spowk-cards', title: 'Spowk cards', mockup: "Spowk's home's card: caption, tinted, frosted." },
   // the whole home from the choices (lenzi, 2026-12-14): Type cover, Recently played A with the hero glass in its

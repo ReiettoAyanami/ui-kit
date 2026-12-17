@@ -18,7 +18,6 @@ import {
   LenziPlayerBar,
   LenziPoint,
   LenziTrackList,
-  lenziCoverColor,
   lenziPaletteStyle,
   lenziPaletteTone,
   lenziRevealFrom,
@@ -88,23 +87,23 @@ export const COLOURINGS: readonly { key: SpowkColouring; name: string; note: str
   {
     key: 'background',
     name: 'B · The accents and the background',
-    note: 'As A, and the window takes the album’s tint, very low, and the scene behind turns to its hue: the frost of every card shows it. Everything coloured from the Play.',
+    note: 'The playing album colours the player, accents and scene. Each card keeps its own colours, including grey for black and white artwork.',
   },
 ];
 
-/** A scene in a palette's hue: its lamps the hue's (the large deep, the small light); null palette, the scene as it is. */
+/** The lamps follow the playing cover, including shades of grey. With no palette the original scene stays cyan. */
 export function sceneIn(scene: LenziScene, palette: LenziPalette | null): LenziScene {
   if (!palette) return scene;
-  const tone = (size: number) => (size >= 0.15 ? lenziPaletteTone(palette.hue, 0.64, 0.12) : lenziPaletteTone(palette.hue, 0.86, 0.09));
   return {
     ...scene,
     name: `${scene.name}, ${palette.primary}`,
     blobs: scene.blobs.map((blob) => {
-      const size = (blob as { size?: number }).size ?? 0.2;
-      const recoloured: Record<string, unknown> = { ...blob };
-      if ('colour' in blob) recoloured['colour'] = tone(size);
-      if ('colours' in blob) recoloured['colours'] = (blob.colours as string[]).map((_, i) => (i === 0 ? tone(size) : lenziPaletteTone(palette.hue, 0.58, 0.13)));
-      return recoloured as unknown as (typeof scene.blobs)[number];
+      if (!blob.colour && !blob.colours) return blob;
+      const tone = blob.size >= 0.15 ? lenziPaletteTone(palette, 0.64, 0.12) : lenziPaletteTone(palette, 0.86, 0.09);
+      const recoloured = { ...blob };
+      if (blob.colour) recoloured.colour = tone;
+      if (blob.colours) recoloured.colours = blob.colours.map((_, i) => (i === 0 ? tone : lenziPaletteTone(palette, 0.58, 0.13)));
+      return recoloured;
     }),
   };
 }
@@ -207,15 +206,7 @@ export class SpowkHomeFullPage {
   protected readonly item = this.playback.item;
   /** The hero's track that plays: its first, while the hero's album is the one loaded. */
   protected readonly heroTrack = computed(() => (this.current() === this.most.card.id ? this.most.tracks[0]!.id : null));
-  /** The hero's frost in its cover's colour, read from the picture. */
-  protected readonly heroTint = signal<string | null>(null);
 
-  /**
-   * The album's colours on the whole home (lenzi, 2026-12-15: "una volta che usiamo il play tutto si colora da li
-   * partendo dal play. (MANTENENDO I COLORI SINGOLI DEL PLAY PER LE CARD)"): the palette of the album started last, on
-   * the window, grown as a circle from the Play pressed; paused, it stays; another album, the next. The cards keep their
-   * own (their palette is on each card, nearer than the window's).
-   */
   /**
    * When a title too long for its one line slides (lenzi, 2026-12-15: "metti testo scorrevole su una sola linea con fade
    * ambo i lati se il titolo é troppo lungo"): the one picked here, else the one chosen on /marquee, else always (every
@@ -242,6 +233,7 @@ export class SpowkHomeFullPage {
     return true;
   }
 
+  /** The window follows the last Play, even while paused. Every card carries its own palette, including the hero. */
   protected readonly colourKey = 'spowk-colour';
   protected readonly colourings = COLOURINGS;
   protected readonly colourOptions: LenziGlassOption<SpowkColouring>[] = COLOURINGS.map((c) => ({ value: c.key, label: c.name.slice(0, 1) }));
@@ -249,24 +241,27 @@ export class SpowkHomeFullPage {
   protected readonly colouring = computed<SpowkColouring>(
     () => this.pickedColouring() ?? ((this.choices.pages()[this.colourKey]?.option as SpowkColouring | undefined) || SPOWK_CHOSEN.colouring),
   );
-  /** The palette on the window: null until a Play starts (the theme's cyan). */
+  /** The theme's cyan until a Play starts, or when the playing cover is missing, transparent or unreadable. */
   readonly pagePalette = signal<LenziPalette | null>(null);
   /** The cover whose palette is on the window (or on its way), so the same album never changes it again. */
   private readonly paletteCover = signal<string | null | undefined>(undefined);
   protected readonly windowStyle = computed<Record<string, string>>(() => {
     const palette = this.pagePalette();
-    if (!palette) return {};
-    const style: Record<string, string> = {
+    if (!palette) return this.current() ? lenziPaletteStyle(null) : {};
+    return {
       ...lenziPaletteStyle(palette),
       '--mat-sys-primary': palette.primary,
       '--mat-sys-on-primary': palette.onPrimary,
       '--mat-sys-primary-container': palette.container,
       '--mat-sys-on-primary-container': palette.onContainer,
     };
-    if (this.colouring() === 'background') style['background-color'] = `color-mix(in srgb, ${palette.tint} 55%, var(--mat-sys-surface-container-lowest))`;
-    return style;
   });
   private readonly backgroundPalette = computed(() => (this.colouring() === 'background' ? this.pagePalette() : null));
+  /** The scene draws its own opaque base over the window. Tint both, keeping the cards' surfaces unchanged. */
+  protected readonly backgroundTint = computed(() => {
+    const palette = this.backgroundPalette();
+    return palette ? `color-mix(in srgb, ${palette.tint} 55%, var(--mat-sys-surface-container-lowest))` : null;
+  });
   protected readonly scene = computed(() => sceneIn(SPOWK_CYAN_SCENE, this.backgroundPalette()));
   protected readonly phoneScene = computed(() => sceneIn(SPOWK_CYAN_PHONE_SCENE, this.backgroundPalette()));
 
@@ -279,11 +274,7 @@ export class SpowkHomeFullPage {
 
   constructor() {
     this.playback.queue.set([...this.recent, ...this.playlists]);
-    const document = inject(DOCUMENT);
-    afterNextRender(() => {
-      this.playback.prepare();
-      if (this.most.card.cover) void lenziCoverColor(this.most.card.cover, document).then((colour) => this.heroTint.set(colour));
-    });
+    afterNextRender(() => this.playback.prepare());
   }
 
   protected isPlaying(card: Card): boolean {
@@ -327,10 +318,12 @@ export class SpowkHomeFullPage {
 
   private async colourWith(cover: string): Promise<void> {
     this.paletteCover.set(cover);
-    const palette = cover ? await this.reader(cover, this.document) : null;
+    // Even an empty cover must wait for the current change detection pass before we tick the view.
+    const palette = await (cover ? this.reader(cover, this.document) : null);
     if (this.paletteCover() !== cover) return; // another album started meanwhile
     const window = this.window()?.nativeElement;
     const apply = () => {
+      if (this.paletteCover() !== cover) return; // the reveal may have waited for a mosaic transition
       this.pagePalette.set(palette);
       this.appRef.tick();
     };

@@ -18,7 +18,8 @@ const READ_AHEAD = '300px';
  * A cover's colours on an element (lenzi, 2026-12-15, Spowk: "fai adattare il pulsante play ecc all'album", Material
  * You's way): `[lenziAlbumPalette]="cover"` reads the cover once (cached, reduced to 64 px) and writes its palette as
  * variables on its element, `--lenzi-album-primary`, `-on-primary`, `-container`, `-on-container`, `-tint`, for what
- * is inside it to read. No cover, or one that cannot be read: the theme's cyan. A new cover keeps the old colours
+ * is inside it to read. Greyscale artwork keeps neutral tones. Missing, unreadable and transparent covers use the
+ * theme's cyan. A new cover keeps the old colours
  * until its own are ready, so nothing flashes. **Read when it comes near the screen** (lenzi, 2026-12-15: a home of many
  * cards): until then the theme's colours; `[lenziAlbumPaletteLazy]="false"` reads at once.
  */

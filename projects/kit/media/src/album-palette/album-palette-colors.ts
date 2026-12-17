@@ -10,7 +10,7 @@
 export interface LenziPalette {
   /** The cover's own colour the palette grew from, as it is in the picture. */
   source: string;
-  /** A filled Play, a progress, an accent: light and colourful. */
+  /** A light fill for Play, progress or an accent. */
   primary: string;
   /** What lies on `primary` (Play's icon): dark, at least 4.5:1 on it. */
   onPrimary: string;
@@ -24,8 +24,10 @@ export interface LenziPalette {
   contrast: number;
   /** What had to be corrected: a dark source lifted, a greyish one made more colourful. */
   corrected: readonly ('dark' | 'grey')[];
-  /** The source's hue (OKLCH, degrees), for colours of the palette's own (`lenziPaletteTone`): a scene's lamps. */
+  /** The source's hue in OKLCH degrees. Ignored for a neutral palette. */
   hue: number;
+  /** Grey artwork keeps zero chroma in every role, including extra tones for scene lighting. */
+  neutral?: boolean;
 }
 
 /** The side, in px, a cover is reduced to before it is read: 64 × 64 = 4096 pixels, under a millisecond. */
@@ -115,7 +117,7 @@ export function lenziContrast(a: string, b: string): number {
 
 /** Below this chroma a cluster is grey: it never becomes the source. */
 const MIN_SOURCE_CHROMA = 0.04;
-/** Below this a cover has no hue to speak of: no palette, the theme's own colours. */
+/** Below this a cluster contributes only lightness to a neutral cover. */
 const MIN_HUE_CHROMA = 0.015;
 /** OKLCH chroma to HCT's, roughly, for Material's scoring constants. */
 const TO_HCT_CHROMA = 350;
@@ -154,7 +156,7 @@ function clustersOf(pixels: ArrayLike<number>): { clusters: Cluster[]; total: nu
 const chromaOf = (c: Cluster) => Math.hypot(c.a, c.b);
 const hueOf = (c: Cluster) => ((Math.atan2(c.b, c.a) * 180) / Math.PI + 360) % 360;
 
-/** The source colour of a cover's pixels (Material's Score): common and colourful. Null: no hue at all. */
+/** The source colour of a cover's pixels (Material's Score). Only an empty or transparent cover has no source. */
 function sourceOf(pixels: ArrayLike<number>): { l: number; c: number; h: number } | null {
   const { clusters, total } = clustersOf(pixels);
   if (total === 0) return null;
@@ -183,9 +185,13 @@ function sourceOf(pixels: ArrayLike<number>): { l: number; c: number; h: number 
     if (chromaOf(cluster) < MIN_HUE_CHROMA) continue;
     [weight, sumA, sumB, sumL] = [weight + cluster.n, sumA + cluster.a * cluster.n, sumB + cluster.b * cluster.n, sumL + cluster.l * cluster.n];
   }
-  if (weight / total < 0.05) return null;
-  const grey = { n: weight, l: sumL / weight, a: sumA / weight, b: sumB / weight };
-  return { l: grey.l, c: chromaOf(grey), h: hueOf(grey) };
+  if (weight / total >= 0.05) {
+    const muted = { n: weight, l: sumL / weight, a: sumA / weight, b: sumB / weight };
+    if (chromaOf(muted) >= MIN_HUE_CHROMA) return { l: muted.l, c: chromaOf(muted), h: hueOf(muted) };
+  }
+  // "Grey is a color too" (lenzi, 2026-12-15). Keep the mean lightness of all visible pixels, without inventing a hue.
+  const lightness = clusters.reduce((sum, cluster) => sum + cluster.n * cluster.l, 0) / total;
+  return { l: lightness, c: 0, h: 0 };
 }
 
 // --- the roles: Material's Tonal Spot for a dark theme, in OKLCH ------------------------------------------------
@@ -194,7 +200,7 @@ const between = (value: number, low: number, high: number) => Math.min(high, Mat
 
 /**
  * A cover's palette from its pixels (RGBA, as a canvas gives them; reduce the picture to LENZI_PALETTE_SIZE first).
- * Null when the cover has no colour to speak of (black and white): the theme's own colours then.
+ * Monochrome artwork gives a neutral palette. Null only when there are no pixels with alpha of at least 128.
  */
 export function lenziPaletteOf(pixels: ArrayLike<number>): LenziPalette | null {
   const source = sourceOf(pixels);
@@ -202,32 +208,35 @@ export function lenziPaletteOf(pixels: ArrayLike<number>): LenziPalette | null {
   const { l, c, h } = source;
   const corrected: ('dark' | 'grey')[] = [];
   if (l < 0.45) corrected.push('dark');
-  if (c < 0.08) corrected.push('grey');
+  if (c > 0 && c < 0.08) corrected.push('grey');
 
-  const primary = toGamut(0.8, between(c, 0.1, 0.17), h);
+  const tone = (lightness: number, chroma: number) => toGamut(lightness, c === 0 ? 0 : chroma, h);
+  const primary = tone(0.8, between(c, 0.1, 0.17));
   // Play's icon: dark, its hue a little; darker still until it reads at 4.5:1
   let onLightness = 0.26;
-  let onPrimary = toGamut(onLightness, Math.min(c, 0.07), h);
+  let onPrimary = tone(onLightness, Math.min(c, 0.07));
   while (contrastOf(primary, onPrimary) < LENZI_PALETTE_MIN_CONTRAST && onLightness > 0.05) {
     onLightness -= 0.03;
-    onPrimary = toGamut(onLightness, Math.min(c, 0.07), h);
+    onPrimary = tone(onLightness, Math.min(c, 0.07));
   }
   return {
     source: hex(toGamut(l, c, h)),
     primary: hex(primary),
     onPrimary: hex(onPrimary),
-    container: hex(toGamut(0.34, between(c * 0.6, 0.05, 0.1), h)),
-    onContainer: hex(toGamut(0.9, 0.05, h)),
-    tint: hex(toGamut(0.25, between(c * 0.35, 0.02, 0.05), h)),
+    container: hex(tone(0.34, between(c * 0.6, 0.05, 0.1))),
+    onContainer: hex(tone(0.9, 0.05)),
+    tint: hex(tone(0.25, between(c * 0.35, 0.02, 0.05))),
     contrast: Math.round(contrastOf(primary, onPrimary) * 10) / 10,
     corrected,
     hue: Math.round(h * 10) / 10,
+    neutral: c === 0,
   };
 }
 
-/** A colour of a palette's hue at an OKLCH lightness and chroma (brought into sRGB), as hex: a lamp, a glow. */
-export function lenziPaletteTone(hue: number, lightness: number, chroma: number): string {
-  return hex(toGamut(lightness, chroma, hue));
+/** An extra tone for a lamp or glow. Pass the palette to keep greys neutral, or a numeric hue for a specific colour. */
+export function lenziPaletteTone(palette: LenziPalette | number, lightness: number, chroma: number): string {
+  if (typeof palette === 'number') return hex(toGamut(lightness, chroma, palette));
+  return hex(toGamut(lightness, palette.neutral ? 0 : chroma, palette.hue));
 }
 
 // --- the CSS: the variables a piece reads -------------------------------------------------------------------------
@@ -275,7 +284,7 @@ function cached(key: string, make: () => Promise<LenziPalette | null>): Promise<
   return made;
 }
 
-/** A decoded picture read into its palette (null: no colour); undefined when the canvas may not read it (CORS, none). */
+/** A decoded picture's palette, null for transparent pixels and undefined when the canvas cannot read the picture. */
 function read(image: CanvasImageSource, document: Document, key: string): LenziPalette | null | undefined {
   try {
     const start = performance.now();
@@ -306,7 +315,7 @@ function load(url: string, document: Document): Promise<LenziPalette | null> {
 
 /**
  * The palette of a cover, from its address or from an `<img>` already on the page: read once (cached by address),
- * reduced to 64 px. Null when it cannot be read (no CORS, an error, no picture, no colour): the theme's cyan then.
+ * reduced to 64 px. A missing, unreadable or transparent picture gives null and uses the theme's cyan.
  */
 export function lenziPaletteFrom(source: string | HTMLImageElement, document: Document): Promise<LenziPalette | null> {
   if (typeof source === 'string') return source ? cached(source, () => load(source, document)) : Promise.resolve(null);

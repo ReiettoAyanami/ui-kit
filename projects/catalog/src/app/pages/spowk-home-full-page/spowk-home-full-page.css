@@ -182,6 +182,8 @@
      the window has */
   --mat-sys-primary: var(--lenzi-album-primary);
   --mat-sys-on-primary: var(--lenzi-album-on-primary);
+  --mat-sys-primary-container: var(--lenzi-album-container);
+  --mat-sys-on-primary-container: var(--lenzi-album-on-container);
 }
 
 .hero > .glass {
@@ -190,7 +192,7 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  --lenzi-liquid-fill: color-mix(in srgb, var(--hero-tint, var(--mat-sys-primary-container)) 6%, transparent);
+  --lenzi-liquid-fill: color-mix(in srgb, var(--lenzi-album-tint) 6%, transparent);
 }
 
 .hero > :not(.glass) {

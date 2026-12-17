@@ -32,8 +32,11 @@ the rule says what, the variable says how much.
   Plays read it (`--lenzi-album-*`); Play's icon always at 4.5:1 or more; no cover, the theme's cyan. The only colours
   an app does not take from the theme. **Every card's Play keeps its own album's colours**; once a Play starts, the page
   takes that album's, as a circle from the Play (lenzi, 2026-12-15: "una volta che usiamo il play tutto si colora da li
-  partendo dal play. (MANTENENDO I COLORI SINGOLI DEL PLAY PER LE CARD)"); how far (the accents, or the background
-  too) is lenzi's choice on /spowk-app.
+  partendo dal play. (MANTENENDO I COLORI SINGOLI DEL PLAY PER LE CARD)").
+- **Grey covers keep a neutral palette** (lenzi, 2026-12-15, Spowk colour B, "no, the other cards stays colored his
+  own color, also grey is a color too, why do you still use cyan"). On `/spowk-app` the playing album colours the
+  player, accents and scene. Each card, including the hero, keeps its own colours. A missing, unreadable or transparent
+  cover falls back to the theme's cyan.
 - **Surfaces are neutral greys**, not the palette's violet-tinted ones: the page anthracite (`#1f1f22`),
   the chart cards almost black (`surface-container-lowest`), windows and menus lighter.
 - **Colours come from the theme's variables** (`--mat-sys-*`, `--lenzi-*`), never written by hand in a

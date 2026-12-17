@@ -107,8 +107,8 @@
       </div>
     </div>
 
-    <div #window class="window lenzi-backdrop lenzi-accent-cyan" [style]="windowStyle()" (pointerdown)="pressAt($event)" [style.--lenzi-font-title]="font().face" [style.--lenzi-font-display]="font().tall ?? null">
-      <div class="scene lenzi-backdrop" aria-hidden="true">
+    <div #window class="window lenzi-backdrop lenzi-accent-cyan" [style]="windowStyle()" [style.background-color]="backgroundTint()" (pointerdown)="pressAt($event)" [style.--lenzi-font-title]="font().face" [style.--lenzi-font-display]="font().tall ?? null">
+      <div class="scene lenzi-backdrop" [class.lenzi-accent-cyan]="!backgroundTint()" [style.--mat-sys-surface]="backgroundTint()" aria-hidden="true">
         <lenzi-scene [scene]="scene()" [phoneScene]="phoneScene()" fill="box" />
       </div>
 
@@ -119,8 +119,7 @@
                beside it solid -->
           <!-- the hero is a card too: its Play in its own album's colours, always -->
           <article class="hero" [lenziAlbumPalette]="most.card.cover" (pointerenter)="pointedTitle.set(most.card.id)" (pointerleave)="pointedTitle.set(null)">
-            <div class="glass" lenziLiquidGlass [bezel]="20" [thickness]="72" [refraction]="1.5" [blur]="3" aria-hidden="true"
-              [style.--hero-tint]="heroTint()"></div>
+            <div class="glass" lenziLiquidGlass [bezel]="20" [thickness]="72" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
             <div class="hero-top">
               <lenzi-cover-art class="hero-art" [src]="most.card.cover" [name]="most.card.title" [id]="most.card.id" />
               <div class="hero-words">

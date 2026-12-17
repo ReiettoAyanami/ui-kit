@@ -1,0 +1,112 @@
+/* Keep each pair aligned, including when a heading wraps or the admin can mark a choice. */
+.resume-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px clamp(12px, 2vw, 24px);
+  container-type: inline-size;
+}
+
+.resume-option {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+
+.option-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.option-heading .name {
+  margin: 0;
+}
+
+.samples {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+
+.sample {
+  display: grid;
+  grid-template-columns: 32% minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 12px;
+  border: var(--lenzi-border) solid var(--mat-sys-outline-variant);
+  border-radius: var(--lenzi-widget-radius);
+  background-color: var(--mat-sys-surface-container);
+}
+
+.sample .art {
+  width: 100%;
+}
+
+/* The monogram underneath stays visible until the still loads, or if it fails. */
+.scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sample-title {
+  font: 800 clamp(18px, 5cqi, 28px)/1.05 var(--lenzi-font-title);
+  letter-spacing: -0.035em;
+}
+
+.sample .progress {
+  margin: 12px 0 4px;
+}
+
+.sample .resume-at .line {
+  font: var(--mat-sys-label-medium);
+}
+
+.sample .resume-foot {
+  margin-top: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.sample button {
+  width: 40px;
+  height: 40px;
+  border: none;
+  cursor: pointer;
+}
+
+.sample button:focus-visible {
+  outline: var(--lenzi-border-focus) solid var(--mat-sys-primary);
+  outline-offset: 3px;
+}
+
+@container (max-width: 600px) {
+  .option-heading {
+    flex-direction: column;
+    align-items: start;
+  }
+}
+
+@container (max-width: 270px) {
+  .sample {
+    padding: var(--lenzi-float-gap);
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  #resume {
+    margin-inline: -12px;
+    border-radius: 0;
+  }
+}

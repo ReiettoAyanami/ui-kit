@@ -11,6 +11,7 @@ import {
   lenziPaletteFrom,
   lenziPaletteOf,
   lenziPaletteStyle,
+  lenziPaletteTone,
 } from './album-palette';
 
 /** A cover of RGBA pixels: each colour given with how many of the 4096 pixels it fills. */
@@ -70,9 +71,42 @@ describe('lenziPaletteOf', () => {
     expect(hueDistance(hueOf(palette.primary), hueOf('#6e7687'))).toBeLessThan(25);
   });
 
-  it('no palette for a cover with no colour (black and white) or no pixels: the theme’s then', () => {
-    expect(lenziPaletteOf(cover([0, 0, 0, 2000], [255, 255, 255, 2096]))).toBeNull();
-    expect(lenziPaletteOf(new Uint8ClampedArray(16))).toBeNull();
+  it('keeps every role neutral and readable for black, white, greys and monochrome photos', () => {
+    for (const pixels of [
+      cover([0, 0, 0, 4096]),
+      cover([255, 255, 255, 4096]),
+      cover([124, 124, 124, 4096]),
+      cover([121, 120, 122, 4096]),
+      cover([0, 0, 0, 2000], [255, 255, 255, 2096]),
+    ]) {
+      const palette = lenziPaletteOf(pixels)!;
+      expect(palette.neutral).toBe(true);
+      expect(palette.corrected).not.toContain('grey');
+      for (const colour of [palette.source, ...Object.values(lenziPaletteStyle(palette)), lenziPaletteTone(palette, 0.64, 0.12)]) {
+        expect(colour).toMatch(/^#([0-9a-f]{2})\1\1$/);
+      }
+      expect(lenziContrast(palette.primary, palette.onPrimary)).toBeGreaterThanOrEqual(LENZI_PALETTE_MIN_CONTRAST);
+      expect(lenziContrast(palette.container, palette.onContainer)).toBeGreaterThanOrEqual(LENZI_PALETTE_MIN_CONTRAST);
+    }
+  });
+
+  it('keeps the original source lightness and ignores transparent pixels', () => {
+    expect(lenziPaletteOf([0, 0, 0, 255])!.source).toBe('#000000');
+    expect(lenziPaletteOf([255, 255, 255, 255])!.source).toBe('#ffffff');
+    expect(lenziPaletteOf([255, 0, 0, 0, 128, 128, 128, 255])!.source).toBe('#808080');
+    expect(lenziPaletteOf([0, 0, 0, 255, 255, 255, 255, 255])!.source).toBe('#636363');
+  });
+
+  it('returns no palette for empty or transparent pixels', () => {
+    expect(lenziPaletteOf([])).toBeNull();
+    expect(lenziPaletteOf([255, 0, 0, 0, 0, 0, 0, 0])).toBeNull();
+  });
+
+  it('keeps the numeric hue API and the colours of a tinted cover', () => {
+    const palette = lenziPaletteOf([110, 118, 135, 255])!;
+    expect(palette.neutral).toBeFalsy();
+    expect(lenziPaletteTone(palette, 0.64, 0.12)).toBe(lenziPaletteTone(palette.hue, 0.64, 0.12));
+    expect(lenziPaletteTone(0, 0.64, 0.12)).not.toBe(lenziPaletteTone(0, 0.64, 0));
   });
 });
 
@@ -96,6 +130,24 @@ describe('lenziPaletteFrom', () => {
   it('no cover, or a picture with no address: null, at once', async () => {
     expect(await lenziPaletteFrom('', document)).toBeNull();
     expect(await lenziPaletteFrom(document.createElement('img'), document)).toBeNull();
+  });
+
+  it('falls back to the theme when the picture fails to load or the canvas cannot read it', async () => {
+    class Image {
+      onload!: () => void;
+      onerror!: () => void;
+      set src(url: string) {
+        if (url === 'broken.jpg') this.onerror();
+        else this.onload();
+      }
+    }
+    const drawImage = vi.fn(() => {
+      throw new DOMException('Cross-origin image', 'SecurityError');
+    });
+    const doc = { defaultView: { Image }, createElement: () => ({ getContext: () => ({ drawImage }) }) } as unknown as Document;
+    expect(await lenziPaletteFrom('broken.jpg', doc)).toBeNull();
+    expect(await lenziPaletteFrom('unreadable.jpg', doc)).toBeNull();
+    expect(drawImage).toHaveBeenCalledOnce();
   });
 });
 

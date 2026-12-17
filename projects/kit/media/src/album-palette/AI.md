@@ -5,7 +5,12 @@
   CSS. One line in the template, one or two in the CSS.
 - In a piece of the kit, read the variables with the piece's own colour as fallback
   (`var(--lenzi-album-primary, white)`): without the directive around it, it looks as before.
-- Give the cover's address as the source gives it, even empty: no cover is the theme's cyan, never an error.
+- Give the cover's address as received. Missing, unreadable or transparent pictures use the theme's cyan.
+  Black and white artwork has a real palette with `neutral: true`. Test for a null palette to choose the fallback.
+- Use `lenziPaletteTone(palette, lightness, chroma)` for scene lights, including every stop of a lamp's `colours`.
+  The full palette keeps neutral artwork grey. The numeric hue alone carries no information about neutrality.
+- For Spowk B, put the active palette on the window and tint the scene's own base. Keep the hero on its own
+  `[lenziAlbumPalette]`. A `LenziMediaCard` already reads its own `[cover]` and keeps the local accent for focus.
 - Never compute colours from a cover in an app: no canvas, no `getImageData` of its own. `lenziPaletteFrom` caches by
   address, so calling it for the same cover in several places costs once.
 - The variables do not animate by themselves; for a soft change between songs give what reads them a `transition` on

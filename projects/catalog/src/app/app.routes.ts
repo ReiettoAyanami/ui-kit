@@ -37,6 +37,7 @@ const PAGES: Record<SitePath, Pick<Route, 'loadComponent' | 'data'>> = {
   'player-spacing': { loadComponent: () => import('./pages/player-spacing-page/player-spacing-page').then((m) => m.PlayerSpacingPage) },
   'player-h': { loadComponent: () => import('./pages/player-spacing-page/player-spacing-page').then((m) => m.PlayerSpacingPage), data: { variant: 'h' } },
   'spowk-recent': { loadComponent: () => import('./pages/spowk-home-page/spowk-home-page').then((m) => m.SpowkHomePage), data: { part: 'recent' } },
+  'spowk-resume': { loadComponent: () => import('./pages/spowk-home-page/spowk-home-page').then((m) => m.SpowkHomePage), data: { part: 'recent', resumeOnly: true } },
   'spowk-covers': { loadComponent: () => import('./pages/spowk-home-page/spowk-home-page').then((m) => m.SpowkHomePage), data: { part: 'covers' } },
   'spowk-cards': { loadComponent: () => import('./pages/spowk-home-page/spowk-home-page').then((m) => m.SpowkHomePage), data: { part: 'cards' } },
   'spowk-home': { loadComponent: () => import('./pages/spowk-home-full-page/spowk-home-full-page').then((m) => m.SpowkHomeFullPage) },

@@ -38,7 +38,9 @@ mostra sulla card una piccola barra dinamica").
   sotto"), dots stopped, bars playing; the title over it has the whole width (one line, as every title), in the display font
   (Bricolage Grotesque 800: "usa più spazio per il titolo in altezza magari usando un altro font"), as large as the card's width and height allow (it is a size container); `dots-top`, the
   wave on the frost's edge always, fading in and out at its ends.
-- **Play**, white as the player bar's, at the end of that line; **Pause while it plays**.
+- **Play** sits at the end of that line and becomes **Pause** during playback. Its fill, icon and focus ring
+  follow this card's own `LenziAlbumPalette` even while another album colours the page (lenzi, 2026-12-15).
+  Greyscale artwork keeps neutral tones. A missing, unreadable or transparent picture uses the theme's cyan.
 - **Playing, the player bar's wave on the edge**, alive with the sound (`LenziSoundWave`, white), its played bars how
   far it is: the same in `progress`, `wave` and `soft` (`dots` keeps it at the foot, `outline` has none).
 - **A low card shows its cover** (`low`, 180 px tall or less (never a mosaic's 200 px cell), a mosaic's wide and short cell; lenzi, 2026-12-15: "questi
