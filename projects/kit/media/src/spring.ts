@@ -87,6 +87,8 @@ export class MorphMenus {
     /** The spring: 300 ms, bounce 30 % (Menu open's, lenzi 2026-12-11: "up the bounce 2x", "response 300 ms"). */
     private readonly responseMs = 300,
     private readonly bounce = 30,
+    /** Every one of them where it was going, open or back in its button. */
+    private readonly landed: () => void = () => {},
   ) {
     this.still = !!view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   }
@@ -125,6 +127,7 @@ export class MorphMenus {
         this.states.set(key, { x: state.target, v: 0, target: state.target });
         this.place(key);
       }
+      this.landed();
       return;
     }
     if (this.frame !== null) return;
@@ -140,6 +143,7 @@ export class MorphMenus {
         this.place(key);
       }
       this.frame = moving ? this.view!.requestAnimationFrame(tick) : null;
+      if (!moving) this.landed();
     };
     this.frame = this.view.requestAnimationFrame(tick);
   }
@@ -170,9 +174,10 @@ export class MorphMenus {
       // 2026-12-11: "il colore della finestra lampeggia dopo la chiusura"); grown from another box, solid from the start
       opacity: parts.from ? '1' : String(smooth(0, 0.3, p)),
     });
-    // the button's icon becomes the menu: it fades as what the menu holds comes, grown from the button's size
+    // the button's icon becomes the menu: it fades as what the menu holds comes, grown from the button's size (how, its
+    // CSS says: its opacity, or its colour)
     const ghost = parts.menu.querySelector<HTMLElement>('.ghost');
-    if (ghost) ghost.style.opacity = parts.from ? '0' : String(1 - smooth(0, 0.35, p));
+    ghost?.style.setProperty('--ghost-shown', parts.from ? '0' : String(1 - smooth(0, 0.35, p)));
     const content = parts.menu.querySelector<HTMLElement>('.content');
     if (content && to.width > 0 && to.height > 0) {
       // at its own size open (narrower on a narrow page), scaled with the box

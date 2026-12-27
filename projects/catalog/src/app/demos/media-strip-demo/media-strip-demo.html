@@ -1,0 +1,7 @@
+<div class="page" [lenziAlbumPalette]="playing()" [lenziAlbumPaletteLazy]="false" [style.--tile.px]="tile()">
+  <lenzi-media-strip label="Albums" [arrows]="arrows()">
+    @for (item of covers; track item.id) {
+      <lenzi-cover-art class="tile" lenziMediaStripItem [src]="item.cover" [name]="item.name" [id]="item.id" />
+    }
+  </lenzi-media-strip>
+</div>

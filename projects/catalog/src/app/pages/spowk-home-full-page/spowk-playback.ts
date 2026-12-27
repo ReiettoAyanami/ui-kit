@@ -16,6 +16,12 @@ export class SpowkPlayback {
   readonly queue = signal<readonly Card[]>([]);
   /** What is loaded (its card's id), playing or paused; where each other one was left, in seconds. */
   readonly current = signal<string | null>(null);
+  /**
+   * The last collection put in play: the card (or hero) whose Play was pressed, or the first one the bar's play started;
+   * Previous and Next change what is loaded, never this (lenzi, 2026-12-19: "deve essere il colore dell'ultima
+   * collection messa in play"). What the window's colours follow.
+   */
+  readonly collection = signal<string | null>(null);
   readonly left = signal<Record<string, number>>({});
   readonly currentCard = computed(() => this.queue().find((card) => card.id === this.current()) ?? null);
   /** What the player bar shows. */
@@ -37,6 +43,15 @@ export class SpowkPlayback {
     return this.current() === card.id && this.audio.playing();
   }
 
+  /**
+   * How loud a card's sound is now: the sound's level for the one playing, 1 for the others (a card shows the level only
+   * playing). Only the playing card reads the level, so only its view is checked again when it changes (ten times a
+   * second), never the whole page's cards.
+   */
+  levelOf(card: Card): number {
+    return this.isPlaying(card) ? this.audio.level() : 1;
+  }
+
   /** How far it got, 0 to 1: where it is while it is loaded, else where it was left. */
   progress(card: Card | null): number {
     const duration = this.audio.duration();
@@ -47,6 +62,12 @@ export class SpowkPlayback {
 
   /** Play on a card: the one loaded plays or pauses; another plays from where it was left. */
   play(card: Card): void {
+    this.collection.set(card.id);
+    this.load(card);
+  }
+
+  /** Loads a card (Play, or Previous and Next): the one loaded plays or pauses; another plays from where it was left. */
+  private load(card: Card): void {
     const current = this.current();
     if (current === card.id) {
       this.audio.toggle();
@@ -64,10 +85,11 @@ export class SpowkPlayback {
     else if (first) this.play(first);
   }
 
+  /** Previous and Next: the card before or after in the queue, its collection's colours not taken. */
   move(by: 1 | -1): void {
     const queue = this.queue();
     if (!queue.length) return;
     const index = queue.findIndex((card) => card.id === this.current());
-    this.play(queue[(index + by + queue.length) % queue.length]!);
+    this.load(queue[(index + by + queue.length) % queue.length]!);
   }
 }

@@ -1,8 +1,9 @@
 /* The faces not in the kit's fonts.css, for this page only (their latin letters), each in the weight the card asks
    (800) or the nearest it has */
-@import '@fontsource/fraunces/latin-800.css';
-@import '@fontsource/space-grotesk/latin-700.css';
-@import '@fontsource/inter/latin-800.css';
+@import '@fontsource/big-shoulders-display/latin-800';
+@import '@fontsource/unbounded/latin-800';
+@import '@fontsource/figtree/latin-800';
+@import '@fontsource/bodoni-moda/latin-800';
 
 /* Spowk's cards' title font, mockup: only the page around the strips (app-spowk-mosaic, layout strip, as on the
    whole home, with no panel behind: lenzi, 2026-12-15, "no panel behind this ... Keep the as a basline"). */
@@ -18,18 +19,6 @@
   margin: 8px 0 16px;
   font: var(--mat-sys-body-large);
   color: var(--mat-sys-on-surface-variant);
-}
-
-.parts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 24px;
-}
-
-.parts .on {
-  background-color: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
 }
 
 .proposal {
@@ -66,6 +55,48 @@
   min-width: 0;
 }
 
+/* every proposal on the same card, in rows that line up */
+.compare {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 56px;
+}
+
+.compare-title {
+  margin: 0;
+}
+
+/* a section's title in the face, as on the home (its weight and tightness) */
+.specimen {
+  font: 800 20px/1.2 var(--lenzi-font-title);
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+
+.compared {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+}
+
+.compared-card {
+  height: 200px;
+}
+
+.compared figcaption {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
 /* the bar H at the page's foot, always in reach */
 .dock {
   position: sticky;
@@ -76,7 +107,17 @@
   margin: 0 auto;
 }
 
+@media (max-width: 899px) {
+  .compare-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 599px) {
+  .specimen {
+    font-size: 16px;
+  }
+
   .page {
     padding: 8px 12px 24px;
   }

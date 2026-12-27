@@ -8,6 +8,9 @@
       each proposal, a box for your notes, then Choose this.
     </p>
   }
+  @if (resumeOnly()) {
+    <app-spowk-open />
+  } @else {
   <nav class="parts" aria-label="Parts">
     <a mat-button routerLink="/spowk-recent" routerLinkActive="on" ariaCurrentWhenActive="page">1 · Recently played</a>
     @if (showResume()) {
@@ -24,6 +27,7 @@
     <a mat-button routerLink="/spowk-crop" routerLinkActive="on" ariaCurrentWhenActive="page">10 · Covers in cells</a>
     <a mat-button routerLink="/spowk-strip" routerLinkActive="on" ariaCurrentWhenActive="page">11 · Strip edge</a>
   </nav>
+  }
 
   <!-- a cover, or what stands for it when there is none ("how": a placeholder's key) -->
   <ng-template #art let-item let-how="how">
@@ -247,7 +251,7 @@
   @if (showResume()) {
     <section id="resume" class="stage lenzi-accent-cyan" aria-labelledby="resume-heading">
       <h2 id="resume-heading" class="section-title">Resume cards for your library</h2>
-      <p class="lead">Compare initials and miniature scenes for playlists without covers. Your Recently played layout stays the same. Press Play to hear a sample.</p>
+      <p class="lead">Playlists without a cover, three ways: initials, miniature scenes, or the card of the rest of the home. Your Recently played layout stays the same. Press Play to hear a sample.</p>
       <div class="resume-options">
         @for (option of resumeOptions; track option.key) {
           <section class="resume-option" [attr.aria-label]="option.name">
@@ -292,6 +296,26 @@
             <app-mockup-comment page="spowk-resume" [option]="option.key" [name]="option.name" />
           </section>
         }
+        <section class="resume-option across" [attr.aria-label]="homeCard.name">
+          <div class="option-heading">
+            <div>
+              <h3 class="name">{{ homeCard.name }}</h3>
+              <p class="option-note">{{ homeCard.note }}</p>
+            </div>
+            <app-choose-button page="spowk-resume" [option]="homeCard.key" [name]="homeCard.name" />
+          </div>
+          <div class="home-cards">
+            @for (item of resumeItems; track item.title) {
+              @let active = playing() === item;
+              <div class="home-card">
+                <lenzi-media-card fill [title]="item.title" [by]="'Stopped at ' + item.resume.song" [id]="homeId(item.title)" [edge]="chosen.edge" [low]="chosen.low"
+                  [fade]="fade()" [frostLayers]="frostLayers" [progress]="item.resume.progress" [playing]="active" [peaks]="audio.peaks()"
+                  [level]="active ? audio.level() : null" (toggled)="togglePreview(item)" />
+              </div>
+            }
+          </div>
+          <app-mockup-comment page="spowk-resume" [option]="homeCard.key" [name]="homeCard.name" />
+        </section>
       </div>
     </section>
   }

@@ -117,6 +117,56 @@ export interface LevelLight {
   draw(): void;
 }
 
+/** A part of the space, CSS px. */
+export interface Part {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** More parts than this are drawn as one (a flock: a draw for each would cost more than it saves). */
+const MOST_PARTS = 8;
+
+/**
+ * The parts of the space where things can show, never less than there is: each object's box, wider by how far its edge
+ * can be pushed out by the others of its level and material (their shares add up to 1 at most `merge · ln(how many)`
+ * out of the nearest one) and by how soft the edge is (`soft`, CSS px; a shape's edge can be some times steeper than a
+ * circle's). Parts that overlap are one when that is no larger. A pass that draws only where they are need not run over
+ * the whole screen (2026-12-21, "lagga troppo": Spowk's scene, one glass blob, on an integrated GPU: 20 of its 30 ms a
+ * picture were two passes over places with nothing to draw).
+ */
+export function partsOf(objects: readonly MaterialObject[], width: number, height: number, soft: number): Part[] {
+  const groups = new Map<string, { count: number; merge: number }>();
+  const groupOf = (object: MaterialObject) => `${object.layer ?? 0}|${object.material}`;
+  for (const object of objects) {
+    const group = groups.get(groupOf(object)) ?? { count: 0, merge: 0.5 };
+    groups.set(groupOf(object), { count: group.count + 1, merge: Math.max(group.merge, object.merge) });
+  }
+  let parts: Part[] = [];
+  for (const object of objects) {
+    const { count, merge } = groups.get(groupOf(object))!;
+    const reach = Math.max(0.5, object.radius) * (object.drop ? DROP.length : 1) + merge * Math.log(count) + 8 * soft + 4;
+    const part = { left: Math.max(0, object.x - reach), top: Math.max(0, object.y - reach), right: Math.min(width, object.x + reach), bottom: Math.min(height, object.y + reach) };
+    if (part.right > part.left && part.bottom > part.top) parts.push(part);
+  }
+  const area = (part: Part) => (part.right - part.left) * (part.bottom - part.top);
+  const both = (a: Part, b: Part): Part => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) });
+  if (parts.length > 4 * MOST_PARTS) return [parts.reduce(both)];
+  for (let joined = true; joined; ) {
+    joined = false;
+    for (let i = 0; i < parts.length && !joined; i++) {
+      for (let j = i + 1; j < parts.length && !joined; j++) {
+        const one = both(parts[i]!, parts[j]!);
+        if (area(one) > area(parts[i]!) + area(parts[j]!)) continue;
+        parts = [...parts.filter((_, k) => k !== i && k !== j), one];
+        joined = true;
+      }
+    }
+  }
+  return parts.length > MOST_PARTS ? [parts.reduce(both)] : parts;
+}
+
 /** The most levels kept apart: a scene's objects on more are drawn with the highest of these. */
 export const MAX_MATERIAL_LAYERS = 4;
 
@@ -405,9 +455,11 @@ vec4 tex(highp sampler2DArray s, vec3 p) { return textureLod(s, p, 0.0); }
 const FIELD_NEAR = `
 uniform vec2 pixel;   // one device px, uv
 struct Near { vec4 here; vec4 east; vec4 west; vec4 north; vec4 south; };
-Near nearAt(highp sampler2DArray fields, float layer) {
+// a field this faint fills nothing (fillOf, edgeOf): where every one is, the rest of a pass's reads are not needed
+const float NOTHING = 1e-5;
+Near nearOf(highp sampler2DArray fields, float layer, vec4 here) {
   return Near(
-    texture(fields, vec3(uv, layer)),
+    here,
     texture(fields, vec3(uv + vec2(pixel.x, 0.0), layer)), texture(fields, vec3(uv - vec2(pixel.x, 0.0), layer)),
     texture(fields, vec3(uv + vec2(0.0, pixel.y), layer)), texture(fields, vec3(uv - vec2(0.0, pixel.y), layer)));
 }
@@ -420,7 +472,7 @@ vec2 slopeOf(float east, float west, float north, float south) {
 // how much of the place a field fills: where it is 1 is its edge, soft over this many device px
 float fillOf(float weight, vec2 slope, float soft) {
   float aa = max(abs(slope.x) + abs(slope.y), 1e-4) * soft;
-  return weight > 1e-5 ? smoothstep(aa, -aa, edgeAt(weight)) : 0.0;
+  return weight > NOTHING ? smoothstep(aa, -aa, edgeAt(weight)) : 0.0;
 }
 // how much of the place a level's lamps cover (the solid things that shine, not the glass that does): what is under
 // them, on the levels below, does not show
@@ -447,7 +499,14 @@ layout(location = 0) out vec4 color;
 layout(location = 1) out vec4 lampsAlone;
 ${FIELD_NEAR}
 void main() {
-  Near n = nearAt(weights, layer);
+  // no lamp and no glass here: no light to add, nothing covered (both blends leave the place as it is)
+  vec4 w = texture(weights, vec3(uv, layer));
+  if (w.a <= NOTHING && w.r <= NOTHING) {
+    color = vec4(0.0);
+    lampsAlone = vec4(0.0);
+    return;
+  }
+  Near n = nearOf(weights, layer, w);
   float lamps = lampCover(n, soft);
   if (covering > 0.5) {
     color = vec4(0.0, 0.0, 0.0, lamps);
@@ -535,7 +594,7 @@ struct Edge { float fill; float inside; vec2 slope; };
 Edge edgeOf(float weight, vec2 slope) {
   float edge = edgeAt(weight);
   float inside = -edge / max(length(slope), 1e-5);
-  return Edge(weight > 1e-5 ? clamp(inside + 0.5, 0.0, 1.0) : 0.0, inside, slope);
+  return Edge(weight > NOTHING ? clamp(inside + 0.5, 0.0, 1.0) : 0.0, inside, slope);
 }
 
 // the light on a solid thing's face: the light outside the solid things, blurred into them (FACE, then halved and
@@ -591,19 +650,23 @@ void main() {
   // the picture: where a lamp is, the lamp as it is drawn, with what flies over it
   vec3 shown = decode(texture(picture, uv).rgb);
   vec3 c = shown;
-  Light l = lightHere();
-  vec4 shadows = texture(shadow, uv);
   for (int i = 0; i < ${MAX_MATERIAL_LAYERS}; i++) {
     if (i >= layers) break;
     float layer = float(i);
-    Near n = nearAt(weights, layer);
-    vec4 w = n.here;
+    vec4 w = texture(weights, vec3(uv, layer));
+    // no lamp and nothing solid of this level here
+    if (w.a <= NOTHING && w.g <= NOTHING) continue;
+    Near n = nearOf(weights, layer, w);
     // a level's lamps cover the solid things of the levels under it: the picture again there, the lamp's body lit up
     float cover = lampCover(n, lampSoft);
     if (cover > 0.0) c = mix(c, shown + lampLift(layer), cover);
     Edge solid = edgeOf(w.g, slopeOf(n.east.g, n.west.g, n.north.g, n.south.g));
-    vec3 albedo = texture(solidTints, vec3(uv, layer)).rgb / max(w.g, 1e-6);
-    if (solid.fill > 0.0) c = mix(c, solidLook(albedo, solid, lightOn(l, shadows, i)), solid.fill);
+    // the light is read only where something solid takes it (at every place of the screen, it was a quarter of a scene's
+    // time on an integrated GPU, in a scene with nothing solid: 2026-12-21, "lagga troppo")
+    if (solid.fill > 0.0) {
+      vec3 albedo = texture(solidTints, vec3(uv, layer)).rgb / max(w.g, 1e-6);
+      c = mix(c, solidLook(albedo, solid, lightOn(lightHere(), texture(shadow, uv), i)), solid.fill);
+    }
   }
   color = vec4(encode(c), 1.0);
 }`;
@@ -723,10 +786,14 @@ float bezelHere(float layer, vec2 out_, float inside) {
 
 // one level over the picture so far: its solid things (in the picture already, drawn again over a lower level's
 // glass), then its glass over them
-vec3 level(vec3 c, float layer, Near n, Light l) {
+vec3 level(vec3 c, int slot, Near n) {
+  float layer = float(slot);
   vec4 w = n.here;
   Edge glass = edgeOf(w.r, slopeOf(n.east.r, n.west.r, n.north.r, n.south.r));
   Edge solid = edgeOf(w.g, slopeOf(n.east.g, n.west.g, n.north.g, n.south.g));
+  // nothing of either here: the light is not read
+  if (glass.fill <= 0.0 && solid.fill <= 0.0) return c;
+  Light l = lightOn(lightHere(), texture(shadow, uv), slot);
   vec4 solidTint = texture(solidTints, vec3(uv, layer));
   if (solid.fill > 0.0) c = mix(c, solidLook(solidTint.rgb / max(w.g, 1e-6), solid, l), solid.fill);
   if (glass.fill > 0.0) {
@@ -775,8 +842,8 @@ void main() {
   // things under it not drawn), with what flies over it
   vec3 shown = decode(texture(picture, uv).rgb);
   vec3 c = shown;
-  Light l = lightHere();
-  vec4 shadows = texture(shadow, uv);
+  // whether something was drawn over the picture: until then a lamp's cover is the picture over itself
+  bool drawn = false;
   // the levels, the lowest first, each over the ones under it, never melted into them (lenzi, 2026-11-15: "the order
   // in which they render ... should also be depended on the z index"): its lamps over the glass of the levels under
   // it (the picture again there: all of it, so no line is left along the glass's edge; "under solid blobs you can see
@@ -784,9 +851,15 @@ void main() {
   for (int i = 0; i < ${MAX_MATERIAL_LAYERS}; i++) {
     if (i >= layers) break;
     float layer = float(i);
-    Near n = nearAt(weights, layer);
-    c = mix(c, shown, lampCover(n, lampSoft));
-    c = level(c, layer, n, lightOn(l, shadows, i));
+    vec4 w = texture(weights, vec3(uv, layer));
+    bool surface = w.r > NOTHING || w.g > NOTHING;
+    if (!surface && !(drawn && w.a > NOTHING)) continue;
+    Near n = nearOf(weights, layer, w);
+    if (drawn) c = mix(c, shown, lampCover(n, lampSoft));
+    if (surface) {
+      c = level(c, i, n);
+      drawn = true;
+    }
   }
   color = vec4(encode(c), 1.0);
 }`;
@@ -940,6 +1013,17 @@ void main() {
   zero3 = vec4(0.0);
 }`;
 
+/**
+ * The objects that still show through a frost over the whole window (lenzi, 2026-12-22: "blob count must not be the same as
+ * original"): without the clear glass, that sheds no light and has little colour of its own. Measured on Spowk's scene,
+ * through the blur and the tint: without its glass blob 0.45 levels of 255 on average, and its passes gone; without its
+ * smallest lamp a spot of light goes out (up to 146), so what shines always stays, and so does solid (its shadow).
+ */
+export function seenThroughFrost(objects: readonly MaterialObject[]): readonly MaterialObject[] {
+  const seen = objects.filter((object) => object.material !== 'glass' || object.emit === true || (object.tintAmount ?? (object.colour ? 0.5 : 0)) > 0.3);
+  return seen.length ? seen : objects;
+}
+
 export class MaterialScene {
   private readonly field: WebGLProgram;
   private readonly glassHue: WebGLProgram;
@@ -966,6 +1050,9 @@ export class MaterialScene {
   private shadowTarget: GlowTarget | null = null;
   /** The light outside the solid things, a quarter of the canvas, then halved again and again (and back up). */
   private faceTargets: GlowTarget[] = [];
+  /** Whether those are for whole pictures, and the ones of the other detail, kept (as the engine's: no frame late). */
+  private forWhole = true;
+  private other: { fields: LayeredFields | null; shadowTarget: GlowTarget | null; faceTargets: GlowTarget[] } | null = null;
   private readonly face: WebGLProgram;
   private readonly faceDown: WebGLProgram;
   private readonly faceUp: WebGLProgram;
@@ -1004,7 +1091,7 @@ export class MaterialScene {
 
   /** What to draw this frame, and how it looks. */
   set(objects: readonly MaterialObject[], look: MaterialLook): void {
-    this.objects = objects.slice(0, MAX_MATERIAL_OBJECTS);
+    this.objects = (this.engine.least ? seenThroughFrost(objects) : objects).slice(0, MAX_MATERIAL_OBJECTS);
     this.look = look;
     this.has = { lamp: false, glass: false, solid: false };
     this.bodies = this.objects.some((object) => object.material === 'lamp');
@@ -1130,16 +1217,18 @@ export class MaterialScene {
         this.useLayers(program, 'colours', fields.colours, 1);
         this.useLayers(program, 'glassTints', fields.glass, 2);
         gl.uniform1f(engine.uniform(program, 'layer'), slot);
+        // only where this level's lights are: elsewhere both draws leave the light as it is
+        const parts = this.parts(objects.filter(shines));
         // the lamps' light, the light a shadow takes from: the boids' (others) is their own
         engine.lampLight(true);
         if (under && objects.some((object) => object.material === 'lamp')) {
           gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
           gl.uniform1f(engine.uniform(program, 'covering'), 1);
-          engine.fullscreen();
+          engine.within(parts);
         }
         gl.blendFunc(gl.ONE, gl.ONE);
         gl.uniform1f(engine.uniform(program, 'covering'), 0);
-        engine.fullscreen();
+        engine.within(parts);
         engine.lampLight(false);
         under = true;
       });
@@ -1165,6 +1254,9 @@ export class MaterialScene {
     const gl = engine.gl;
     // the light on the solid faces: only when there is something solid
     if (this.has.solid) this.drawFace(inputs, fields);
+    const parts = this.parts(this.objects.filter((object) => object.material !== 'glass'));
+    if (!parts.length) return false;
+    engine.under(inputs.picture, parts);
     const program = this.solidPass;
     gl.useProgram(program);
     engine.useTexture(program, 'picture', inputs.picture, 0);
@@ -1178,7 +1270,7 @@ export class MaterialScene {
     this.useLayers(program, 'colours', fields.colours, 7);
     gl.uniform1f(engine.uniform(program, 'lampLight'), look.level * LAMP_SHINE);
     gl.uniform1f(engine.uniform(program, 'core'), inputs.core);
-    engine.fullscreen();
+    engine.within(parts);
     return true;
   }
 
@@ -1251,6 +1343,17 @@ export class MaterialScene {
     gl.uniform1f(engine.uniform(program, 'lampSoft'), Math.max(EDGE_PX, look.soft * engine.scale));
   }
 
+  /** Whether a glass blurs what is seen through it past the rings' reach: only that reads the frosted picture. */
+  frosts(): boolean {
+    return this.objects.some((object) => object.material === 'glass' && glassBlurOf(object, !!this.look?.liquid) > GLASS_RING_BLUR);
+  }
+
+  /** Where these objects can show, on this canvas (their edges as soft as a lamp's, the softest). */
+  private parts(objects: readonly MaterialObject[]): Part[] {
+    const { cssWidth, cssHeight, scale } = this.engine;
+    return partsOf(objects, cssWidth, cssHeight, Math.max(EDGE_PX, (this.look?.soft ?? 0) * scale) / scale);
+  }
+
   /** The glass and the solid things over the finished picture; false when there are none. */
   drawSurfaces(inputs: GlowSurfaceInputs): boolean {
     const look = this.look;
@@ -1259,6 +1362,9 @@ export class MaterialScene {
     if ((!this.has.glass && !this.has.solid) || !look || !fields) return false;
     const engine = this.engine;
     const gl = engine.gl;
+    const parts = this.parts(this.objects.filter((object) => object.material !== 'lamp'));
+    if (!parts.length) return false;
+    engine.under(inputs.picture, parts);
     const program = this.surfaces;
     gl.useProgram(program);
     engine.useTexture(program, 'picture', inputs.picture, 0);
@@ -1277,7 +1383,7 @@ export class MaterialScene {
     gl.uniform1f(engine.uniform(program, 'blurScale'), engine.scale);
     gl.uniform1f(engine.uniform(program, 'ringPx'), GLASS_RING_BLUR * engine.scale);
     gl.uniform1f(engine.uniform(program, 'frostedPx'), GLASS_BLUR * engine.scale);
-    engine.fullscreen();
+    engine.within(parts);
     return true;
   }
 
@@ -1301,11 +1407,15 @@ export class MaterialScene {
 
   dispose(): void {
     const gl = this.engine.gl;
-    this.freeFields();
-    this.engine.freeTarget(this.shadowTarget);
-    this.shadowTarget = null;
-    for (const target of this.faceTargets) this.engine.freeTarget(target);
-    this.faceTargets = [];
+    for (const kept of [null, this.other]) {
+      if (kept) Object.assign(this, kept);
+      this.freeFields();
+      this.engine.freeTarget(this.shadowTarget);
+      this.shadowTarget = null;
+      for (const target of this.faceTargets) this.engine.freeTarget(target);
+      this.faceTargets = [];
+    }
+    this.other = null;
     gl.deleteBuffer(this.buffer);
     gl.deleteVertexArray(this.vertexArray);
   }
@@ -1313,6 +1423,13 @@ export class MaterialScene {
   /** The targets as large as the canvas wants: each level's fields half its size, the shadow a quarter. */
   private fit(): void {
     const engine = this.engine;
+    if (engine.whole !== this.forWhole) {
+      const { fields, shadowTarget, faceTargets } = this;
+      const kept = this.other ?? { fields: null, shadowTarget: null, faceTargets: [] };
+      this.other = { fields, shadowTarget, faceTargets };
+      this.forWhole = engine.whole;
+      Object.assign(this, kept);
+    }
     const width = Math.max(2, engine.pixelWidth >> 1);
     const height = Math.max(2, engine.pixelHeight >> 1);
     // the fields: the weights, the lamps' colours, glass's colour and amount, solid's colour; a layer a level

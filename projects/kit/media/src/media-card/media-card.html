@@ -1,11 +1,13 @@
-<lenzi-cover-art class="art" fill [src]="cover()" [name]="title()" [id]="id()" [named]="false" [fit]="coverFit()" />
+<lenzi-cover-art #art class="art" fill [src]="cover()" [name]="title()" [id]="id()" [named]="false" [fit]="coverFit()" />
 @if (edge() === 'outline') {
   <svg class="outline" aria-hidden="true"><rect class="rest" /><rect class="done" pathLength="1" [style.stroke-dasharray]="progress() + ' 1'" /></svg>
 }
 <!-- a small square: the frost round from Play instead of from the bottom (shown by its CSS) -->
-<lenzi-frost class="frost-play" from="play" [curve]="curve()" [reach]="deep().reach" [tintFrom]="deep().tintFrom" [tintReach]="deep().tintReach" [blur]="deep().blur" [veil]="deep().veil" />
+<lenzi-frost class="frost-play" from="play" [curve]="curve()" [reach]="deep().reach" [tintFrom]="deep().tintFrom" [tintReach]="deep().tintReach" [blur]="deep().blur" [veil]="deep().veil"
+  [even]="deep().even" [grainIn]="deep().grainIn" [shade]="deep().shade" [tint]="deep().tint" [layers]="frostLayersNow()" [picture]="art.picture()" />
 <div class="foot">
-  <lenzi-frost class="frost-top" [band]="band()" [curve]="curve()" [reach]="deep().reach" [tintFrom]="deep().tintFrom" [tintReach]="deep().tintReach" [blur]="deep().blur" [veil]="deep().veil" />
+  <lenzi-frost class="frost-top" [band]="band()" [curve]="curve()" [reach]="deep().reach" [tintFrom]="deep().tintFrom" [tintReach]="deep().tintReach" [blur]="deep().blur" [veil]="deep().veil"
+  [even]="deep().even" [grainIn]="deep().grainIn" [shade]="deep().shade" [tint]="deep().tint" [layers]="frostLayersNow()" [picture]="art.picture()" />
   @if (low() === 'side') {
     <lenzi-frost class="frost-side" from="right" [band]="40" />
   }
@@ -15,7 +17,7 @@
     <span class="edge-line" aria-hidden="true"><i [style.width.%]="progress() * 100"></i></span>
   }
   <div class="words">
-    <lenzi-marquee class="title" [running]="titleRunning()">{{ title() }}</lenzi-marquee>
+    <lenzi-marquee class="title" [running]="titleRunning()" [asked]="titleMotion() === 'always' || pointed() || focused()">{{ title() }}</lenzi-marquee>
     <span class="by">{{ by() }}</span>
     <button type="button" class="play" [attr.aria-label]="(playing() ? 'Pause ' : 'Play ') + title()" (click)="press($event)" (keydown.enter)="$event.stopPropagation()">
       <mat-icon>{{ playing() ? 'pause' : 'play_arrow' }}</mat-icon>

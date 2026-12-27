@@ -40,7 +40,23 @@ export type LenziCardLow = 'frost' | 'side' | 'float' | 'slim';
  * about a third less than the home's (medium), `two-thirds-light` a little less still; the tint and grain lighter too;
  * the words helped by a soft shadow, not by more blur.
  */
-export type LenziCardFade = 'short' | 'soft' | 'progressive' | 'eased' | 'hero' | 'half' | 'two-thirds' | 'two-thirds-light' | 'late-tint';
+export type LenziCardFade =
+  | 'short'
+  | 'soft'
+  | 'progressive'
+  | 'eased'
+  | 'hero'
+  | 'half'
+  | 'two-thirds'
+  | 'two-thirds-light'
+  | 'late-tint'
+  | 'even'
+  | 'dissolve'
+  | 'haze';
+// The even ones (lenzi, 2026-12-19: "la fine del blur, la sfumatura dello stesso e quanto questa é netta devono essere le
+// stesse, troppo netta, sarebbe da scurire un pelissimo"): blur, tint and grain on one curve (`LenziFrost`'s `even`), the
+// smoother S from nothing at the frost's top to whole at four fifths of it, a little darker than the deep ones: `even`,
+// as that; `dissolve`, its grain coming in as specks; `haze`, its tint the album's own colour.
 
 /**
  * When its title, too long for its one line, slides (`LenziMarquee`; lenzi, 2026-12-15: "metti testo scorrevole su una
@@ -48,6 +64,15 @@ export type LenziCardFade = 'short' | 'soft' | 'progressive' | 'eased' | 'hero' 
  * card is pointed at or focused (`hover`), or while it plays (`playing`). Still, it shows its start, faded on the right.
  */
 export type LenziCardTitleMotion = 'always' | 'hover' | 'playing';
+
+/**
+ * Where a small low card's title goes (200 px wide or less and 180 px tall or less: a phone's mosaic cells, 105 to 165
+ * px wide), where beside Play it had 30 to 90 px and showed a bit of a word at a time (Spowk at 390 px; proposals on the
+ * catalog's Spowk small titles page, until lenzi chooses): `beside`, as before; `corner`, Play smaller at the top right,
+ * the title the whole width; `stacked`, the title on its own line across, Play's row under it (the dots fading under
+ * Play); `cramped`, `stacked` only in a cell under 120 px wide, the others `beside`.
+ */
+export type LenziCardSmall = 'beside' | 'corner' | 'stacked' | 'cramped';
 
 /** Each fade's band, px, its frost's curve and, a deep one, its reach, its tint's start and reach (shares). */
 interface CardFade {
@@ -59,11 +84,18 @@ interface CardFade {
   /** A deep fade's whole blur, px, and how much of its tint and grain (`LenziFrost`'s `veil`). */
   blur?: number;
   veil?: number;
+  /** An even fade (`LenziFrost`'s `even`, `grainIn`, `shade`, `tint`). */
+  even?: boolean;
+  grainIn?: 'fade' | 'dissolve';
+  shade?: number;
+  tint?: string;
 }
 
 /** The deep fades' blur: medium, about a third less than the home's 56 px, and light, a little less still. */
 const DEEP_MEDIUM = { blur: 38, veil: 0.75 };
 const DEEP_LIGHT = { blur: 32, veil: 0.65 };
+/** The even fades: the medium blur, the grain as the medium's, the tint a little darker (0.19, the medium's 0.15). */
+const EVEN = { blur: 38, veil: 0.75, even: true, shade: 0.19 } as const;
 
 const FADES: Record<LenziCardFade, CardFade> = {
   short: { band: 40, curve: 'home' },
@@ -75,6 +107,9 @@ const FADES: Record<LenziCardFade, CardFade> = {
   'two-thirds': { band: 40, curve: 'deep', reach: 0.67, tintFrom: 0, tintReach: 0.67, ...DEEP_MEDIUM },
   'two-thirds-light': { band: 40, curve: 'deep', reach: 0.67, tintFrom: 0, tintReach: 0.67, ...DEEP_LIGHT },
   'late-tint': { band: 40, curve: 'deep', reach: 0.67, tintFrom: 0.25, tintReach: 0.9, ...DEEP_MEDIUM },
+  even: { band: 40, curve: 'deep', reach: 0.8, ...EVEN },
+  dissolve: { band: 40, curve: 'deep', reach: 0.8, ...EVEN, grainIn: 'dissolve' },
+  haze: { band: 40, curve: 'deep', reach: 0.8, ...EVEN, tint: 'var(--lenzi-album-tint, rgb(8 8 14))', shade: 0.5 },
 };
 
 /**
@@ -89,8 +124,8 @@ const FADES: Record<LenziCardFade, CardFade> = {
   selector: 'lenzi-media-card',
   imports: [LenziCoverArt, LenziFrost, LenziMarquee, LenziSoundWave, MatIconModule],
   // Play in its own album's colours, always (lenzi, 2026-12-15: "ogni card deve usare i suoi colori per il play"):
-  // the card's cover read into its palette, on the card, when it comes near the screen
-  hostDirectives: [{ directive: LenziAlbumPalette, inputs: ['lenziAlbumPalette: cover'] }],
+  // the card's cover read into its palette, on the card, when it comes near the screen; no cover, its Type cover's tones
+  hostDirectives: [{ directive: LenziAlbumPalette, inputs: ['lenziAlbumPalette: cover', 'lenziAlbumPaletteId: id', 'lenziAlbumPaletteName: title'] }],
   templateUrl: './media-card.html',
   styleUrl: './media-card.css',
   host: {
@@ -104,6 +139,7 @@ const FADES: Record<LenziCardFade, CardFade> = {
     '[attr.data-frost]': 'curve()',
     '[style.--lenzi-card-fade-above.px]': 'band() - 40',
     '[class.fill]': 'fill()',
+    '[attr.data-small]': 'small()',
     '(click)': 'opened.emit()',
     '(keydown.enter)': 'opened.emit()',
     '(pointerenter)': 'pointed.set(true)',
@@ -139,6 +175,16 @@ export class LenziMediaCard {
   readonly fill = input(false, { transform: booleanAttribute });
   /** When its title, too long for its one line, slides. */
   readonly titleMotion = input<LenziCardTitleMotion>('always');
+  /** Where its title goes when it is small and low (a phone's mosaic cell). */
+  readonly small = input<LenziCardSmall>('beside');
+  /**
+   * How many blurs its frost is drawn with (`LenziFrost`'s `layers`): one when not said, lenzi's choice on the catalog's
+   * Spowk frost cost page (2026-12-20, B, One blur: "get the least costing one"); and while it does not play,
+   * `restLayers` when said.
+   */
+  readonly frostLayers = input(1, { transform: numberAttribute });
+  readonly restLayers = input<number | null>(null);
+  protected readonly frostLayersNow = computed(() => (this.playing() ? this.frostLayers() : (this.restLayers() ?? this.frostLayers())));
 
   /** Pointed at, or focused (a key moved onto it or onto its Play). */
   protected readonly pointed = signal(false);
@@ -176,6 +222,10 @@ export class LenziMediaCard {
       tintReach: fade.tintReach ?? fade.reach ?? 0.6,
       blur: fade.blur ?? HOME_FROST.blur,
       veil: fade.veil ?? 1,
+      even: fade.even ?? false,
+      grainIn: fade.grainIn ?? 'fade',
+      shade: fade.shade ?? null,
+      tint: fade.tint ?? null,
     };
   });
 

@@ -2,14 +2,15 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { LenziLyricLine, LenziMediaItem, LenziRepeat, lenziCoverColorOf, lenziLyricAt, lenziPlayTime } from '../media';
-import { LenziPlayerBar, playerLyricBox, playerVolumeBox } from './player-bar';
+import { SpringState, springStep } from '../spring';
+import { LenziPlayerBar, PLAYER_KNOB_SPRING, playerKnobLanded, playerLyricBox, playerVolumeBox } from './player-bar';
 
 @Component({
   imports: [LenziPlayerBar],
   template: `<lenzi-player-bar
     [item]="item()"
     [playing]="playing()"
-    [position]="83"
+    [position]="position()"
     [duration]="225"
     [(shuffle)]="shuffle"
     [(repeat)]="repeat"
@@ -25,6 +26,7 @@ import { LenziPlayerBar, playerLyricBox, playerVolumeBox } from './player-bar';
 class Host {
   readonly item = signal<LenziMediaItem | null>({ title: 'Night Drive', by: 'Lowk, Spowk', cover: null });
   readonly playing = signal(false);
+  readonly position = signal(83);
   readonly shuffle = signal(false);
   readonly repeat = signal<LenziRepeat>('off');
   readonly volume = signal(70);
@@ -90,6 +92,46 @@ describe('LenziPlayerBar', () => {
     expect(button('Volume').getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('its knob, sprung after a jump, lands on a song that plays on: it does not run for as long as it plays', () => {
+    let spring: SpringState = { x: 200, v: 0, target: 0 };
+    let frames = 0;
+    for (; !playerKnobLanded(spring) && frames < 600; frames++) {
+      spring = springStep({ ...spring, target: frames / 60 }, 1 / 60, PLAYER_KNOB_SPRING.responseMs / 1000, 1 - PLAYER_KNOB_SPRING.bounce / 100, 0.05);
+    }
+    expect(frames).toBeGreaterThan(20);
+    expect(frames).toBeLessThan(120);
+  });
+
+  // lenzi, 2026-12-21: "questo sfondo delle lyrics dev essere leggermente blurrato"
+  it('the lyrics’ ground is glass, in the line and in their page: one small blur, the cover’s colour a light tint', () => {
+    render();
+    const css = Array.from(document.head.querySelectorAll('style'), (style) => style.textContent ?? '').find((text) => text.includes('--lenzi-player-lyrics-blur:'))!;
+    const ground = /\.lyric[^{},]*,\s*\.page[^{},]*\{([^}]*)\}/.exec(css)![1]!;
+    // the tint at 45 % over what is behind at 0.6 of its light, in one colour
+    const [, tint, whole] = /background-color:\s*color-mix\(in srgb, color-mix\(in srgb, var\(--lenzi-player-tint-shown\) ([\d.]+)%, black\) ([\d.]+)%, transparent\)/.exec(ground)!.map(Number);
+    expect((tint! / 100) * (whole! / 100)).toBeCloseTo(0.45, 4);
+    expect(1 - whole! / 100).toBeCloseTo(0.55 * 0.6, 4);
+    // the blur alone (the browser's own prefix is written beside it)
+    expect(ground.match(/(?<!-)backdrop-filter:[^;]*/g)!.map((one) => one.replace(/\s/g, ''))).toEqual(['backdrop-filter:blur(var(--lenzi-player-lyrics-blur))']);
+    // lenzi, 2026-12-22: 8 px was "troppo poco blur", 20 still ("alto blur di più sulle lyrics")
+    expect(parseFloat(/--lenzi-player-lyrics-blur:\s*([\d.]+)px/.exec(css)![1]!)).toBe(40);
+    // nothing opaque over it
+    expect(css).not.toMatch(/background-color:\s*var\(--lenzi-player-tint-shown\)/);
+  });
+
+  // 2026-12-23: each was a shader the GPU made at the first opening, 140-160 ms of lost frames together
+  it('the lyrics’ page asks the GPU for no shader of its own: a fade of four stops, the icon fading in its colour', () => {
+    render();
+    const css = Array.from(document.head.querySelectorAll('style'), (style) => style.textContent ?? '').find((text) => text.includes('--lenzi-player-lyrics-blur:'))!;
+    const all = /\.all[^{},]*\{([^}]*mask-image[^}]*)\}/.exec(css)![1]!;
+    const stops = /(?<!-)mask-image:\s*linear-gradient\(([^;]*)\);/.exec(all)![1]!;
+    // the first and the last at the ends: one placed inside them is one more
+    expect(stops.split(/,(?![^(]*\))/).map((stop) => stop.trim())).toEqual(['transparent', '#000 72px', expect.stringMatching(/^#000 calc\(/), 'transparent']);
+    const ghost = /\.lyric[^{},]*\.ghost[^{},]*,\s*\.page[^{},]*\.ghost[^{},]*\{([^}]*)\}/.exec(css)![1]!;
+    expect(ghost).toMatch(/opacity:\s*1;/);
+    expect(ghost).toMatch(/color:\s*rgb\(255 255 255 ?\/ ?var\(--ghost-shown, 1\)\)/);
+  });
+
   it('with words, the lyrics button opens their page: the line sung now lit, a line pressed says where; without, no button', () => {
     const { fixture, element, button, host } = render();
     expect(button('Lyrics')).toBeNull();
@@ -112,6 +154,90 @@ describe('LenziPlayerBar', () => {
     button('Close lyrics').click();
     fixture.detectChanges();
     expect(page.classList).not.toContain('open');
+  });
+
+  // 2026-12-22: "il kit chiude la pagina al cambio brano e ripete scrollTo anche quando la riga resta invariata"
+  describe('their page open', () => {
+    const lines = [
+      { at: 10, text: 'First' },
+      { at: 80, text: 'Sung now' },
+      { at: 120, text: 'To come' },
+    ];
+    const open = () => {
+      const all = render();
+      all.host.lyrics.set(lines);
+      all.fixture.detectChanges();
+      all.button('Lyrics').click();
+      all.fixture.detectChanges();
+      const scrolls: ScrollToOptions[] = [];
+      const list = all.element.querySelector<HTMLElement>('.all')!;
+      list.scrollTo = ((options: ScrollToOptions) => scrolls.push(options)) as typeof list.scrollTo;
+      const settle = async () => {
+        all.fixture.detectChanges();
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      };
+      return { ...all, scrolls, list, settle };
+    };
+
+    it('a new song keeps it open: no words yet, then its own, where it is at once; the button stays a ✕', async () => {
+      const { element, button, host, scrolls, list, settle } = open();
+      await settle();
+      scrolls.length = 0;
+      host.item.set({ title: 'Glass Over Violet', by: 'Lowk', cover: null });
+      host.position.set(0);
+      host.lyrics.set(null);
+      await settle();
+      const layer = element.querySelector('.layer')!;
+      expect(layer.classList).toContain('open');
+      expect(button('Close lyrics')).not.toBeNull();
+      expect(element.querySelector('.verse.quiet.waiting')?.textContent).toContain('No words for this one');
+      expect(scrolls).toEqual([{ top: 0, behavior: 'auto' }]);
+      host.lyrics.set([{ at: 0, text: 'Another' }, { at: 9, text: 'Song' }]);
+      await settle();
+      expect(element.querySelector('.layer')).toBe(layer);
+      expect(element.querySelector('.all')).toBe(list);
+      expect(Array.from(layer.querySelectorAll('.verse'), (verse) => verse.textContent?.trim())).toEqual(['Another', 'Song']);
+      expect(layer.querySelector('.verse.sung-now')?.textContent?.trim()).toBe('Another');
+      expect(scrolls.map((scroll) => scroll.behavior)).toEqual(['auto', 'auto']);
+    });
+
+    it('closed on a song without words, it goes back into its button, then both are gone', async () => {
+      const { fixture, element, button, host, settle } = open();
+      host.lyrics.set(null);
+      await settle();
+      button('Close lyrics').click();
+      for (let i = 0; i < 200 && element.querySelector('.layer'); i++) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        fixture.detectChanges();
+      }
+      expect(element.querySelector('.layer')).toBeNull();
+      expect(button('Lyrics')).toBeNull();
+    });
+
+    it('nothing playing closes it', async () => {
+      const { element, host, settle } = open();
+      host.item.set(null);
+      await settle();
+      expect(element.querySelector('.layer')?.classList.contains('open') ?? false).toBe(false);
+    });
+
+    it('scrolls once a line: not at each step of the clock, nor for the same words given anew', async () => {
+      const { host, scrolls, settle } = open();
+      await settle();
+      scrolls.length = 0;
+      for (const at of [84, 85, 85.3, 90, 119]) {
+        host.position.set(at);
+        await settle();
+      }
+      host.lyrics.set(lines.map((line) => ({ ...line })));
+      await settle();
+      expect(scrolls).toEqual([]);
+      host.position.set(120);
+      await settle();
+      host.position.set(121);
+      await settle();
+      expect(scrolls.map((scroll) => scroll.behavior)).toEqual(['smooth']);
+    });
   });
 
   it('gives the line sung at a second, and puts the volume menu over the bar\'s end within the window', () => {
@@ -139,6 +265,16 @@ describe('LenziPlayerBar', () => {
     expect(Math.max(r, g, b)).toBeLessThan(200);
     // only see-through pixels: none
     expect(lenziCoverColorOf([0, 0, 0, 0])).toBeNull();
+  });
+
+  // lenzi, 2026-12-20: "la prima pagina é ancora tutta impiccata nel centro": as wide as the page's content
+  it('wide: the wave grows when not said; gathered or held when asked (its CSS lays it out)', () => {
+    const { element } = render();
+    expect(element.querySelector('lenzi-player-bar')?.getAttribute('data-wide')).toBe('grow');
+    const fixture = TestBed.createComponent(LenziPlayerBar);
+    fixture.componentRef.setInput('wide', 'held');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).getAttribute('data-wide')).toBe('held');
   });
 
   it('with nothing playing, says so and its controls are off', () => {

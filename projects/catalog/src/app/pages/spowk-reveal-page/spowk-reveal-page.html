@@ -1,0 +1,37 @@
+<!-- Spowk's colours from the Play (2026-12-19): a stage for each proposal, the home's cards on it; Play spreads the
+     album's colours from its middle in the proposal's shape. Each its "Choose this" and notes. -->
+<main class="page lenzi-accent-cyan">
+  <p class="lead">
+    When a Play starts an album, its colours spread over Spowk’s home from the middle of that Play. Three oil stains and
+    the circle of now, to compare: press Play on a card of a stage, then another; Reset puts the stage back to cyan. The
+    cards keep their own colours. With reduced motion every one is a fade.
+  </p>
+  <app-spowk-open />
+
+  @for (proposal of proposals; track proposal.key) {
+    <section class="proposal" [attr.aria-label]="proposal.name">
+      <div class="head">
+        <span class="name">{{ proposal.name }}</span>
+        <app-choose-button class="choose" [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+        <span class="note">{{ proposal.note }}</span>
+      </div>
+
+      <div #stage class="stage lenzi-accent-cyan" [style]="styleOf(proposal.key)" (pointerdown)="pressAt($event)">
+        <div class="stage-head">
+          <h2 class="stage-title">Jump back in</h2>
+          <span class="now">{{ playingName(proposal.key) }}</span>
+          <button mat-button type="button" class="reset" (click)="reset(proposal.key)">Reset</button>
+        </div>
+        <div class="cards">
+          @for (card of cards; track card.id) {
+            <lenzi-media-card [title]="card.title" [by]="byLine(card)" [cover]="card.cover" [id]="card.id" [edge]="edge"
+              [progress]="playback.progress(card)" [playing]="playback.isPlaying(card)" [peaks]="audio.peaks()" [level]="audio.level()"
+              (toggled)="play(proposal.key, card, stage)" />
+          }
+        </div>
+      </div>
+
+      <app-mockup-comment [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+    </section>
+  }
+</main>

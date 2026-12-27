@@ -665,6 +665,56 @@ usageLanguage: 'html',
     height: 220,
   },
   {
+    id: 'media-strip',
+    name: 'Media strip',
+    category: 'Media',
+    summary: 'A media home’s row that goes on sideways: no scroll bar, round arrows in the interface’s colours, stopping at each thing so every one can be seen whole.',
+    api: '<lenzi-media-strip>',
+    entry: '@lenzi/ui-kit/media',
+    origin: 'Spowk’s home (lenzi, 2026-12-15: "metti una > al posto dello scroll"; 2026-12-19: "anche le > devono cambiare colore con ui")',
+    files: [...mediaPiece('media-strip'), 'media/src/media-strip/media-strip-item.ts', 'media/src/media-strip/media-strip-item.spec.ts'],
+    ...docs('media/src/media-strip'),
+    demo: () => import('./demos/media-strip-demo/media-strip-demo').then((m) => m.MediaStripDemo),
+    controls: [
+      {
+        key: 'colours',
+        label: 'Colours',
+        type: 'select',
+        default: 'theme',
+        code: false,
+        options: [
+          { value: 'theme', label: 'nothing plays (the theme’s cyan)' },
+          { value: 'album', label: 'an album plays (its palette)' },
+        ],
+      },
+      { key: 'tile', label: 'A thing’s width (px)', type: 'number', default: 180, min: 100, max: 320, step: 10, code: false },
+      {
+        key: 'arrows',
+        label: 'Arrows',
+        type: 'select',
+        default: 'over',
+        code: false,
+        options: [
+          { value: 'over', label: 'over (over the row)' },
+          { value: 'title', label: 'title (above the row, at its right)' },
+          { value: 'edge', label: 'edge (half outside the row)' },
+          { value: 'hover', label: 'hover (only when pointed at)' },
+        ],
+      },
+    ],
+    usage: (v) => `<lenzi-media-strip label="Playlists and albums"${v['arrows'] && v['arrows'] !== 'over' ? ` arrows="${v['arrows']}"` : ''}>
+  @for (page of pages; track $index) {
+    <div class="page">
+      @for (card of page; track card.id) {
+        <div class="cell" lenziMediaStripItem><lenzi-media-card fill [title]="card.title" [cover]="card.cover" [id]="card.id" /></div>
+      }
+    </div>
+  }
+</lenzi-media-strip>`,
+    usageLanguage: 'html',
+    height: 260,
+  },
+  {
     id: 'cover-header',
     name: 'Cover header',
     category: 'Media',
@@ -2002,10 +2052,66 @@ readonly scene: LenziScene = { ...${v['scene']}, follow: '${v['follow']}', throw
     files: BACKGROUND_FILES('frost'),
     ...docs('backgrounds/src/frost'),
     demo: () => import('./demos/frost-demo/frost-demo').then((m) => m.FrostDemo),
-    controls: [{ key: 'band', label: 'Soft edge (px, 0 sharp)', type: 'number', default: 0, min: 0, max: 120, step: 4 }],
-    usage: (v) => `<lenzi-frost${Number(v['band']) ? ` [band]="${v['band']}"` : ''} />`,
+    controls: [
+      { key: 'band', label: 'Soft edge (px, 0 sharp)', type: 'number', default: 0, min: 0, max: 120, step: 4 },
+      // the even frost (lenzi, 2026-12-19: blur, grain and tint ending together, as soft)
+      {
+        key: 'curve',
+        label: 'How it comes in',
+        type: 'select',
+        default: 'home',
+        options: [
+          { value: 'home', label: 'As the home' },
+          { value: 'deep', label: 'Deep' },
+          { value: 'even', label: 'Even (one curve)' },
+        ],
+      },
+    ],
+    usage: (v) =>
+      v['curve'] === 'even'
+        ? '<lenzi-frost curve="deep" even [reach]="0.8" [blur]="38" [shade]="0.19" />'
+        : v['curve'] === 'deep'
+          ? '<lenzi-frost curve="deep" [reach]="0.67" [blur]="38" [veil]="0.75" />'
+          : `<lenzi-frost${Number(v['band']) ? ` [band]="${v['band']}"` : ''} />`,
     usageLanguage: 'html',
     height: 360,
+  },
+  {
+    id: 'page-frost',
+    name: 'Page frost',
+    category: 'Backgrounds',
+    summary: "The home's frost over a page, from a section down to its foot, behind the cards; when it covers the window, the scene rests.",
+    api: '<lenzi-page-frost>',
+    entry: '@lenzi/ui-kit/backgrounds',
+    origin: 'the catalog\'s home (2026-12-11), a kit piece for Spowk\'s home (lenzi, 2026-12-21: "possiamo introdurre una blur, come la home")',
+    files: BACKGROUND_FILES('page-frost'),
+    ...docs('backgrounds/src/page-frost'),
+    demo: () => import('./demos/page-frost-demo/page-frost-demo').then((m) => m.PageFrostDemo),
+    controls: [
+      { key: 'raise', label: "Above the section's foot (px)", type: 'number', default: 56, min: 0, max: 200, step: 4 },
+      { key: 'band', label: 'Comes in over (px)', type: 'number', default: 100, min: 0, max: 300, step: 10 },
+      { key: 'blur', label: 'Blur (px)', type: 'number', default: 56, min: 8, max: 80, step: 4 },
+      { key: 'shade', label: 'Dark over it (0 none, 1 black)', type: 'number', default: 0.16, min: 0, max: 1, step: 0.02 },
+    ],
+    usage: (v) => {
+      const said = [
+        ['raise', 56],
+        ['band', 100],
+        ['blur', 56],
+        ['shade', 0.16],
+      ]
+        .filter(([key, home]) => Number(v[key!] ?? home) !== home)
+        .map(([key]) => ` [${key}]="${v[key!]}"`)
+        .join('');
+      return `<!-- the page: position: relative, not a stacking context -->
+<main class="page">
+  <lenzi-page-frost [under]="first"${said} (covered)="covered.set($event)" />
+  <section #first>…</section>
+  <section>…</section>
+</main>`;
+    },
+    usageLanguage: 'html',
+    height: 520,
   },
   {
     id: 'glass-page',

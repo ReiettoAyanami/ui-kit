@@ -1,0 +1,22 @@
+/* the pickers in columns of 280 px or more, as many as fit; one column under 600 px (a phone) */
+:host {
+  display: grid;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  /* a wide picker (two columns) leaves no hole: the next one fills it */
+  grid-auto-flow: row dense;
+  gap: 16px 24px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* a phone: one column, 4 px in from the page's side, so with a page of 12 px a segmented's scroller has its 16 px of room
+   (its capsule and focus ring) on the screen and the page never scrolls sideways */
+@media (max-width: 599px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding-inline: 4px;
+  }
+}

@@ -1,6 +1,16 @@
 <div class="photo">
   <div class="foot">
-    <lenzi-frost [band]="band()" />
+    @switch (curve()) {
+      @case ('even') {
+        <lenzi-frost curve="deep" even [reach]="0.8" [blur]="38" [shade]="0.19" />
+      }
+      @case ('deep') {
+        <lenzi-frost curve="deep" [reach]="0.67" [blur]="38" [veil]="0.75" />
+      }
+      @default {
+        <lenzi-frost [band]="band()" />
+      }
+    }
     <span class="words">Frosted, as the home</span>
   </div>
 </div>

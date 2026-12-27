@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ApplicationRef, Component, DOCUMENT, ElementRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { ApplicationRef, Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
@@ -10,6 +10,7 @@ import {
   LenziCardEdge,
   LenziCardFade,
   LenziCardLow,
+  LenziCardSmall,
   LenziCardTitleMotion,
   LenziCoverArt,
   LenziCoverFit,
@@ -17,16 +18,25 @@ import {
   LenziPalette,
   LenziPlayerBar,
   LenziPoint,
+  LenziRevealOrigin,
+  LenziRevealShape,
+  LenziStripArrows,
   LenziTrackList,
+  lenziCoverFailed,
+  lenziPaletteOfColours,
   lenziPaletteStyle,
   lenziPaletteTone,
   lenziRevealFrom,
+  lenziTypeTones,
 } from '@lenzi/ui-kit/media';
 
 import { ChooseButton } from '../../shared/choose-button/choose-button';
+import { PickerField } from '../../shared/picker-field/picker-field';
+import { PickerGrid } from '../../shared/picker-grid/picker-grid';
 import { MockupChoices } from '../../shared/mockup-choices';
 import { MockupComment } from '../../shared/mockup-comment/mockup-comment';
-import { Card, FOLLOWED_ARTISTS, MY_PLAYLISTS, RECENTLY_PLAYED, byLine, mostPlayed, playedArtists, recentCards } from './spowk-gateway-data';
+import { SpowkOpen } from '../../shared/spowk-open/spowk-open';
+import { Card, FOLLOWED_ARTISTS, MY_PLAYLISTS, RECENTLY_PLAYED, Track, byLine, playedArtists, recentAlbumCard, recentCards } from './spowk-gateway-data';
 import { SpowkPlayback } from './spowk-playback';
 import { SPOWK_CYAN_PHONE_SCENE, SPOWK_CYAN_SCENE } from './spowk-scene';
 import { LenziMarquee } from '@lenzi/ui-kit';
@@ -35,8 +45,11 @@ import { CROPS } from '../spowk-crop-page/spowk-crop-page';
 import { FADES } from '../spowk-fade-page/spowk-fade-page';
 import { FONTS } from '../spowk-fonts-page/spowk-fonts-page';
 import { LOWS } from '../spowk-low-page/spowk-low-page';
+import { SMALLS } from '../spowk-small-title-page/spowk-small-title-page';
+import { REVEALS, SPOWK_BEST_REVEAL } from '../spowk-reveal-page/spowk-reveals';
+import { ARROWS } from '../spowk-arrows-page/spowk-arrows-page';
 import { MOSAICS } from '../spowk-mosaic-page/spowk-mosaic-page';
-import { SpowkMosaic, SpowkMosaicLayout, SpowkMosaicSection } from '../spowk-mosaic-page/spowk-mosaic/spowk-mosaic';
+import { SPOWK_FROST_LAYERS, SpowkMosaic, SpowkMosaicLayout, SpowkMosaicSection } from '../spowk-mosaic-page/spowk-mosaic/spowk-mosaic';
 
 interface Proposal {
   key: LenziCardEdge;
@@ -76,6 +89,19 @@ export const SPOWK_CHOSEN = {
   colouring: 'background',
 } as const satisfies { edge: LenziCardEdge; lower: SpowkMosaicLayout; low: string; crop: LenziCoverFit; colouring: string };
 
+/**
+ * The card fade until lenzi chooses one on /spowk-fade (lenzi, 2026-12-15: "i blur sono ancora dei muri", "abbassa i
+ * blur per permetter che si veda l'immagine", "non esagerato troppo"): S, the blur whole at two thirds of the frost,
+ * medium, not Now's wall.
+ */
+export const SPOWK_BEST_FADE: LenziCardFade = 'two-thirds';
+
+/** A card without a cover: its Type cover's palette, from the tones `LenziCoverArt` draws it in (its id, as the card's). */
+export function typePaletteOf(id: string): LenziPalette | null {
+  const { a, b } = lenziTypeTones(id);
+  return lenziPaletteOfColours(a, b);
+}
+
 /** How far the album's colours go once its Play starts (lenzi, 2026-12-15): proposals of /spowk-app, kept as /spowk-colour's. */
 export type SpowkColouring = 'accents' | 'background';
 export const COLOURINGS: readonly { key: SpowkColouring; name: string; note: string }[] = [
@@ -87,7 +113,7 @@ export const COLOURINGS: readonly { key: SpowkColouring; name: string; note: str
   {
     key: 'background',
     name: 'B · The accents and the background',
-    note: 'The playing album colours the player, accents and scene. Each card keeps its own colours, including grey for black and white artwork.',
+    note: 'The last collection put in play colours the player, accents and scene (not a new song in it, nor Previous and Next). Each card keeps its own colours, including grey for black and white artwork.',
   },
 ];
 
@@ -108,6 +134,30 @@ export function sceneIn(scene: LenziScene, palette: LenziPalette | null): LenziS
   };
 }
 
+/** Every track of the mockup's data once (each is in recently played), album by album, each album in its order. */
+const ALBUM_ORDER = [...new Set(RECENTLY_PLAYED.map((track) => track.albumId))];
+const trackNumber = (track: Track) => Number(track.id.slice(track.id.lastIndexOf('-') + 1));
+const ALL_TRACKS: readonly Track[] = [...new Map(RECENTLY_PLAYED.map((track) => [track.id, track])).values()].sort(
+  (a, b) => ALBUM_ORDER.indexOf(a.albumId) - ALBUM_ORDER.indexOf(b.albumId) || trackNumber(a) - trackNumber(b),
+);
+/** Spowk shows only the tracks it can play: a local or unavailable one (no length, no name) is left out, never a 0:00 row. */
+const playable = (track: Track) => track.duration > 0 && track.title.trim() !== '';
+
+/**
+ * A collection's tracks, as Spowk loads them for the hero (all of them): an album's own; a playlist's, which the mockup
+ * does not have, every track, starting at another one for each playlist.
+ */
+export function collectionTracks(card: Card): Track[] {
+  if (card.kind === 'album') return ALL_TRACKS.filter((track) => track.albumId === card.id && playable(track));
+  const start = (Math.max(0, MY_PLAYLISTS.findIndex((playlist) => playlist.id === card.id)) * 3) % ALL_TRACKS.length;
+  return [...ALL_TRACKS.slice(start), ...ALL_TRACKS.slice(0, start)].filter(playable);
+}
+
+/** Before any Play, the hero: the album of the last track played (Spotify's recently played with no context). */
+export const SPOWK_LAST_ALBUM: Card = recentAlbumCard(RECENTLY_PLAYED[0]!);
+/** Below 900 px the hero is alone in its row: its first rows, the list not a scroller (a swipe on it moves the page). */
+export const SPOWK_HERO_PHONE_ROWS = 6;
+
 /**
  * Spowk's whole home, from lenzi's choices (2026-12-11/15), on real pieces: the kit's media card (the cover sharp, the
  * home's frost from the title down, its edge the line lenzi drew), cover art (the Type cover where Spotify gives no
@@ -118,7 +168,7 @@ export function sceneIn(scene: LenziScene, palette: LenziPalette | null): LenziS
  */
 @Component({
   selector: 'app-spowk-home-full-page',
-  imports: [ChooseButton, LenziAlbumPalette, LenziCoverArt, LenziGlassSegmented, LenziLiquidGlass, LenziMarquee, LenziMediaCard, LenziPlayerBar, LenziSceneBackground, LenziTrackList, MatButtonModule, MatIconModule, MockupComment, NgTemplateOutlet, RouterLink, RouterLinkActive, SpowkMosaic],
+  imports: [ChooseButton, LenziAlbumPalette, LenziCoverArt, LenziGlassSegmented, LenziLiquidGlass, LenziMarquee, LenziMediaCard, LenziPlayerBar, LenziSceneBackground, LenziTrackList, MatButtonModule, MatIconModule, MockupComment, NgTemplateOutlet, PickerField, PickerGrid, RouterLink, RouterLinkActive, SpowkMosaic, SpowkOpen],
   templateUrl: './spowk-home-full-page.html',
   styleUrl: './spowk-home-full-page.css',
   providers: [SpowkPlayback],
@@ -134,13 +184,30 @@ export class SpowkHomeFullPage {
   protected readonly appKey = 'spowk-app';
   protected readonly appName = 'The home, every choice applied';
   protected readonly appNote =
-    'Edge E (the dots at the foot), the strip of Playlists and albums with no panel and its arrows, mosaic B under it, the hero on liquid glass with the album’s tint very low. Still open, picked here: the title font, the low cards, the fade (Now, P progressive blur, Q softer mask), the covers in cells (Now, R round their detail, S whole) (each is chosen on its own page).';
+    'Edge E (the dots at the foot), the cards’ frost with one blur (B on Frost cost), the strip of Playlists and albums with no panel and its arrows, mosaic B under it, the hero on liquid glass with the album’s tint very low. Still open, picked here: the title font, the low cards, the fade (Now, R half the way, S two thirds medium or light, T tint later, U one curve, V scattered grain, W the album’s haze; S medium until one is chosen), the covers in cells (Now, R round their detail, S whole), the small titles on a phone (Now, A Play in the corner, B their own line, C only where cramped; Now until one is chosen), the strip’s arrows (Now over the row, A beside the title, B on the row’s edges, C only when pointed at) (each is chosen on its own page).';
   protected readonly proposals = PROPOSALS;
   protected readonly byLine = byLine;
 
-  /** Recently played, A: the album played most among the last tracks, the artists played, the playlists and albums. */
-  protected readonly most = mostPlayed(RECENTLY_PLAYED)!;
-  protected readonly recentCount = RECENTLY_PLAYED.length;
+  /**
+   * Recently played, A: the hero is the last collection put in play (lenzi, 2026-12-19: "qui last played (collection
+   * ecc)"), the same source as the window's colours (`SpowkPlayback.collection`, set only by a Play, never by Previous
+   * and Next); before any Play, the album of the last track played. Every track of it there already, scrolling inside
+   * the panel, which ends where the mosaic beside it ends ("fai che si allinea alla fine del mosaico e che non si espanda
+   * cosí, fai che le canzoni ci sono giá tutte devi solo scorrere"); "Show all" opens its page in Spowk (`link`: the
+   * catalog has no collection page, so there it goes nowhere, as the artists).
+   */
+  protected readonly hero = computed(() => {
+    const id = this.playback.collection();
+    const picked = id ? this.cardsById().get(id) : undefined;
+    const card = picked && picked.kind !== 'artist' ? picked : SPOWK_LAST_ALBUM;
+    return { card, tracks: collectionTracks(card), link: `/${card.kind}/${card.id}` };
+  });
+  /** Whether the hero is alone in its row (below 900 px): then its first rows and "Show all". */
+  private readonly narrow = signal(false);
+  protected readonly heroTracks = computed(() => {
+    const tracks = this.hero().tracks;
+    return this.narrow() ? tracks.slice(0, SPOWK_HERO_PHONE_ROWS) : tracks;
+  });
   protected readonly artists = playedArtists(RECENTLY_PLAYED, FOLLOWED_ARTISTS).slice(0, 5);
   /**
    * Beside them, mosaic A, small, going on sideways (lenzi, 2026-12-15, on A: "Usalo affiancato alla lista del recently
@@ -186,11 +253,25 @@ export class SpowkHomeFullPage {
   protected readonly stripLayout = computed(() => this.lowChoice().layout);
   protected readonly fades: LenziGlassOption<LenziCardFade>[] = FADES.map((fade) => ({ value: fade.key, label: fade.name.split(' ')[0]! }));
   protected readonly pickedFade = signal<LenziCardFade | null>(null);
-  protected readonly fade = computed<LenziCardFade>(() => this.pickedFade() ?? ((this.choices.pages()['spowk-fade']?.option as LenziCardFade | undefined) || 'short'));
+  /** The cards' frost with one blur, B on /spowk-frost-cost (lenzi, 2026-12-20: "get the least costing one"). */
+  protected readonly frostLayers = SPOWK_FROST_LAYERS;
+  protected readonly fade = computed<LenziCardFade>(() => this.pickedFade() ?? ((this.choices.pages()['spowk-fade']?.option as LenziCardFade | undefined) || SPOWK_BEST_FADE));
 
   protected readonly crops: LenziGlassOption<LenziCoverFit>[] = CROPS.map((crop) => ({ value: crop.key, label: crop.name.split(' ')[0]! }));
   protected readonly pickedCrop = signal<LenziCoverFit | null>(null);
   protected readonly coverFit = computed<LenziCoverFit>(() => this.pickedCrop() ?? ((this.choices.pages()['spowk-crop']?.option as LenziCoverFit | undefined) || SPOWK_CHOSEN.crop));
+
+  /**
+   * Where a small low card's title goes (2026-12-17, at 390 px beside Play it had 30 to 90 px): picked here, else
+   * /spowk-small-title's choice; Now (beside Play) until lenzi chooses, so the home does not change its layout by itself.
+   */
+  protected readonly smalls: LenziGlassOption<LenziCardSmall>[] = SMALLS.map((small) => ({ value: small.key, label: small.name.split(' ')[0]! }));
+  protected readonly pickedSmall = signal<LenziCardSmall | null>(null);
+  protected readonly small = computed<LenziCardSmall>(() => this.pickedSmall() ?? ((this.choices.pages()['spowk-small-title']?.option as LenziCardSmall | undefined) || 'beside'));
+  /** Where the strip's arrows are: picked here, else lenzi's choice on /spowk-arrows, over the row (as now) until then. */
+  protected readonly arrowOptions: LenziGlassOption<LenziStripArrows>[] = ARROWS.map((arrows) => ({ value: arrows.key, label: arrows.name.split(' ')[0]! }));
+  protected readonly pickedArrows = signal<LenziStripArrows | null>(null);
+  protected readonly stripArrows = computed<LenziStripArrows>(() => this.pickedArrows() ?? ((this.choices.pages()['spowk-arrows']?.option as LenziStripArrows | undefined) || 'over'));
 
   protected readonly mosaicSections: readonly SpowkMosaicSection[] = [
     { title: 'Jump back in', cards: this.recent },
@@ -204,8 +285,11 @@ export class SpowkHomeFullPage {
   protected readonly left = this.playback.left;
   protected readonly currentCard = this.playback.currentCard;
   protected readonly item = this.playback.item;
-  /** The hero's track that plays: its first, while the hero's album is the one loaded. */
-  protected readonly heroTrack = computed(() => (this.current() === this.most.card.id ? this.most.tracks[0]!.id : null));
+  /** The hero's track that plays: its first, while the hero's collection is the one loaded. */
+  protected readonly heroTrack = computed(() => {
+    const hero = this.hero();
+    return this.current() === hero.card.id ? (hero.tracks[0]?.id ?? null) : null;
+  });
 
   /**
    * When a title too long for its one line slides (lenzi, 2026-12-15: "metti testo scorrevole su una sola linea con fade
@@ -222,6 +306,18 @@ export class SpowkHomeFullPage {
     () => this.pickedTitleMotion() ?? ((this.choices.pages()[this.marqueeKey]?.option as LenziCardTitleMotion | undefined) || 'always'),
   );
   protected readonly titleMotionName = computed(() => TITLE_MOTIONS.find((motion) => motion.key === this.titleMotion())!.name);
+
+  /**
+   * How the album's colours spread from the Play (lenzi, 2026-12-19: "fate in modo che l'animazione parta macchia d'olio
+   * a partire dal play della card"): the one picked here, else the one chosen on /spowk-reveal, else the oil stain.
+   */
+  protected readonly revealKey = 'spowk-reveal';
+  protected readonly reveals: LenziGlassOption<LenziRevealShape>[] = REVEALS.map((reveal) => ({ value: reveal.key, label: reveal.name.slice(0, reveal.name.indexOf(' ')) }));
+  protected readonly pickedReveal = signal<LenziRevealShape | null>(null);
+  protected readonly reveal = computed<LenziRevealShape>(
+    () => this.pickedReveal() ?? ((this.choices.pages()[this.revealKey]?.option as LenziRevealShape | undefined) || SPOWK_BEST_REVEAL),
+  );
+  protected readonly revealName = computed(() => REVEALS.find((reveal) => reveal.key === this.reveal())!.name);
   /** The hero or the artist pointed at (their titles slide then, on `hover`). */
   protected readonly pointedTitle = signal<string | null>(null);
 
@@ -269,12 +365,19 @@ export class SpowkHomeFullPage {
   private readonly reader = inject(LENZI_PALETTE_READER);
   private readonly appRef = inject(ApplicationRef);
   private readonly document = inject(DOCUMENT);
-  /** Where the last press on the window was, and when: the circle's middle. */
-  private pressed: (LenziPoint & { at: number }) | null = null;
+  /** Where the last press on the window was, on which button (a Play), and when: where the stain starts. */
+  private pressed: (LenziPoint & { button: Element | null; at: number }) | null = null;
 
   constructor() {
     this.playback.queue.set([...this.recent, ...this.playlists]);
     afterNextRender(() => this.playback.prepare());
+    const narrow = this.document.defaultView?.matchMedia?.('(max-width: 899px)');
+    if (narrow) {
+      this.narrow.set(narrow.matches);
+      const change = (event: MediaQueryListEvent) => this.narrow.set(event.matches);
+      narrow.addEventListener('change', change);
+      inject(DestroyRef).onDestroy(() => narrow.removeEventListener('change', change));
+    }
   }
 
   protected isPlaying(card: Card): boolean {
@@ -283,6 +386,10 @@ export class SpowkHomeFullPage {
 
   protected progress(card: Card | null): number {
     return this.playback.progress(card);
+  }
+
+  protected levelOf(card: Card): number {
+    return this.playback.levelOf(card);
   }
 
   protected play(card: Card): void {
@@ -299,47 +406,60 @@ export class SpowkHomeFullPage {
 
   /** A press on the window, kept for the circle's middle. */
   protected pressAt(event: PointerEvent): void {
-    this.pressed = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+    const button = (event.target as Element | null)?.closest?.('button') ?? null;
+    this.pressed = { x: event.clientX, y: event.clientY, button, at: event.timeStamp };
   }
 
   /** Every card of the page by its id (the strip's and the mosaics' too): what plays, whichever card started it. */
   private readonly cardsById = computed(
-    () => new Map([...this.recent, ...this.playlists, ...this.strip.flatMap((s) => s.cards), ...this.mosaicSections.flatMap((s) => s.cards), this.most.card].map((card) => [card.id, card])),
+    () => new Map([...this.recent, ...this.playlists, ...this.strip.flatMap((s) => s.cards), ...this.mosaicSections.flatMap((s) => s.cards), SPOWK_LAST_ALBUM].map((card) => [card.id, card])),
   );
 
-  /** The album loaded takes the window, unless its colours are there already (a pause, a resume): whatever started it. */
+  /**
+   * The last collection put in play takes the window (a card's or the hero's Play, a song of the hero's album, the bar's
+   * first play), unless its colours are there already (a pause, a resume). Previous and Next of the bar change the song,
+   * never the colours (lenzi, 2026-12-19: "il cambio deve avvenire solo per quanto riguarda la playlist attuale").
+   */
   private readonly colourFromPlaying = effect(() => {
-    const card = this.cardsById().get(this.current() ?? '');
+    const card = this.cardsById().get(this.playback.collection() ?? '');
     if (!card) return;
     untracked(() => {
-      if (card.cover !== this.paletteCover()) void this.colourWith(card.cover);
+      // a card without a cover has its Type cover's colours: its own key, so another one changes the window too
+      const key = card.cover || `type:${card.id}`;
+      if (key !== this.paletteCover()) void this.colourWith(key, card);
     });
   });
 
-  private async colourWith(cover: string): Promise<void> {
-    this.paletteCover.set(cover);
-    // Even an empty cover must wait for the current change detection pass before we tick the view.
-    const palette = await (cover ? this.reader(cover, this.document) : null);
-    if (this.paletteCover() !== cover) return; // another album started meanwhile
+  private async colourWith(key: string, card: { id: string; cover?: string | null }): Promise<void> {
+    this.paletteCover.set(key);
+    // always after this change detection (a Type cover's palette is there at once): the reveal ticks the app itself
+    const read = await (card.cover ? this.reader(card.cover, this.document) : Promise.resolve(typePaletteOf(card.id)));
+    if (this.paletteCover() !== key) return; // another album started meanwhile
+    // a cover that did not load shows its Type cover: the window takes the Type cover's colours, as the card's Play;
+    // one that loads but cannot be read (no CORS) or is transparent: the theme's cyan
+    const palette = read ?? (card.cover && lenziCoverFailed(card.cover) ? typePaletteOf(card.id) : null);
     const window = this.window()?.nativeElement;
     const apply = () => {
-      if (this.paletteCover() !== cover) return; // the reveal may have waited for a mosaic transition
+      if (this.paletteCover() !== key) return; // the reveal may have waited for a mosaic transition
       this.pagePalette.set(palette);
       this.appRef.tick();
     };
     if (!window) return apply();
-    await lenziRevealFrom(window, this.origin(window), apply, this.document);
+    await lenziRevealFrom(window, this.origin(window), apply, this.document, { shape: this.reveal() });
   }
 
-  /** The circle's middle: the press just made, else the button that has the focus (a key pressed), else none. */
-  private origin(window: HTMLElement): LenziPoint | null {
+  /**
+   * Where the stain starts: the Play just pressed (the kit measures its middle once the new colours are there, so after
+   * mosaic B's card has grown, wherever that Play has gone), else the point pressed, else the button that has the focus
+   * (a key pressed, or a cover slow to be read), else none.
+   */
+  private origin(window: HTMLElement): LenziRevealOrigin {
     const pressed = this.pressed;
-    if (pressed && this.document.defaultView && this.document.defaultView.performance.now() - pressed.at < 2000) return pressed;
-    const focused = this.document.activeElement;
-    if (focused instanceof HTMLElement && window.contains(focused)) {
-      const box = focused.getBoundingClientRect();
-      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    if (pressed && this.document.defaultView && this.document.defaultView.performance.now() - pressed.at < 2000) {
+      if (pressed.button && window.contains(pressed.button)) return pressed.button;
+      return { x: pressed.x, y: pressed.y };
     }
-    return null;
+    const focused = this.document.activeElement;
+    return focused instanceof HTMLElement && window.contains(focused) ? focused : null;
   }
 }

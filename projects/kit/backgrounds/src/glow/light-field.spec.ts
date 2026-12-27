@@ -260,4 +260,94 @@ describe('LenziLightField', () => {
     expect(cssColor(' --mat-sys-primary ')).toBe('var(--mat-sys-primary)');
     expect(cssColor('#fff')).toBe('#fff');
   });
+
+  // lenzi, 2026-12-19: "lagga tutto": it asked for a frame at every frame of the screen, and never stopped
+  describe('its frames', () => {
+    let frames: FrameRequestCallback[];
+    let original: typeof window.requestAnimationFrame;
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+      frames = [];
+      original = window.requestAnimationFrame;
+      window.requestAnimationFrame = (callback) => frames.push(callback);
+    });
+    afterEach(() => {
+      window.requestAnimationFrame = original;
+      vi.useRealTimers();
+    });
+    /** A frame of the screen every 16 ms for `ms`: how many updates ran. */
+    const run = (ms: number, updates: { count: number }) => {
+      for (let t = 0; t < ms; t += 16) {
+        const due = frames.splice(0);
+        for (const frame of due) frame(performance.now());
+        vi.advanceTimersByTime(16);
+      }
+      return updates.count;
+    };
+    const counted = () => {
+      const updates = { count: 0 };
+      const update = field.update.bind(field);
+      field.update = (delta?: number) => (updates.count++, update(delta));
+      return updates;
+    };
+
+    it('updates at most 30 times a second, and asks for no frame in between', () => {
+      field.addSurface(placed(300, 0, 100, 100));
+      // a lamp that moves at every update: it never sleeps
+      let x = 150;
+      const moving = placed(150, 40, 50, 20);
+      moving.getBoundingClientRect = () => new DOMRect((x += 1), 40, 50, 20);
+      field.addLamp(moving, () => lamp());
+      const updates = counted();
+      let asked = 0;
+      window.requestAnimationFrame = (callback) => (asked++, frames.push(callback));
+      run(1000, updates);
+      expect(updates.count).toBeGreaterThanOrEqual(24);
+      expect(updates.count).toBeLessThanOrEqual(31);
+      // one frame asked for each update (a 60 Hz screen: before, two; a 144 Hz one, five)
+      expect(asked).toBeLessThanOrEqual(updates.count + 2);
+    });
+
+    it('sleeps when nothing changes, its lights as they are; a scroll wakes it', () => {
+      const surface = placed(300, 0, 100, 100);
+      field.addSurface(surface);
+      field.addLamp(placed(150, 40, 50, 20), () => lamp());
+      const updates = counted();
+      run(3000, updates);
+      const asleep = updates.count;
+      // the lamp faded in (about a second), then a few quiet updates: asleep, nothing asked for
+      expect(asleep).toBeLessThan(60);
+      expect(run(2000, updates)).toBe(asleep);
+      expect(frames.length).toBe(0);
+      expect(veil(surface)).toContain('#ff0000');
+      document.dispatchEvent(new Event('scroll'));
+      expect(run(500, updates)).toBeGreaterThan(asleep);
+    });
+
+    it('the same lights of a source given again do not wake it; other lights do', () => {
+      field.addSurface(placed(300, 0, 100, 100));
+      const scene = {};
+      const blob = { left: 150, top: 40, right: 200, bottom: 60, color: '#00ff00', strength: 1, reach: 200 };
+      field.setSourceLamps(scene, [blob]);
+      const updates = counted();
+      run(1500, updates);
+      const asleep = updates.count;
+      field.setSourceLamps(scene, [{ ...blob }]);
+      expect(run(500, updates)).toBe(asleep);
+      field.setSourceLamps(scene, [{ ...blob, left: 160, right: 210 }]);
+      expect(run(500, updates)).toBeGreaterThan(asleep);
+    });
+
+    it('a surface off the screen gets no light (a scroll brings it back)', () => {
+      const below = placed(300, 5000, 100, 100);
+      const near = placed(300, 0, 100, 100);
+      field.addSurface(below);
+      field.addSurface(near);
+      field.addLamp(placed(150, 40, 50, 20), () => lamp());
+      field.addLamp(placed(150, 5040, 50, 20), () => lamp());
+      field.update(1);
+      expect(veil(near)).toContain('#ff0000');
+      expect(veil(below)).toBe('');
+    });
+  });
 });

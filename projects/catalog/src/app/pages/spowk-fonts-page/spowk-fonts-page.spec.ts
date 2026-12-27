@@ -16,6 +16,9 @@ describe('SpowkFontsPage', () => {
     expect(proposals.map((proposal) => proposal.querySelector('.name')?.textContent)).toEqual(FONTS.map((font) => font.name));
     expect(element.querySelectorAll('app-choose-button').length).toBe(FONTS.length);
     expect(element.querySelectorAll('app-mockup-comment').length).toBe(FONTS.length);
+    const compared = Array.from(element.querySelectorAll<HTMLElement>('.compared'));
+    expect(compared.map((one) => one.style.getPropertyValue('--lenzi-font-title'))).toEqual(FONTS.map((font) => font.face));
+    expect(new Set(Array.from(element.querySelectorAll('lenzi-media-card'), (card) => card.getAttribute('data-low')))).toEqual(new Set(['slim']));
     FONTS.forEach((font, i) => {
       const stage = proposals[i]!.querySelector<HTMLElement>('.stage')!;
       expect(stage.style.getPropertyValue('--lenzi-font-title')).toBe(font.face);

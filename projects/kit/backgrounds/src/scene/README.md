@@ -114,6 +114,9 @@ contenente boidi, blob, boidi-blob").
   when drawn at a window's size and shrunk (`scale`) to the box.
 - Surfaces over it are `lenziLit` or solid. A page over it is `<main lenziGlassPage>` (the glass pane behind its
   elements); behind the page, the scene tells the page itself (`lenziOverBackground()`).
+- Under a frost that covers the whole window (`<lenzi-page-frost>`) a scene behind the page rests by itself: drawn
+  half as large, without its clear glass blobs, as many pictures a second, each blurred once (lenzi, 2026-12-21, 2026-12-22).
+  The app wires nothing.
 - An app keeps its scenes as data (a constant, a file, the server), never as a template full of attributes.
 - A phone gets a lighter scene of its own (fewer blobs, no fleets), as `phoneScene`.
 

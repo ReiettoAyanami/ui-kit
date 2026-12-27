@@ -173,6 +173,7 @@ export class LenziBlobBackground extends LenziGlowBackground {
       shadowAmount: 1,
       solids: (inputs) => materials.drawSolids(inputs),
       surfaces: (inputs) => materials.drawSurfaces(inputs),
+      frosts: () => materials.frosts(),
       dispose: () => materials.dispose(),
     };
   }

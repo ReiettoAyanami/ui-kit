@@ -1,0 +1,21 @@
+<lenzi-blob-background />
+
+<main class="page">
+  <lenzi-page-frost [under]="first" [raise]="raise()" [band]="band()" [blur]="blur()" [shade]="shade()" (covered)="covered.set($event)" />
+
+  <section #first class="first">
+    <h1 class="title">Scroll down</h1>
+  </section>
+
+  <mat-card appearance="outlined" lenziLit class="state">
+    <mat-card-content role="status">{{ covered() ? 'The frost covers the window' : 'The blobs are seen' }}</mat-card-content>
+  </mat-card>
+
+  <div class="cards">
+    @for (card of cards; track card) {
+      <mat-card appearance="outlined" lenziLit>
+        <mat-card-content>Card {{ card }}</mat-card-content>
+      </mat-card>
+    }
+  </div>
+</main>

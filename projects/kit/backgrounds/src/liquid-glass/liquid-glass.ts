@@ -1,7 +1,7 @@
-import { DOCUMENT, booleanAttribute, DestroyRef, Directive, ElementRef, afterNextRender, effect, inject, input, numberAttribute, untracked } from '@angular/core';
+import { DOCUMENT, booleanAttribute, DestroyRef, Directive, ElementRef, NgZone, afterNextRender, effect, inject, input, numberAttribute, untracked } from '@angular/core';
 
 import { LenziGlassSurface } from './liquid-glass-maps';
-import { LenziLiquidSurface, refracts } from './liquid-surface';
+import { LENZI_GLASS_LOOK_EVERY, LenziLiquidSurface, refracts } from './liquid-surface';
 
 /**
  * Liquid Glass (lenzi, 2026-11-19: "deve essere quasi come il liquid glass di IOS, prova a fare un materiale che si
@@ -84,6 +84,7 @@ export class LenziLiquidGlass {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+    const zone = inject(NgZone);
     // a setting changed: the filter again (its key says whether anything it is made of changed)
     effect(() => {
       void [this.bezel(), this.thickness(), this.ior(), this.refraction(), this.surface(), this.blur(), this.saturation(), this.specularOpacity(), this.specularSaturation(), this.lightReach(), this.lightBase(), this.chromaticAberration(), this.brightness(), this.distortion(), this.dome(), this.glassPath(), this.glassViewBox(), this.highlights()];
@@ -94,23 +95,27 @@ export class LenziLiquidGlass {
       if (!refracts(view)) return;
       let frame: number | null = null;
       const later = () => {
-        if (frame === null) frame = view?.requestAnimationFrame(() => ((frame = null), this.glass.build())) ?? null;
+        if (frame === null) frame = zone.runOutsideAngular(() => view?.requestAnimationFrame(() => ((frame = null), this.glass.build())) ?? null);
       };
       this.rebuild = later;
       this.glass.build();
       const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(later) : null;
       resize?.observe(this.element);
-      // its corners, looked at now and then (its edge's light is the filter's own)
-      let lighting: number | null = null;
-      const check = () => {
-        if (this.glass.check()) later();
-        lighting = view?.requestAnimationFrame(check) ?? null;
-      };
-      check();
+      // its corners, looked at about twice a second by a timer (not a frame asked for at every frame), only while it is
+      // on the screen and the tab is seen, outside Angular (its edge's light is the filter's own)
+      let seen = true;
+      const screen = typeof IntersectionObserver === 'function' ? new IntersectionObserver((entries) => (seen = entries.at(-1)?.isIntersecting ?? true)) : null;
+      screen?.observe(this.element);
+      const looking = zone.runOutsideAngular(() =>
+        setInterval(() => {
+          if (seen && !this.document.hidden && this.glass.look()) later();
+        }, LENZI_GLASS_LOOK_EVERY),
+      );
       destroyRef.onDestroy(() => {
         resize?.disconnect();
+        screen?.disconnect();
+        clearInterval(looking);
         if (frame !== null) view?.cancelAnimationFrame(frame);
-        if (lighting !== null) view?.cancelAnimationFrame(lighting);
         this.glass.destroy();
       });
     });

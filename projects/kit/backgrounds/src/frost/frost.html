@@ -1,8 +1,39 @@
-@if (curve() === 'deep' && from() !== 'right') {
+@if (lookFrost(); as frost) {
+  <!-- a look set round it (lenziFrostLook): one blur or two, whole where its title starts or a little in; the tint and
+       the grain on the blur's own curve, a hair darker; maybe a little more tint under the title -->
+  @for (layer of frost.layers; track $index) {
+    @if (still()) {
+      <canvas #stillCanvas class="layer-still" [style.mask-image]="layer.mask"></canvas>
+    } @else {
+      <span class="layer" [class.whole]="$last" [style.--lenzi-frost-layer-blur.px]="layer.blur" [style.mask-image]="layer.mask"></span>
+    }
+  }
+  <span class="wash deep-wash" [style.background]="frost.tintCss" [style.mask-image]="frost.wash"></span>
+  @if (frost.under) {
+    <span class="wash deep-wash under" [style.background]="frost.underCss" [style.mask-image]="frost.under"></span>
+  }
+  <span class="grain deep-grain" [style.mask-image]="frost.wash"></span>
+} @else if (curve() === 'deep' && even() && from() !== 'right') {
+  <!-- an even frost: the six blurs, the tint and the grain on one curve, from nothing at its top to whole at its reach;
+       the tint as strong as its shade, the grain fainter towards the top or fewer specks of it (dissolve) -->
+  @for (layer of evenFrost().layers; track $index) {
+    @if (still()) {
+      <canvas #stillCanvas class="layer-still" [style.mask-image]="layer.mask"></canvas>
+    } @else {
+      <span class="layer" [class.whole]="$last" [style.--lenzi-frost-layer-blur.px]="layer.blur" [style.mask-image]="layer.mask"></span>
+    }
+  }
+  <span class="wash even-wash" [style.mask-image]="evenFrost().wash"></span>
+  <span class="grain deep-grain" [class.dissolve]="evenFrost().dissolve" [style.mask-image]="evenFrost().grain"></span>
+} @else if (curve() === 'deep' && from() !== 'right') {
   <!-- a deep frost: six blurs, the lightest first, each on its own window of the way in; the last one whole, more
        saturated; the tint and the grain on their own S curve -->
   @for (layer of deep().layers; track $index) {
-    <span class="layer" [class.whole]="$last" [style.--lenzi-frost-layer-blur.px]="layer.blur" [style.mask-image]="layer.mask"></span>
+    @if (still()) {
+      <canvas #stillCanvas class="layer-still" [style.mask-image]="layer.mask"></canvas>
+    } @else {
+      <span class="layer" [class.whole]="$last" [style.--lenzi-frost-layer-blur.px]="layer.blur" [style.mask-image]="layer.mask"></span>
+    }
   }
   <span class="wash deep-wash" [style.mask-image]="deep().wash"></span>
   <span class="grain deep-grain" [style.mask-image]="deep().wash"></span>

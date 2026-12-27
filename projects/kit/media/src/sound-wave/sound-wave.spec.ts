@@ -43,4 +43,69 @@ describe('LenziSoundWave', () => {
     expect(element.querySelector('canvas')).not.toBeNull();
     expect(element.getAttribute('aria-hidden')).toBe('true');
   });
+
+  // lenzi, 2026-12-19: "lagga tutto": every card's wave woke at each change of the page's level, and read its style
+  // at every frame
+  describe('its frames', () => {
+    let frames: FrameRequestCallback[];
+    let asked: number;
+    let original: typeof window.requestAnimationFrame;
+    beforeEach(() => {
+      frames = [];
+      asked = 0;
+      clock = 1000;
+      // the page's time and its timers go with the test's frames (the wave waits for the kit's clock)
+      vi.useFakeTimers();
+      vi.spyOn(performance, 'now').mockImplementation(() => clock);
+      original = window.requestAnimationFrame;
+      // the wave's own frames (Angular asks for frames of its own to run a change detection)
+      window.requestAnimationFrame = (callback) => (callback.name === 'step' && asked++, frames.push(callback));
+    });
+    afterEach(() => {
+      window.requestAnimationFrame = original;
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    });
+    let clock: number;
+    const open = (playing: boolean) => {
+      const fixture = TestBed.createComponent(LenziSoundWave);
+      fixture.componentRef.setInput('peaks', [0.2, 0.8, 0.5]);
+      fixture.componentRef.setInput('playing', playing);
+      fixture.detectChanges();
+      TestBed.tick();
+      return fixture;
+    };
+    const run = (count: number) => {
+      for (let i = 0; i < count; i++) {
+        clock += 17;
+        vi.advanceTimersByTime(17);
+        for (const frame of frames.splice(0)) frame(clock);
+      }
+    };
+
+    it('stopped, the sound’s level does not wake it (the page gives it to every card)', () => {
+      const fixture = open(false);
+      run(40);
+      const before = asked;
+      for (const level of [0.2, 0.7, 0.4, 0.9]) {
+        fixture.componentRef.setInput('level', level);
+        fixture.detectChanges();
+        TestBed.tick();
+      }
+      run(5);
+      expect(asked).toBe(before);
+    });
+
+    it('playing, it reads its colours a few times a second, not at every frame', () => {
+      const reads = vi.spyOn(window, 'getComputedStyle');
+      const fixture = open(true);
+      reads.mockClear();
+      run(60);
+      // 60 frames of 17 ms, about a second: four reads at most, not sixty
+      expect(reads.mock.calls.filter(([element]) => element === fixture.nativeElement).length).toBeLessThanOrEqual(5);
+      // and it goes on
+      expect(asked).toBeGreaterThanOrEqual(55);
+      reads.mockRestore();
+    });
+  });
 });

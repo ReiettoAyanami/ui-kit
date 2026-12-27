@@ -1,0 +1,58 @@
+/* The player bar wide, mockup: as wide as the home's content (its side clamp(24px, 3vw, 48px), no middle column), each
+   bar on a strip of the scene's colours so its glass shows. */
+.page {
+  box-sizing: border-box;
+  padding: 8px clamp(24px, 3vw, 48px) 48px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 24px;
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 48px;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+
+.choose {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.note {
+  max-width: 90ch;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* the bar over a little of the home's colours, as on the home */
+.stage {
+  display: grid;
+  padding: 24px 0;
+  border-radius: 24px;
+  background: radial-gradient(60% 140% at 30% 100%, color-mix(in srgb, var(--mat-sys-primary) 30%, transparent), transparent);
+}

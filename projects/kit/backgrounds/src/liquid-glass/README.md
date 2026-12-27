@@ -81,6 +81,9 @@ rimanga nascosto fino all'ultimo"). The way: kube.io, "Liquid Glass in the Brows
 
 - **Chromium only bends** (an SVG filter as `backdrop-filter` is not drawn by Safari or Firefox): there the glass is
   blur and saturation only, still clear and borderless.
+- **No frame of its own while nothing changes** (lenzi, 2026-12-19: "lagga tutto"): its corners are looked at twice a second by a timer
+  (`look()`, `LENZI_GLASS_LOOK_EVERY`), only while it is on the screen and the tab is seen, outside Angular; a frame
+  only to draw a filter again. `check()` (counting frames) stays for a loop of the app's own.
 - **Few of them**: each has its own maps (as many pixels as it has); resizing it all the time costs.
 - **Over a background**: clear glass needs something behind it to bend (a scene, a picture). On a plain page it is
   only its rim.

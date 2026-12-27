@@ -1,4 +1,5 @@
-import { Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, booleanAttribute, effect, inject, input, numberAttribute, untracked, viewChild } from '@angular/core';
+import { Component, DOCUMENT, DestroyRef, ElementRef, NgZone, afterNextRender, booleanAttribute, effect, inject, input, numberAttribute, untracked, viewChild } from '@angular/core';
+import { lenziNextFrame } from '@lenzi/ui-kit';
 
 /** How fast what it shows reaches the sound's level, s (the time constant of its easing). */
 const EASE = 0.1;
@@ -10,6 +11,11 @@ const GROW = 0.18;
 const CURVE = 1.4;
 /** How much taller than wide a dot is (2026-12-11: "smilza un po' in larghezza i singoli punti"): 3 px wide, 4 tall. */
 const DOT = 4 / 3;
+/**
+ * How often its colours are read again while it moves, ms (a palette coming in: the album's), and never at every frame
+ * (lenzi, 2026-12-19, "lagga tutto": a style read at each frame of each wave).
+ */
+export const LENZI_SOUND_WAVE_COLOURS_EVERY = 250;
 
 /**
  * The bars a track's loudness makes in a width (lenzi, 2026-12-10: "Sum like soundcloud man"): each bar the loudest of
@@ -99,18 +105,55 @@ export class LenziSoundWave {
   private grown = 0;
 
   constructor() {
-    const view = inject(DOCUMENT).defaultView;
+    const document = inject(DOCUMENT);
+    const view = document.defaultView;
     const destroyRef = inject(DestroyRef);
+    const zone = inject(NgZone);
     const still = !!view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    let frame: number | null = null;
+    /** What cancels the frame it waits for. */
+    let frame: (() => void) | null = null;
     let last: number | null = null;
     let size = { width: 0, height: 0, density: 1 };
+    /** On the screen (out of it, it rests: nothing to see), and the tab seen. */
+    let seen = true;
+    let context: CanvasRenderingContext2D | null = null;
+    /** Its colours, read when it starts moving and now and then while it moves, never at every frame. */
+    let colours = { played: '#fff', rest: 'rgb(255 255 255 / 0.28)', at: -Infinity };
+    const readColours = (now: number) => {
+      const style = view?.getComputedStyle(this.host);
+      colours = { played: style?.color || '#fff', rest: style?.getPropertyValue('--lenzi-sound-wave-rest').trim() || 'rgb(255 255 255 / 0.28)', at: now };
+    };
+    /**
+     * Its colours read again once this frame is on the screen, when the page's style is worked out already: read in the
+     * frame, before the browser's own turn, it made it work the style out there, and again after (2026-12-21: up to 17 ms
+     * at a Play). Changed: drawn again.
+     */
+    let reading: ReturnType<typeof setTimeout> | undefined;
+    const readSoon = (now: number) => {
+      colours.at = now;
+      if (reading !== undefined || !view) return;
+      reading = zone.runOutsideAngular(() =>
+        setTimeout(() => {
+          reading = undefined;
+          const { played, rest } = colours;
+          readColours(colours.at);
+          if (frame === null && (played !== colours.played || rest !== colours.rest)) draw();
+        }),
+      );
+    };
+    /** The bars for the peaks and the count, made again only when either changes. */
+    let shape: { peaks: readonly number[]; count: number; bars: number[] } | null = null;
+    const barsFor = (count: number) => {
+      const peaks = this.peaks();
+      if (!shape || shape.peaks !== peaks || shape.count !== count) shape = { peaks, count, bars: soundCurve(soundBars(peaks, count)) };
+      return shape.bars;
+    };
 
     const target = () => (this.playing() && !still ? Math.min(1, Math.max(0, this.level())) : 0);
     const grownTarget = () => (this.playing() ? 1 : 0);
 
     const draw = () => {
-      const context = this.canvas().nativeElement.getContext('2d');
+      context ??= this.canvas().nativeElement.getContext('2d');
       if (!context || size.width === 0) return;
       const { width, height, density } = size;
       context.setTransform(density, 0, 0, density, 0, 0);
@@ -118,11 +161,10 @@ export class LenziSoundWave {
       const bar = Math.max(1, this.bar());
       const pitch = bar + Math.max(0, this.gap());
       const count = Math.max(1, Math.floor((width + Math.max(0, this.gap())) / pitch));
-      const bars = soundCurve(soundBars(this.peaks(), count));
+      const bars = barsFor(count);
       const played = Math.min(1, Math.max(0, this.progress())) * count;
-      const style = view?.getComputedStyle(this.host);
-      const colour = style?.color ?? '#fff';
-      const rest = style?.getPropertyValue('--lenzi-sound-wave-rest').trim() || 'rgb(255 255 255 / 0.28)';
+      const colour = colours.played;
+      const rest = colours.rest;
       const middle = height / 2;
       const room = middle - bar / 2;
       // a dot: its round ends, a little apart (taller than wide)
@@ -147,6 +189,12 @@ export class LenziSoundWave {
 
     const step = (now: number) => {
       frame = null;
+      // off the screen or in a hidden tab it rests where it is; seen again, it goes on from there
+      if (!seen || document.hidden) {
+        last = null;
+        return;
+      }
+      if (now - colours.at > LENZI_SOUND_WAVE_COLOURS_EVERY) readSoon(now);
       const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
       last = now;
       const goal = target();
@@ -160,37 +208,70 @@ export class LenziSoundWave {
         this.grown = grownGoal;
       }
       draw();
-      // it draws while the sound or the growing moves it; stopped and settled, it rests
-      if (!settled || goal > 0) frame = view?.requestAnimationFrame(step) ?? null;
+      // it draws while the sound or the growing moves it, on the kit's clock (60 a second, with the page's other moving
+      // things, not at every frame of a faster screen); stopped and settled, it rests
+      if (view && (!settled || goal > 0)) frame = lenziNextFrame(view, step);
       else last = null;
     };
 
+    // outside Angular: a frame of it never starts a change detection; from rest, its colours read again first
     const wake = () => {
-      if (frame === null && view) frame = view.requestAnimationFrame(step);
+      // off the screen or in a hidden tab, no frame at all: seen again, it wakes
+      if (frame !== null || !view || !seen || document.hidden) return;
+      if (last === null) colours.at = -Infinity;
+      frame = zone.runOutsideAngular(() => lenziNextFrame(view, step, 0));
     };
 
+    // what it shows changed: drawn again. The sound's level only matters while it plays: a stopped wave (a card that
+    // is not the one playing, given the page's level all the same) does not wake for it
     effect(() => {
-      void [this.peaks(), this.progress(), this.level(), this.playing(), this.bar(), this.gap()];
+      void [this.peaks(), this.progress(), this.playing(), this.bar(), this.gap()];
+      if (this.playing()) this.level();
       untracked(wake);
     });
 
     afterNextRender(() => {
       const canvas = this.canvas().nativeElement;
-      const measure = () => {
-        const box = this.host.getBoundingClientRect();
+      const measure = (width: number, height: number) => {
         const density = view?.devicePixelRatio || 1;
-        size = { width: box.width, height: box.height, density };
-        canvas.width = Math.max(1, Math.round(box.width * density));
-        canvas.height = Math.max(1, Math.round(box.height * density));
+        size = { width, height, density };
+        canvas.width = Math.max(1, Math.round(width * density));
+        canvas.height = Math.max(1, Math.round(height * density));
+        readColours(view?.performance.now() ?? 0);
         draw();
       };
-      measure();
-      const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+      // the observer gives its size once the page is laid out, the first time too: nothing is laid out to know it (a
+      // home of cards measured each of its waves as it was made)
+      const observer = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
+        const box = entries.at(-1)!.contentRect;
+        measure(box.width, box.height);
+      }) : null;
+      if (!observer) {
+        const box = this.host.getBoundingClientRect();
+        measure(box.width, box.height);
+      }
       observer?.observe(this.host);
-      destroyRef.onDestroy(() => observer?.disconnect());
+      const screen =
+        typeof IntersectionObserver === 'function'
+          ? new IntersectionObserver((entries) => {
+              seen = entries.at(-1)?.isIntersecting ?? true;
+              if (seen) wake();
+            })
+          : null;
+      screen?.observe(this.host);
+      const visibility = () => !document.hidden && wake();
+      document.addEventListener('visibilitychange', visibility);
+      destroyRef.onDestroy(() => {
+        observer?.disconnect();
+        screen?.disconnect();
+        document.removeEventListener('visibilitychange', visibility);
+      });
       wake();
     });
 
-    destroyRef.onDestroy(() => frame !== null && view?.cancelAnimationFrame(frame));
+    destroyRef.onDestroy(() => {
+      clearTimeout(reading);
+      frame?.();
+    });
   }
 }

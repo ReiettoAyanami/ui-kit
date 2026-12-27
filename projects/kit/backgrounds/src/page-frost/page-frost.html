@@ -1,0 +1,9 @@
+<div class="frost"></div>
+<!-- the scene's own picture, blurred once, while the frost covers the whole window (nothing before) -->
+<canvas #rest class="rest"></canvas>
+<!-- its last picture before a change, over it, leaving softly -->
+<canvas #last class="rest" hidden></canvas>
+<div class="tint"></div>
+<div class="grain"></div>
+<!-- all that is not whole frost yet: once past the window's top, the frost covers the window -->
+<div #edge class="edge"></div>

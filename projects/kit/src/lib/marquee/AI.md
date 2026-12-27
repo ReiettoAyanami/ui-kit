@@ -10,6 +10,8 @@
 - `running`: the page decides when it moves (the catalog's Marquee mockup: always, on hover, while it plays). Pass a
   signal; it goes back to its start by itself when it turns false.
 - No glass inside it (its mask makes it a Backdrop Root, RULES.md, Glass): words only.
+- `asked`: bind what says its card is pointed at or focused (`LenziMediaCard` does it). With reduced motion it is the
+  only time it slides.
 - One marquee per title. Never two moving lines in one card.
 - jsdom has no Web Animations: in a test it never moves, it only sets `data-overflow` and `data-at` from the widths
   (stub `offsetWidth` of `.line` and `clientWidth` of the marquee, as its spec does).

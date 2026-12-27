@@ -16,15 +16,16 @@
 </ng-template>
 
 <!-- the lyrics' page over the window, as Spotify's, under the bar (lenzi, 2026-12-11: "no popup an actual page like
-     spotify", "with the new bar of course"): out of the lyrics' button as iOS opens an app -->
-@if (lyrics(); as lines) {
+     spotify", "with the new bar of course"): out of the lyrics' button as iOS opens an app; open, it stays from a song
+     to the next -->
+@if (withLyrics()) {
   <div #layer class="layer" [class.open]="lyricsOpen()">
     <div #page class="page" role="dialog" aria-label="Lyrics" [attr.aria-hidden]="!lyricsOpen()">
       <mat-icon class="ghost" aria-hidden="true">lyrics</mat-icon>
       <div class="content">
         <div class="all">
           <div class="verses">
-            @for (line of lines; track $index; let i = $index) {
+            @for (line of lyrics() ?? []; track $index; let i = $index) {
               <button
                 type="button"
                 class="verse"
@@ -38,7 +39,8 @@
                 {{ line.text }}
               </button>
             } @empty {
-              <span class="verse quiet">No words for this one</span>
+              <!-- null may be words still coming: said only after a moment -->
+              <span class="verse quiet" [class.waiting]="lyrics() === null">No words for this one</span>
             }
           </div>
         </div>
@@ -94,7 +96,7 @@
       <span class="face"><ng-container *ngTemplateOutlet="speaker; context: { $implicit: volume(), id: 'button' }" /></span>
       <mat-icon class="close" aria-hidden="true">close</mat-icon>
     </button>
-    @if (lyrics() !== null) {
+    @if (withLyrics()) {
       <!-- the lyrics: the pointer on it, the line sung now; pressed, their page -->
       <button
         #lyricsButton
@@ -154,7 +156,7 @@
   </div>
 
   <!-- the pointer on the lyrics' button: the line sung now, one line, the next coming up from under it; out of the
-       button on the menus' spring to the bar's middle, solid in the cover's colour; pressed, their page grows from it -->
+       button on the menus' spring to the bar's middle, on glass tinted with the cover's colour; pressed, their page grows from it -->
   @if (lyrics() !== null) {
     <div #lyricBox class="morph lyric" role="status" aria-label="Lyrics" [attr.aria-hidden]="!peek()">
       <mat-icon class="ghost" aria-hidden="true">lyrics</mat-icon>

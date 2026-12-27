@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, inject } from '@angular/core';
+import { DOCUMENT, Injectable, NgZone, inject } from '@angular/core';
 
 import { LIGHT_STOPS, LIGHT_WORKLET } from './light-worklet';
 
@@ -53,6 +53,15 @@ const ARC_STEPS = 6;
 
 /** How often the lamps' colours and the solid elements' corners are read again (the theme may change), ms. */
 const COLOURS_EVERY = 500;
+
+/**
+ * How many updates in a row that change nothing put it to sleep (lenzi, 2026-12-19: "lagga tutto"): it wakes when
+ * something may move a light (a lamp or a source changed, a scroll, a resize, a transition or an animation starting).
+ */
+const QUIET_UPDATES = 8;
+
+/** What may move a lamp or a surface without telling the field: each wakes it. */
+const WAKING_EVENTS = ['scroll', 'resize', 'transitionrun', 'animationstart', 'animationiteration', 'pointermove', 'pointerdown'] as const;
 
 interface LampEntry {
   element: HTMLElement;
@@ -124,7 +133,8 @@ export const cssColor = (color: string): string => (color.trim().startsWith('--'
  * background", "ovviamente la luce di tutti i colori"), and the shadows of the solid ones (`lenziSolid`:
  * "a faint hard shadow ... for if a solid component is interacting with light").
  *
- * Every frame while a light is on, it measures where the lamps, the surfaces (`lenziLit`, `lenziSolid`)
+ * Every update while a light is on (30 a second, outside Angular; asleep after a few that change nothing, woken by a
+ * change, a scroll, a resize, the pointer, a transition or an animation starting), it measures where the lamps, the surfaces (`lenziLit`, `lenziSolid`)
  * and the solid elements are, and gives each surface the light of the lamps that reach it: centred on each
  * lamp, fading with the distance from its outline, in its colour; the lights add up; where a solid
  * element stands between a lamp and a surface, a hard shadow takes part of that lamp's light away. The
@@ -152,12 +162,30 @@ export class LenziLightField {
   /** A canvas of one pixel that turns any colour into sRGB (undefined: not made yet; null: none here). */
   private pixel: CanvasRenderingContext2D | null | undefined = undefined;
   private frame: number | null = null;
+  /** The wait before the next update (at most 30 a second: no frame of the screen is asked for in between). */
+  private timer: ReturnType<typeof setTimeout> | null = null;
   private last = 0;
+  /** Whether the last update wrote anything, and how many in a row did not (QUIET_UPDATES: it sleeps). */
+  private changed = false;
+  private quiet = 0;
+  /** A lamp still fading in or out. */
+  private fading = false;
+  /** The sources' lights as last given, to tell a change from the same lights given again. */
+  private readonly sourceKeys = new Map<object, string>();
+  /** Its frames run outside Angular: they never start a change detection. */
+  private readonly zone = inject(NgZone);
   /** Reduced motion, asked once and kept up to date (asked at every update it cost a little each time). */
   private readonly reduced = this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)') ?? null;
 
   constructor() {
     this.paintWorklet();
+    const view = this.document.defaultView;
+    if (view?.addEventListener) {
+      this.zone.runOutsideAngular(() => {
+        const wake = () => this.wake();
+        for (const name of WAKING_EVENTS) (name === 'resize' ? view : this.document).addEventListener(name, wake, { capture: true, passive: true });
+      });
+    }
   }
 
   /** A lamp (`lenziGlow`): `read` says how it shines now. Gives back how to take it away. */
@@ -172,8 +200,16 @@ export class LenziLightField {
 
   /** The lights of a source with no elements (a background's blobs), now; an empty list takes them away. */
   setSourceLamps(source: object, lamps: readonly LenziSourceLamp[]): void {
-    if (lamps.length) this.sources.set(source, lamps);
-    else if (!this.sources.delete(source)) return;
+    if (lamps.length) {
+      const key = JSON.stringify(lamps);
+      this.sources.set(source, lamps);
+      // the same lights again (a still background drawn again): nothing to wake for
+      if (this.sourceKeys.get(source) === key) return;
+      this.sourceKeys.set(source, key);
+    } else {
+      this.sourceKeys.delete(source);
+      if (!this.sources.delete(source)) return;
+    }
     this.wake();
   }
 
@@ -204,10 +240,28 @@ export class LenziLightField {
 
   /** Something changed (a lamp switched on, an element came): the frames start again if they stopped. */
   wake(): void {
+    this.quiet = 0;
     const view = this.document.defaultView;
-    if (this.frame !== null || !view?.requestAnimationFrame) return;
-    this.last = view.performance.now();
-    this.frame = view.requestAnimationFrame((now) => this.tick(now));
+    if (this.frame !== null || this.timer !== null || !view?.requestAnimationFrame) return;
+    this.last = view.performance.now() - UPDATE_EVERY;
+    this.next(0);
+  }
+
+  /**
+   * The next update, outside Angular: woken, at the next frame of the screen; then every `wait` ms by a timer, asking
+   * for no frame (its writes are painted at the next one).
+   */
+  private next(wait: number): void {
+    const view = this.document.defaultView;
+    if (!view) return;
+    this.zone.runOutsideAngular(() => {
+      if (wait <= 0) this.frame = view.requestAnimationFrame((now) => this.tick(now));
+      else
+        this.timer = setTimeout(() => {
+          this.timer = null;
+          this.tick(view.performance.now());
+        }, wait);
+    });
   }
 
   /** One frame: every surface takes the light of the lamps that reach it now. Says whether to go on. */
@@ -227,6 +281,7 @@ export class LenziLightField {
     // first every measure, then every write: the page is laid out once a frame
     const shining: Shining[] = [];
     let moving = false;
+    this.changed = false;
     for (const entry of this.lamps.values()) {
       const lamp = entry.read();
       const target = lamp.on ? 1 : 0;
@@ -250,8 +305,14 @@ export class LenziLightField {
       return { element, box, radius: this.radius(element), squircle: this.squircle(element), outline: points?.length ? onScreen(points, box) : null };
     });
     const boxes = [...this.surfaces.values()].map((surface) => ({ surface, origin: this.origin(surface), outer: surface.element.getBoundingClientRect() as Box }));
+    const screen = view ? { width: view.innerWidth, height: view.innerHeight } : null;
 
     for (const { surface, origin, outer } of boxes) {
+      // off the screen: nothing to light (a scroll brings it back, and wakes the field)
+      if (screen && screen.width > 0 && (outer.bottom < 0 || outer.top > screen.height || outer.right < 0 || outer.left > screen.width)) {
+        this.write(surface, '', '', '');
+        continue;
+      }
       // the light is drawn from where the surface's light layer starts (its border box, or inside its
       // border where it cuts what leaves it)
       const box: Box = { left: outer.left + origin.x, top: outer.top + origin.y, right: outer.right - origin.x, bottom: outer.bottom - origin.y };
@@ -306,6 +367,7 @@ export class LenziLightField {
       this.write(surface, gradients('--lenzi-glow-veil'), gradients('--lenzi-glow-rim', true), `'${JSON.stringify(data)}'`);
     }
 
+    this.fading = moving;
     return shining.length > 0 || moving;
   }
 
@@ -313,9 +375,9 @@ export class LenziLightField {
     this.frame = null;
     const view = this.document.defaultView;
     // at most 30 times a second (lenzi, 2026-11-25: "troppo pesante sul mio pc"): every update measures every lit
-    // surface and writes its light, and the browser paints them again
+    // surface and writes its light, and the browser paints them again; in between it waits, asking for no frame
     if (view && now - this.last < UPDATE_EVERY - 4) {
-      this.frame = view.requestAnimationFrame((next) => this.tick(next));
+      this.next(UPDATE_EVERY - (now - this.last));
       return;
     }
     const delta = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
@@ -326,14 +388,21 @@ export class LenziLightField {
       return;
     }
     const again = this.update(delta);
-    if (again && view) this.frame = view.requestAnimationFrame((next) => this.tick(next));
-    else for (const surface of this.surfaces.values()) this.write(surface, '', '', '');
+    if (!again) {
+      for (const surface of this.surfaces.values()) this.write(surface, '', '', '');
+      return;
+    }
+    // nothing moved for a while: it sleeps, its lights as they are, until something wakes it
+    this.quiet = this.changed || this.fading ? 0 : this.quiet + 1;
+    if (this.quiet >= QUIET_UPDATES) return;
+    this.next(UPDATE_EVERY);
   }
 
   private write(surface: SurfaceEntry, veil: string, rim: string, data: string): void {
     const written = `${veil}|${rim}|${data}`;
     if (written === surface.written) return;
     surface.written = written;
+    this.changed = true;
     const style = surface.element.style;
     if (veil) {
       style.setProperty('--lenzi-lamps-veil', veil);

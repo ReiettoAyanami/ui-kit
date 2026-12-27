@@ -1,0 +1,76 @@
+/* Spowk's strip arrows, mockup: the page around the strips (as the small titles' page). */
+.page {
+  box-sizing: border-box;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 24px 32px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 56px;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+
+.choose {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.note {
+  max-width: 90ch;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* as wide as the home's column beside Recently played (623 px on a computer), with the home's 24 px round it */
+.stage {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(623px + 48px);
+  min-width: 0;
+  padding: 0 24px;
+}
+
+/* the bar H at the page's foot, always in reach */
+.dock {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: grid;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 0 24px;
+  }
+
+  .lead,
+  .parts,
+  .head,
+  app-mockup-comment {
+    margin-inline: 12px;
+  }
+}

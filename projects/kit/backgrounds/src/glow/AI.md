@@ -13,3 +13,4 @@
   draws, and the words under the glass stay sharp. A floor is `lenziLit` + `lenzi-lit-under`, which has none.
 - Few lamps per page, and only for something alive; ask lenzi before lighting a whole list.
 - Never call `LenziLightField` from an app: the directives and the backgrounds use it.
+- `LenziLightField` sleeps after a few updates that change nothing and wakes on scroll, resize, the pointer, a transition or an animation starting, a lamp's inputs, a source's new lights. Something that moves a lamp or a surface by script with none of those (a drag by `transform` from a timer) must call `field.wake()`. Keep its frames outside Angular (`NgZone.runOutsideAngular`) and never set a signal in them.

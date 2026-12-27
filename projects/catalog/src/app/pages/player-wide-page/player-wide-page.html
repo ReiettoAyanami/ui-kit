@@ -1,0 +1,29 @@
+<!-- The player bar on a wide screen (lenzi, 2026-12-20: "la prima pagina é ancora tutta impiccata nel centro"): the bar
+     as wide as the page's content, once per use of the room, each its "Choose this" and notes. -->
+<main class="page lenzi-accent-cyan">
+  <p class="lead">
+    The bar is now as wide as the page's content, as the home's sections, no more 880 px in the middle. On 1920 to 2560 px
+    there is room to spare: three ways to use it, H's two lines kept. A until one is chosen. Best seen on a wide window;
+    a phone's bar is the same in all. Play plays.
+  </p>
+  <nav class="parts" aria-label="Parts">
+    <a mat-button routerLink="/player-h">Player H</a>
+    <a mat-button routerLink="/spowk-app">Spowk home</a>
+  </nav>
+
+  @for (proposal of proposals; track proposal.key) {
+    <section class="proposal" [attr.aria-label]="proposal.name" [attr.data-key]="proposal.key">
+      <div class="head">
+        <span class="name">{{ proposal.name }}</span>
+        <app-choose-button class="choose" [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+        <span class="note">{{ proposal.note }}</span>
+      </div>
+      <div class="stage">
+        <lenzi-player-bar [wide]="proposal.key" [item]="playback.item()" [playing]="audio.playing()" [position]="audio.position()"
+          [duration]="audio.duration()" [peaks]="audio.peaks()" [level]="audio.playing() ? audio.level() : null"
+          (toggled)="playback.toggle()" (next)="playback.move(1)" (previous)="playback.move(-1)" (seek)="audio.seek($event)" />
+      </div>
+      <app-mockup-comment [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+    </section>
+  }
+</main>

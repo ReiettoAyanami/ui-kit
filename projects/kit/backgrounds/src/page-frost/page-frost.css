@@ -1,0 +1,69 @@
+/* Not a stacking context, nor what holds it: the grain must blend into the frost, and both lie behind the page's content
+   (z-index -1), over the scene, which is there before them. */
+:host {
+  position: absolute;
+  pointer-events: none;
+}
+
+.frost,
+.tint,
+.grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* clear at its top, whole at its foot, a plain gradient over the band, whole from its last third on */
+  mask-image: linear-gradient(#000, #fff), linear-gradient(#000 calc(var(--lenzi-page-frost-band) * 0.65), #fff var(--lenzi-page-frost-band));
+  mask-mode: luminance;
+  mask-size: 100% var(--lenzi-page-frost-band), 100% 100%;
+  mask-position: 0 0, 0 0;
+  mask-repeat: no-repeat;
+}
+
+.frost {
+  -webkit-backdrop-filter: blur(var(--lenzi-page-frost-blur)) saturate(var(--lenzi-page-frost-saturate)) brightness(var(--lenzi-page-frost-brightness));
+  backdrop-filter: blur(var(--lenzi-page-frost-blur)) saturate(var(--lenzi-page-frost-saturate)) brightness(var(--lenzi-page-frost-brightness));
+}
+
+/* the home's light tint, and the smoke over it: over the live blur and the still one alike */
+.tint {
+  background: linear-gradient(var(--lenzi-page-frost-shade), var(--lenzi-page-frost-shade)), var(--lenzi-page-frost-tint);
+}
+
+.grain {
+  background: var(--lenzi-page-frost-grain) 0 0 / var(--lenzi-page-frost-grain-tile) var(--lenzi-page-frost-grain-tile) repeat;
+  mix-blend-mode: overlay;
+  opacity: var(--lenzi-page-frost-grain-opacity);
+}
+
+/* from the page's top (and a window above it) to where the frost is whole: a jump past it (End, a scroll put back) leaves
+   it too, a strip as tall as the band alone went from under the window to over it unseen */
+.edge {
+  position: absolute;
+  top: calc(-1 * var(--lenzi-page-frost-start, 0px) - 100vh);
+  right: 0;
+  left: 0;
+  height: calc(var(--lenzi-page-frost-start, 0px) + 100vh + max(1px, var(--lenzi-page-frost-band)));
+}
+
+/* the scene's picture already blurred, over the whole window, behind the tint and the grain */
+.rest {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+
+:host([data-resting]) .rest:not([hidden]) {
+  display: block;
+}
+
+/* the whole window is past the band: no blur live, no mask to draw */
+:host([data-resting='whole']) .frost {
+  display: none;
+}
+
+:host([data-resting='whole']) :is(.tint, .grain) {
+  mask: none;
+}

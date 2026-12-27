@@ -48,6 +48,15 @@ const OVERVIEW_HERO: PageBackground = { computer: { code: 'overview-hero' }, pho
  */
 export const OWN_BACKGROUND: PageBackground = OVERVIEW_HERO;
 
+/**
+ * The pages that show another app's whole window, with a scene of its own: nothing of the catalog's behind them (lenzi,
+ * 2026-12-21, on /spowk-app: "wth is this"; the catalog's violet blobs lay behind its pickers, Spowk's own under them, and
+ * the two read as one stain gone wrong). The admin's choice still wins.
+ */
+const OWN_WINDOW: ReadonlySet<string> = new Set(['spowk-app']);
+const NO_BACKGROUND: PageBackground = { computer: null, phone: null };
+const ownBackground = (key: string): PageBackground => (OWN_WINDOW.has(key) ? NO_BACKGROUND : OWN_BACKGROUND);
+
 /** The page whose background an address has: a component's is every component's; a frame or a scene's, none. */
 export function backgroundKey(url: string): string | null {
   const key = decodeURIComponent(url.replace(/[?#].*$/, '')).replace(/^\/+|\/+$/g, '');
@@ -148,7 +157,7 @@ export class PageBackgrounds {
   /** A page's background: the admin's choice, or the catalog's own. */
   of(key: string): PageBackground {
     const chosen = this.shown()?.[key];
-    if (!chosen) return OWN_BACKGROUND;
+    if (!chosen) return ownBackground(key);
     return { computer: bare(chosen.computer), phone: chosen.phone === 'same' ? 'same' : bare(chosen.phone) };
   }
 
@@ -169,7 +178,7 @@ export class PageBackgrounds {
     const shown = this.shown();
     if (key === null || shown === null) return null;
     const pick = <T>(background: { computer: T; phone: T | 'same' }): T => (phone && background.phone !== 'same' ? background.phone : background.computer);
-    const own = pick(OWN_BACKGROUND);
+    const own = pick(ownBackground(key));
     const chosen = shown[key];
     const scene = chosen ? sceneOf(pick(chosen)) : sceneOf(own);
     // a scene that is not there any more: the page's own

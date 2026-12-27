@@ -31,10 +31,18 @@ the rule says what, the variable says how much.
   sfondo?"): `LenziAlbumPalette` (`@lenzi/ui-kit/media`) grows a palette from the cover, Material You's way, and the
   Plays read it (`--lenzi-album-*`); Play's icon always at 4.5:1 or more; no cover, the theme's cyan. The only colours
   an app does not take from the theme. **Every card's Play keeps its own album's colours**; once a Play starts, the page
-  takes that album's, as a circle from the Play (lenzi, 2026-12-15: "una volta che usiamo il play tutto si colora da li
-  partendo dal play. (MANTENENDO I COLORI SINGOLI DEL PLAY PER LE CARD)").
+  takes that album's, spreading from the Play (lenzi, 2026-12-15: "una volta che usiamo il play tutto si colora da li
+  partendo dal play. (MANTENENDO I COLORI SINGOLI DEL PLAY PER LE CARD)"), **as an oil stain from the middle of the Play
+  pressed** (lenzi, 2026-12-19: "fate in modo che l'animazione parta macchia d'olio a partire dal play della card"): a
+  soft edge, a little irregular, growing organically, never a perfect circle; `lenziRevealFrom`, its shapes on
+  /spowk-reveal. With reduced motion, only a fade.
+- **The page's colours are the last collection put in play, and only its** (lenzi, 2026-12-19: "il cambio deve avvenire solo per quanto riguarda la playlist attuale. non altre risorse come per esempio il colore della canzone o del suo album ( a meno che quello che non sia stato messo in play é il suo album ) deve essere il colore dell'ultima collection messa in play"): the playlist, album or mix whose
+  Play was pressed (a card's, a hero's, a song of that album or playlist picked in it). The song changing inside it,
+  the bar's Previous and Next, the song's own album cover, what Spotify plays from another device: never a change.
+  Only another collection put in play changes them (an album only when the album itself was put in play), and only
+  then the oil stain. Paused, they stay. The cards keep their own colours.
 - **Grey covers keep a neutral palette** (lenzi, 2026-12-15, Spowk colour B, "no, the other cards stays colored his
-  own color, also grey is a color too, why do you still use cyan"). On `/spowk-app` the playing album colours the
+  own color, also grey is a color too, why do you still use cyan"). On `/spowk-app` the collection put in play colours the
   player, accents and scene. Each card, including the hero, keeps its own colours. A missing, unreadable or transparent
   cover falls back to the theme's cyan.
 - **Surfaces are neutral greys**, not the palette's violet-tinted ones: the page anthracite (`#1f1f22`),
@@ -71,7 +79,8 @@ the rule says what, the variable says how much.
   su una sola linea con fade ambo i lati se il titolo é troppo lungo"; two lines at most until then): `LenziMarquee`,
   slowly, at one speed, resting at its ends, faded at the side where words are hidden; never cut with "…". **Its tails
   hang over its subtitle** ("permetti ai titoli di andare sotto i sottotitoli, tipo una g che overlappa"): nothing cuts a
-  title from above or below.
+  title from above or below. **With reduced motion it does not slide by itself, only while its card is pointed at or
+  focused** (lenzi, 2026-12-19, of titles that stood cut: "questi dovrebbero ancora essere scorrevoli").
 
 ## Figures
 
@@ -357,6 +366,9 @@ the rule says what, the variable says how much.
   questa di youtube come base, paddin ai lati leggermente meno"): the preview on top, rounded; under it the title,
   bold, its facts one a line, the ⋮ beside the title; a tinted surface behind it only while it is pointed at. **A
   preview that moves starts only then** ("fai partire solo la simulazione di quella on hover").
+- **A media card has a very light shadow, a title over the page none** (lenzi, 2026-12-22, Spowk: "Togli l'ombra da Home e
+  dai titoli e mettila, moltoooo leggera alle card"): `--lenzi-card-shadow`. **A card is never cut by what scrolls it**,
+  lifted or not (the same day: "le card si tagliano a fine animazione perché escono dal border").
 - **The same thing is the same colour everywhere**: its identity colour (below), shown as a dot next to
   its name.
 

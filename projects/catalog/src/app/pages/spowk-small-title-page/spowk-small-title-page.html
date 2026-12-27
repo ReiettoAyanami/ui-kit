@@ -1,0 +1,46 @@
+<!-- Spowk's small titles (2026-12-17): on a phone the small cells' title had a few px beside Play. The phone's cells at
+     their own sizes, then the strip, once per proposal; each its "Choose this" and notes. The chosen layout unchanged. -->
+<main class="page lenzi-accent-cyan">
+  <p class="lead">
+    On a phone (390 px) the small cells of Spowk’s home leave the sliding title 30 to 90 px beside Play, so it shows a bit
+    of a word at a time. Three ways to give it room, the rest of the home as chosen; Now first, to compare. Each shows the
+    phone’s small cells at their own sizes (so a computer sees them as a phone does), then the strip of Playlists and
+    albums (as on a phone only on a phone). Play plays.
+  </p>
+  <app-spowk-open />
+
+  @for (proposal of proposals; track proposal.key) {
+    <section class="proposal" [attr.aria-label]="proposal.name">
+      <div class="head">
+        <span class="name">{{ proposal.name }}</span>
+        <app-choose-button class="choose" [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+        <span class="note">{{ proposal.note }}</span>
+      </div>
+
+      <div class="cells">
+        @for (cell of cells; track $index) {
+          <figure class="cell">
+            <div class="box" [style.width.px]="cell.width" [style.height.px]="cell.height">
+              <lenzi-media-card fill [title]="cell.card.title" [by]="byLine(cell.card)" [cover]="cell.card.cover" [id]="cell.card.id"
+                [edge]="edge()" [low]="low" [fade]="fade()" [coverFit]="coverFit()" [small]="proposal.key" [frostLayers]="frostLayers"
+                [progress]="playback.progress(cell.card)" [playing]="playback.isPlaying(cell.card)" [peaks]="audio.peaks()" [level]="audio.level()"
+                (toggled)="playback.play(cell.card)" />
+            </div>
+            <figcaption>{{ cell.width }} × {{ cell.height }}, {{ cell.where }}</figcaption>
+          </figure>
+        }
+      </div>
+
+      <div class="stage">
+        <app-spowk-mosaic layout="strip" [low]="low" [sections]="strip" [edge]="edge()" [fade]="fade()" [coverFit]="coverFit()" [small]="proposal.key" />
+      </div>
+      <app-mockup-comment [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+    </section>
+  }
+
+  <div class="dock">
+    <lenzi-player-bar [item]="playback.item()" [playing]="audio.playing()" [position]="audio.position()" [duration]="audio.duration()"
+      [peaks]="audio.peaks()" [level]="audio.playing() ? audio.level() : null" (toggled)="playback.toggle()" (next)="playback.move(1)"
+      (previous)="playback.move(-1)" (seek)="audio.seek($event)" />
+  </div>
+</main>

@@ -1,0 +1,39 @@
+/* the frost's box: positioned, not a stacking context */
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.first {
+  display: grid;
+  align-content: end;
+  min-height: 60dvh;
+  padding-bottom: 72px;
+}
+
+.title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+}
+
+.state {
+  position: sticky;
+  top: 16px;
+  z-index: 1;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cards mat-card {
+  min-height: 120px;
+}

@@ -1,0 +1,28 @@
+<div #strip class="strip" [attr.tabindex]="gridded() ? null : 0" [attr.role]="gridded() ? 'group' : null" [attr.aria-label]="gridded() ? label() : label() + ', scroll sideways'"
+  [style.--strip-room]="gridded() ? null : room + 'px'" [style.padding-inline-end.px]="gridded() ? null : padding() + room">
+  <ng-content />
+</div>
+@if (arrows() === 'title') {
+  <!-- beside the section's title, above the row: both, the one with nothing past it off; none while it all shows -->
+  @if (before() || after()) {
+    <div class="pair">
+      <button type="button" class="arrow back" [disabled]="!before()" [attr.aria-label]="'Back along ' + label()" (click)="step(-1)">
+        <mat-icon aria-hidden="true">chevron_left</mat-icon>
+      </button>
+      <button type="button" class="arrow on" [disabled]="!after()" [attr.aria-label]="'On along ' + label()" (click)="step(1)">
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </button>
+    </div>
+  }
+} @else {
+  @if (before()) {
+    <button type="button" class="arrow back" [attr.aria-label]="'Back along ' + label()" (click)="step(-1)">
+      <mat-icon aria-hidden="true">chevron_left</mat-icon>
+    </button>
+  }
+  @if (after()) {
+    <button type="button" class="arrow on" [attr.aria-label]="'On along ' + label()" (click)="step(1)">
+      <mat-icon aria-hidden="true">chevron_right</mat-icon>
+    </button>
+  }
+}

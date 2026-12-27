@@ -24,7 +24,12 @@ soundcloud man").
   rest faint** (`--lenzi-sound-wave-rest`).
 - **Alive with the sound** (`level`, 0 to 1, eased about 100 ms): where it is the bars swell, the louder the more, five
   bars or so either side; the played ones breathe with it.
-- **Stopped, still**: dots, and it stops drawing (no frame while nothing moves). With reduced motion, never moving: dots
+- **Stopped, still**: dots, and it stops drawing (no frame while nothing moves). **Only what is seen moves** (lenzi, 2026-12-19: "lagga tutto"):
+  a stopped wave does not wake for the sound's level (a page may give it to every card), one off the screen or in a
+  hidden tab asks for no frame (seen again, it goes on); its colours are read when it starts and four times a second
+  while it moves (`LENZI_SOUND_WAVE_COLOURS_EVERY`), never at every frame and just after one, when the page's style is worked out already; its size comes from its
+  `ResizeObserver`, never from a measure that lays the page out; 60 frames a second at most, on the kit's clock with what else moves
+  (`lenziNextFrame`); outside Angular. With reduced motion, never moving: dots
   or bars at once, as it stops or plays.
 - The app gives `peaks` and `level` (a protected stream cannot be listened to: a track's analysis gives its loudness).
 

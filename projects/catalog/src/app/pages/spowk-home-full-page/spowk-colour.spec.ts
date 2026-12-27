@@ -7,10 +7,18 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { LenziSceneBackground } from '@lenzi/ui-kit/backgrounds';
-import { LENZI_PALETTE_READER, LenziPalette, lenziPaletteOf } from '@lenzi/ui-kit/media';
+import {
+  LENZI_PALETTE_MIN_CONTRAST,
+  LENZI_PALETTE_READER,
+  LenziPalette,
+  lenziContrast,
+  lenziPaletteFrom,
+  lenziPaletteOf,
+  lenziPaletteOfColours,
+} from '@lenzi/ui-kit/media';
 
 import { MY_PLAYLISTS } from './spowk-gateway-data';
-import { COLOURINGS, SpowkHomeFullPage, sceneIn } from './spowk-home-full-page';
+import { COLOURINGS, SpowkHomeFullPage, sceneIn, typePaletteOf } from './spowk-home-full-page';
 import { SPOWK_CYAN_PHONE_SCENE, SPOWK_CYAN_SCENE } from './spowk-scene';
 
 /** A palette for each cover: its primary says which cover it is. */
@@ -50,6 +58,20 @@ describe('Spowk home, coloured from the Play', () => {
         icon: card.style.getPropertyValue('--lenzi-album-on-primary'),
         tint: card.style.getPropertyValue('--lenzi-album-tint'),
       })).sort((a, b) => a.title.localeCompare(b.title));
+    /** The cards without a cover (a Type cover), each with the palette of the tones its cover art is drawn in. */
+    const typeCards = () =>
+      Array.from(element.querySelectorAll<HTMLElement>('.whole lenzi-media-card'))
+        .filter((card) => !card.querySelector('lenzi-cover-art img'))
+        .map((card) => {
+          const art = card.querySelector<HTMLElement>('lenzi-cover-art')!;
+          return { card, palette: lenziPaletteOfColours(art.style.getPropertyValue('--lenzi-cover-a'), art.style.getPropertyValue('--lenzi-cover-b'))! };
+        });
+    const pressCard = async (card: HTMLElement) => {
+      card.querySelector<HTMLButtonElement>('button.play')!.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
     /** Presses a card's Play: the first card of the window with this cover. */
     const press = async (cover: string) => {
       const card = Array.from(element.querySelectorAll<HTMLElement>('.whole lenzi-media-card')).find(
@@ -60,7 +82,7 @@ describe('Spowk home, coloured from the Play', () => {
       await fixture.whenStable();
       fixture.detectChanges();
     };
-    return { fixture, element, window, cardColours, press, scene };
+    return { fixture, element, window, cardColours, press, typeCards, pressCard, scene };
   };
 
   it('every card’s Play has its own album’s colours, even when nothing plays', async () => {
@@ -68,8 +90,34 @@ describe('Spowk home, coloured from the Play', () => {
     const cards = cardColours();
     expect(cards.length).toBeGreaterThan(16);
     for (const card of cards) {
-      expect(card.primary).toBe(card.cover ? fakePalette(card.cover).primary : 'var(--mat-sys-tertiary)');
+      if (card.cover) expect(card.primary).toBe(fakePalette(card.cover).primary);
+      else expect(card.primary).not.toBe('var(--mat-sys-tertiary)');
     }
+  });
+
+  // lenzi, 2026-12-15: "ogni card deve usare i suoi colori per il play": a Type cover too (Treno, Songs for the rain…)
+  it('a card without a cover: its Play in its Type cover’s colours, not cyan, readable at 4.5:1', async () => {
+    const { typeCards } = await open();
+    const cards = typeCards();
+    expect(cards.length).toBeGreaterThan(0);
+    for (const { card, palette } of cards) {
+      expect(card.getAttribute('data-album-palette')).toBe('cover');
+      expect(card.style.getPropertyValue('--lenzi-album-primary')).toBe(palette.primary);
+      expect(lenziContrast(palette.primary, palette.onPrimary)).toBeGreaterThanOrEqual(LENZI_PALETTE_MIN_CONTRAST);
+    }
+  });
+
+  it('its Play pressed, the window takes its Type cover’s palette, the other cards keep theirs; another one, its own', async () => {
+    const { window, cardColours, typeCards, pressCard } = await open();
+    const before = cardColours();
+    const [first, ...rest] = typeCards();
+    await pressCard(first!.card);
+    expect(window.style.getPropertyValue('--lenzi-album-primary')).toBe(first!.palette.primary);
+    expect(window.style.getPropertyValue('--mat-sys-primary')).toBe(first!.palette.primary);
+    expect(cardColours()).toEqual(before);
+    const other = rest.find((candidate) => candidate.palette.primary !== first!.palette.primary)!;
+    await pressCard(other.card);
+    expect(window.style.getPropertyValue('--lenzi-album-primary')).toBe(other.palette.primary);
   });
 
   it('the hero, a card too, has its own', async () => {
@@ -94,16 +142,15 @@ describe('Spowk home, coloured from the Play', () => {
     expect(window.style.getPropertyValue('--mat-sys-primary')).toBe(palette.primary);
   });
 
-  it('B follows a grey album, a coloured one and a missing cover while the cards and hero keep their own colours', async () => {
+  it('B follows a grey album, a coloured one and a card without a cover while the cards keep their own colours, the hero the last collection’s', async () => {
     const [greyCover, colourCover] = MY_PLAYLISTS.filter((card) => card.cover).map((card) => card.cover);
     const grey = lenziPaletteOf([120, 120, 120, 255])!;
     const red = lenziPaletteOf([214, 30, 60, 255])!;
     TestBed.overrideProvider(LENZI_PALETTE_READER, {
       useValue: async (cover: string) => (cover === greyCover ? grey : cover === colourCover ? red : fakePalette(cover)),
     });
-    const { element, window, cardColours, press, scene } = await open();
-    const hero = element.querySelector<HTMLElement>('.hero')!;
-    const heroColour = hero.style.getPropertyValue('--lenzi-album-primary');
+    const { element, window, cardColours, press, typeCards, pressCard, scene } = await open();
+    const hero = () => element.querySelector<HTMLElement>('.hero')!;
     const before = cardColours();
     expect(before.find((card) => card.cover === greyCover)).toMatchObject({ primary: grey.primary, icon: grey.onPrimary, tint: grey.tint });
     expect(before.find((card) => card.cover === colourCover)).toMatchObject({ primary: red.primary, icon: red.onPrimary, tint: red.tint });
@@ -116,15 +163,17 @@ describe('Spowk home, coloured from the Play', () => {
       expect(scene.scene()).toEqual(sceneIn(SPOWK_CYAN_SCENE, palette));
       expect(scene.phoneScene()).toEqual(sceneIn(SPOWK_CYAN_PHONE_SCENE, palette));
       expect(cardColours()).toEqual(before);
-      expect(hero.style.getPropertyValue('--lenzi-album-primary')).toBe(heroColour);
+      // the hero is the last collection put in play: its own colours, the same as its card's
+      expect(hero().style.getPropertyValue('--lenzi-album-primary')).toBe(palette.primary);
     }
-    await press('');
-    expect(window.style.getPropertyValue('--mat-sys-primary')).toBe('');
-    expect(window.style.getPropertyValue('--lenzi-album-primary')).toBe('var(--mat-sys-tertiary)');
-    expect(background.style.getPropertyValue('--mat-sys-surface')).toBe('');
-    expect(scene.scene()).toBe(SPOWK_CYAN_SCENE);
-    expect(scene.phoneScene()).toBe(SPOWK_CYAN_PHONE_SCENE);
+    // no cover: its Type cover's colours, not cyan (lenzi, 2026-12-15: "grey is a color too, why do you still use cyan")
+    const [typeCard] = typeCards();
+    await pressCard(typeCard!.card);
+    expect(window.style.getPropertyValue('--mat-sys-primary')).toBe(typeCard!.palette.primary);
+    expect(background.style.getPropertyValue('--mat-sys-surface')).toContain(typeCard!.palette.tint);
+    expect(scene.scene()).toEqual(sceneIn(SPOWK_CYAN_SCENE, typeCard!.palette));
     expect(cardColours()).toEqual(before);
+    expect(hero().style.getPropertyValue('--lenzi-album-primary')).toBe(typeCard!.palette.primary);
   });
 
   it('ignores a late palette and clears the previous colours when the next cover cannot be read', async () => {
@@ -190,5 +239,25 @@ describe('Spowk home, coloured from the Play', () => {
     const recoloured = sceneIn(SPOWK_CYAN_SCENE, fakePalette('covers/a.jpg'));
     expect(recoloured.blobs.length).toBe(SPOWK_CYAN_SCENE.blobs.length);
     expect(JSON.stringify(recoloured.blobs)).not.toContain('#00a5b8');
+  });
+
+  it('a cover that does not load (its Type cover drawn instead): the window takes the Type cover’s colours, not cyan', async () => {
+    const { fixture, window, press } = await open();
+    // the last: lenziPaletteFrom remembers the failed address for the rest of the file
+    const card = MY_PLAYLISTS.filter((candidate) => candidate.cover).at(-1)!;
+    // the address fails to load once (lenziPaletteFrom remembers it), so the reader gives no palette for it
+    class Image {
+      onload!: () => void;
+      onerror!: () => void;
+      set src(_: string) {
+        this.onerror();
+      }
+    }
+    expect(await lenziPaletteFrom(card.cover!, { defaultView: { Image } } as unknown as Document)).toBeNull();
+    vi.mocked(TestBed.inject(LENZI_PALETTE_READER)).mockResolvedValueOnce(null);
+    await press(card.cover!);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(window.style.getPropertyValue('--lenzi-album-primary')).toBe(typePaletteOf(card.id)!.primary);
   });
 });

@@ -23,7 +23,7 @@ describe('SpowkHomePage', () => {
       expect(proposals[0]!.querySelector('.name')?.textContent).toBe(first);
       expect(element.querySelectorAll('.proposal app-choose-button')).toHaveLength(3);
       expect(element.querySelectorAll('.proposal app-mockup-comment')).toHaveLength(3);
-      expect(element.querySelectorAll('.resume-option')).toHaveLength(part === 'recent' ? 2 : 0);
+      expect(element.querySelectorAll('.resume-option')).toHaveLength(part === 'recent' ? 3 : 0);
     }
   });
 
@@ -59,7 +59,7 @@ describe('SpowkHomePage', () => {
     const missing = RECENT.filter((item) => !item.cover);
     const [letters, scenes] = element.querySelectorAll('.resume-option');
     expect(letters!.querySelector('img')).toBeNull();
-    expect(element.querySelector('#resume canvas, #resume lenzi-scene')).toBeNull();
+    expect(element.querySelector('.resume-option:not(.across) canvas, #resume lenzi-scene')).toBeNull();
     expect(Array.from(letters!.querySelectorAll('.monogram'), (el) => el.textContent))
       .toEqual(missing.map((item) => initialsOf(item.title)));
     const stills = scenes!.querySelectorAll<HTMLImageElement>('img[loading="lazy"]');
@@ -75,6 +75,11 @@ describe('SpowkHomePage', () => {
         expect(parseFloat(bar.querySelector('i')!.style.width)).toBeCloseTo(item.resume.progress * 100);
       }
     }
+    // C3: the same playlists on the home's card, the dots as far as each was left, the song it stopped at
+    const home = Array.from(element.querySelectorAll('.resume-option.across lenzi-media-card'));
+    expect(home.map((card) => card.getAttribute('aria-label'))).toEqual(missing.map((item) => item.title));
+    expect(home.map((card) => card.querySelector('.by')?.textContent)).toEqual(missing.map((item) => `Stopped at ${item.resume.song}`));
+    expect(new Set(home.map((card) => card.getAttribute('data-edge')))).toEqual(new Set(['dots']));
     stills[0]!.dispatchEvent(new Event('error'));
     expect(stills[0]!.hidden).toBe(true);
     expect(stills[0]!.parentElement?.querySelector('.monogram')?.textContent).toBe('T');
@@ -86,7 +91,7 @@ describe('SpowkHomePage', () => {
     fixture.componentRef.setInput('resumeOnly', true);
     fixture.detectChanges();
     expect(element.querySelector('.proposal')).toBeNull();
-    expect(element.querySelectorAll('.resume-option')).toHaveLength(2);
+    expect(element.querySelectorAll('.resume-option')).toHaveLength(3);
     fixture.componentRef.setInput('resumeOnly', false);
     TestBed.inject(HttpTestingController).expectOne('api/pages').flush({ hidden: ['spowk-resume'] });
     fixture.detectChanges();
@@ -113,7 +118,7 @@ describe('SpowkHomePage', () => {
     fixture.detectChanges();
     http.expectNone((req) => req.method === 'PUT');
 
-    for (const [index, option] of ['letters', 'scenes'].entries()) {
+    for (const [index, option] of ['letters', 'scenes', 'home-card'].entries()) {
       const design = element.querySelectorAll('.resume-option')[index]!;
       const name = design.querySelector('h3')!.textContent;
       design.querySelector<HTMLButtonElement>('app-choose-button button')!.click();

@@ -39,7 +39,7 @@ describe('Spowk home titles', () => {
 
   it('a picker at the top says when they slide, always until one is chosen, with its "Choose this" for /marquee', () => {
     const { fixture, element } = open();
-    const picker = element.querySelector('.picker-choice')!;
+    const picker = element.querySelector('app-picker-field[label="Title motion"]')!;
     expect(picker.querySelector('lenzi-glass-segmented')?.getAttribute('label')).toBe('Title motion');
     expect(picker.querySelector('app-choose-button')).not.toBeNull();
     const motions = () => fixture.debugElement.queryAll(By.directive(LenziMediaCard)).map((card) => (card.componentInstance as LenziMediaCard).titleMotion());

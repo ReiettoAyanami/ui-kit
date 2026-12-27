@@ -2,6 +2,7 @@ import {
   DOCUMENT,
   EnvironmentProviders,
   Injectable,
+  NgZone,
   inject,
   makeEnvironmentProviders,
   provideEnvironmentInitializer,
@@ -9,7 +10,7 @@ import {
 } from '@angular/core';
 
 import { LENZI_DYNAMIC_LIGHT } from '../ambient-light/dynamic-light';
-import { LIQUID_GLASS_SETTINGS, LenziLiquidGlassSettings, LenziLiquidSurface, lenziGlassHighlights, refracts } from './liquid-surface';
+import { LENZI_GLASS_LOOK_EVERY, LIQUID_GLASS_SETTINGS, LenziLiquidGlassSettings, LenziLiquidSurface, lenziGlassHighlights, refracts } from './liquid-surface';
 
 /**
  * What floats over the content (Apple's Human Interface Guidelines, Materials: "a distinct functional layer for controls
@@ -80,13 +81,14 @@ export interface LenziLiquidGlassOptions {
  * the panels too), or only what floats (`pages: false`). It finds them as they come and go (a dialog opened, a page
  * changed), and takes those given to it (`adopt`: a lit surface), gives each the class
  * `lenzi-liquid-glass lenzi-liquid-everywhere` (the kit's styles take away its fill and border and give it a light tint
- * to read on, `--lenzi-liquid-tint`) and, in Chromium, its own bending filter, drawn again when it changes size. One
- * frame loop draws again those that changed size or corners. Reduce transparency (`LenziAppearance`, or the system's wish) turns it all
+ * to read on, `--lenzi-liquid-tint`) and, in Chromium, its own bending filter, drawn again when it changes size. Frames
+ * only while a filter waits to be drawn again (it changed size, or its corners, looked at twice a second by a timer). Reduce transparency (`LenziAppearance`, or the system's wish) turns it all
  * off: the surfaces are the kit's frosted ones again.
  */
 @Injectable({ providedIn: 'root' })
 export class LenziLiquidEverywhere {
   private readonly document = inject(DOCUMENT);
+  private readonly zone = inject(NgZone);
   private readonly surfaces = new Map<HTMLElement, LenziLiquidSurface>();
   private readonly marked = new Set<HTMLElement>();
   /** The surfaces given to the glass by their own directive (`lenziLit`), wherever they are. */
@@ -96,6 +98,8 @@ export class LenziLiquidEverywhere {
   private settings: LenziLiquidGlassSettings = LIQUID_EVERYWHERE_SETTINGS;
   private resize: ResizeObserver | null = null;
   private pending = new Set<LenziLiquidSurface>();
+  /** Builds the filters waiting, at the next frames (a few ms of them a frame). */
+  private build: () => void = () => undefined;
   /** The surfaces inside glass: a veil on it (`lenzi-liquid-inside`), never glass of their own. */
   private veiled = new Set<HTMLElement>();
   private scanning: number | null = null;
@@ -117,6 +121,7 @@ export class LenziLiquidEverywhere {
           const surface = this.surfaces.get(entry.target as HTMLElement);
           if (surface) this.pending.add(surface);
         }
+        this.build();
       });
     }
     const scan = () => {
@@ -131,17 +136,32 @@ export class LenziLiquidEverywhere {
     // One loop for every glass: the filters a resize or new corners asked for, a few milliseconds of them a frame (a page of
     // fifty cards built them all in one frame and the menu's capsule stood still for 300 ms, measured 2026-11-26 with the
     // CPU slowed four times: lenzi, 2026-11-25, "L'animazione del menu lagga"); then their corners now and then.
+    // Frames only while there are filters to build; the corners by a timer, twice a second, while the tab is seen (lenzi,
+    // 2026-12-19, "lagga tutto": a frame at every frame of the screen, for nothing most of the time). Outside Angular.
+    let building: number | null = null;
     const frame = () => {
+      building = null;
       const until = view.performance.now() + BUILD_BUDGET;
       for (const surface of this.pending) {
         surface.build();
         this.pending.delete(surface);
         if (view.performance.now() > until) break;
       }
-      for (const surface of this.surfaces.values()) if (surface.check()) this.pending.add(surface);
-      view.requestAnimationFrame(frame);
+      if (this.pending.size) building = view.requestAnimationFrame(frame);
     };
-    if (bends) view.requestAnimationFrame(frame);
+    this.build = () => {
+      if (building === null && this.pending.size) building = this.zone.runOutsideAngular(() => view.requestAnimationFrame(frame));
+    };
+    if (bends) {
+      this.zone.runOutsideAngular(() =>
+        setInterval(() => {
+          if (this.document.hidden) return;
+          for (const surface of this.surfaces.values()) if (surface.look()) this.pending.add(surface);
+          this.build();
+        }, LENZI_GLASS_LOOK_EVERY),
+      );
+      this.build();
+    }
   }
 
   /** How many surfaces are glass now. */
@@ -235,6 +255,7 @@ export class LenziLiquidEverywhere {
       this.resize?.observe(element);
       this.pending.add(surface);
     }
+    this.build();
   }
 }
 

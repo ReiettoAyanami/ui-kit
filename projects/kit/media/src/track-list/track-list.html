@@ -19,7 +19,7 @@
       >
         <span class="number">
           @if (track.id === current() && playing()) {
-            <span class="bars" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span #bars class="bars" aria-hidden="true"><span></span><span></span><span></span></span>
           } @else {
             <span class="index">{{ i + 1 }}</span>
             <mat-icon class="play" aria-hidden="true">play_arrow</mat-icon>

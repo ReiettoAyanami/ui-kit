@@ -34,4 +34,17 @@ describe('SpowkPlayback', () => {
   it('nothing has progress before the track is decoded', () => {
     expect(open().progress(MY_PLAYLISTS[0]!)).toBe(0);
   });
+
+  it('the sound’s level only for the card playing: the others 1, and they do not read it', () => {
+    const playback = open();
+    const level = vi.spyOn(playback.audio, 'level');
+    expect(playback.levelOf(MY_PLAYLISTS[1]!)).toBe(1);
+    expect(level).not.toHaveBeenCalled();
+    playback.current.set(MY_PLAYLISTS[0]!.id);
+    playback.audio.playing.set(true);
+    playback.audio.level.set(0.6);
+    expect(playback.levelOf(MY_PLAYLISTS[0]!)).toBe(0.6);
+    expect(playback.levelOf(MY_PLAYLISTS[1]!)).toBe(1);
+    playback.audio.playing.set(false);
+  });
 });

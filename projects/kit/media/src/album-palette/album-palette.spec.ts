@@ -8,11 +8,14 @@ import {
   LenziAlbumPalette,
   LenziPalette,
   lenziContrast,
+  lenziCoverFailed,
   lenziPaletteFrom,
   lenziPaletteOf,
+  lenziPaletteOfColours,
   lenziPaletteStyle,
   lenziPaletteTone,
 } from './album-palette';
+import { lenziTypeTones } from '../cover-art/cover-art';
 
 /** A cover of RGBA pixels: each colour given with how many of the 4096 pixels it fills. */
 function cover(...parts: [number, number, number, number][]): Uint8ClampedArray {
@@ -253,3 +256,102 @@ function hsl(h: number, s: number, l: number): [number, number, number] {
   };
   return [channel(h / 360 + 1 / 3), channel(h / 360), channel(h / 360 - 1 / 3)];
 }
+
+// lenzi, 2026-12-15: "ogni card deve usare i suoi colori per il play": a card without a cover too, from its Type cover
+describe('lenziPaletteOfColours: a Type cover’s palette from its tones, no pixel read', () => {
+  it('from the most colourful of its colours (oklch or hex), the same roles, Play’s icon at 4.5:1', () => {
+    const palette = lenziPaletteOfColours('oklch(0.7 0.02 30)', 'oklch(0.6 0.18 250)')!;
+    expect(palette.hue).toBeCloseTo(250, 0);
+    expect(palette.contrast).toBeGreaterThanOrEqual(LENZI_PALETTE_MIN_CONTRAST);
+    expect(lenziContrast(palette.primary, palette.onPrimary)).toBeGreaterThanOrEqual(LENZI_PALETTE_MIN_CONTRAST);
+    expect(lenziPaletteOfColours('#e03030')!.hue).toBeLessThan(40);
+    expect(lenziPaletteOfColours('oklch(60% 0.15 140)')!.hue).toBeCloseTo(140, 0);
+  });
+
+  it('no colour in them (grey), or not a colour: none', () => {
+    expect(lenziPaletteOfColours('oklch(0.5 0 0)', '#808080')).toBeNull();
+    expect(lenziPaletteOfColours('nothing')).toBeNull();
+  });
+
+  it('every Type cover’s tones make a readable palette', () => {
+    for (const key of ['Treno', 'Songs for the rain that never stops', 'pl-treno', 'pl-rain', 'a', '37i9dQ']) {
+      const { a, b } = lenziTypeTones(key);
+      const palette = lenziPaletteOfColours(a, b)!;
+      expect(palette).not.toBeNull();
+      expect(palette.contrast).toBeGreaterThanOrEqual(LENZI_PALETTE_MIN_CONTRAST);
+    }
+  });
+});
+
+describe('LenziAlbumPalette without a cover, with a Type cover', () => {
+  @Component({
+    imports: [LenziAlbumPalette],
+    template: `<div [lenziAlbumPalette]="null" [lenziAlbumPaletteName]="name()" [lenziAlbumPaletteId]="id()"></div>`,
+  })
+  class TypeHost {
+    readonly name = signal<string | null>('Treno');
+    readonly id = signal<string | null>(null);
+  }
+
+  it('its tones’ palette at once, from its id, else its name (as the cover art draws it); neither, the theme’s cyan', () => {
+    const fixture = TestBed.createComponent(TypeHost);
+    fixture.detectChanges();
+    const element = (fixture.nativeElement as HTMLElement).querySelector('div')!;
+    const of = (key: string) => lenziPaletteOfColours(lenziTypeTones(key).a, lenziTypeTones(key).b)!;
+    expect(element.getAttribute('data-album-palette')).toBe('cover');
+    expect(element.style.getPropertyValue('--lenzi-album-primary')).toBe(of('Treno').primary);
+    fixture.componentInstance.id.set('pl-treno');
+    fixture.detectChanges();
+    expect(element.style.getPropertyValue('--lenzi-album-primary')).toBe(of('pl-treno').primary);
+    fixture.componentInstance.id.set(null);
+    fixture.componentInstance.name.set(null);
+    fixture.detectChanges();
+    expect(element.getAttribute('data-album-palette')).toBe('theme');
+  });
+
+  it('a media card without a cover: its Play in its Type cover’s colours, the ones its cover art is drawn in', () => {
+    const fixture = TestBed.createComponent(LenziMediaCard);
+    fixture.componentRef.setInput('title', 'Treno');
+    fixture.componentRef.setInput('id', 'pl-treno');
+    fixture.detectChanges();
+    const card = fixture.nativeElement as HTMLElement;
+    const art = card.querySelector<HTMLElement>('lenzi-cover-art')!;
+    const palette = lenziPaletteOfColours(art.style.getPropertyValue('--lenzi-cover-a'), art.style.getPropertyValue('--lenzi-cover-b'))!;
+    expect(card.style.getPropertyValue('--lenzi-album-primary')).toBe(palette.primary);
+    expect(card.style.getPropertyValue('--lenzi-album-primary')).not.toBe('var(--mat-sys-tertiary)');
+  });
+
+  // a cover whose address does not load: the cover art draws its Type cover, so Play takes the Type cover's colours
+  it('a cover that does not load: its Type cover’s palette; one that loads but cannot be read: the theme’s cyan', async () => {
+    class Image {
+      onload!: () => void;
+      onerror!: () => void;
+      set src(url: string) {
+        if (url === 'gone.jpg') this.onerror();
+        else this.onload();
+      }
+    }
+    const doc = { defaultView: { Image }, createElement: () => ({ getContext: () => null }) } as unknown as Document;
+    TestBed.configureTestingModule({ providers: [{ provide: LENZI_PALETTE_READER, useValue: (cover: string) => lenziPaletteFrom(cover, doc) }] });
+    const open = async (cover: string) => {
+      const fixture = TestBed.createComponent(LenziMediaCard);
+      fixture.componentRef.setInput('title', 'Treno');
+      fixture.componentRef.setInput('id', 'pl-treno');
+      fixture.componentRef.setInput('cover', cover);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+    const type = lenziPaletteOfColours(lenziTypeTones('pl-treno').a, lenziTypeTones('pl-treno').b)!;
+    expect(lenziCoverFailed('gone.jpg')).toBe(false);
+    const gone = await open('gone.jpg');
+    expect(lenziCoverFailed('gone.jpg')).toBe(true);
+    expect(gone.getAttribute('data-album-palette')).toBe('cover');
+    expect(gone.style.getPropertyValue('--lenzi-album-primary')).toBe(type.primary);
+    const unreadable = await open('no-cors.jpg');
+    expect(lenziCoverFailed('no-cors.jpg')).toBe(false);
+    expect(unreadable.getAttribute('data-album-palette')).toBe('theme');
+    expect(unreadable.style.getPropertyValue('--lenzi-album-primary')).toBe('var(--mat-sys-tertiary)');
+  });
+});

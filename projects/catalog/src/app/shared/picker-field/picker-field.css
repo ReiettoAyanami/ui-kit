@@ -1,0 +1,54 @@
+/* A picker said: its title and its page on one line, what it does under them, the picker under that. As wide as its
+   cell; never wider (the segmented scrolls inside it when its options do not fit). */
+:host {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* a picker of many options: two columns of its grid, where there are two */
+@media (min-width: 900px) {
+  :host(.wide) {
+    grid-column: span 2;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.title {
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}
+
+.page {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-primary);
+  text-decoration: none;
+}
+
+.page:hover,
+.page:focus-visible {
+  text-decoration: underline;
+}
+
+.about {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 4px;
+}

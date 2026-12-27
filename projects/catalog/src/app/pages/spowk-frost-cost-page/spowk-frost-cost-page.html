@@ -1,0 +1,53 @@
+<!-- Spowk's frost, lighter to draw (lenzi, 2026-12-19: "lagga tutto"): Playlists and albums once per frost, its edge close
+     up, each its "Choose this" and notes with the numbers. -->
+<main class="page lenzi-accent-cyan">
+  <p class="lead">
+    Each card's frost is six blurs, each a layer the GPU draws again on every frame of a scroll: most of what is left of the
+    lag on a computer. The same frost, lighter to draw: in three steps, in one, or whole only on the card that plays. Beside
+    each strip where its frost comes in, on three covers, three times as large. B is chosen (lenzi: "get the least costing
+    one"): every Spowk page draws its cards with one blur; Now, A and C stay here to compare. Close up B shows the sharp
+    cover and the blurred one laid over each other behind the title: B1, B2 and B3 cost about as little and show no
+    double. Play plays.
+  </p>
+  <nav class="parts" aria-label="Parts">
+    <a mat-button routerLink="/spowk-fade" routerLinkActive="on" ariaCurrentWhenActive="page">Card fade</a>
+    <a mat-button routerLink="/spowk-app" routerLinkActive="on" ariaCurrentWhenActive="page">Home</a>
+    <a mat-button routerLink="/spowk-frost-cost" routerLinkActive="on" ariaCurrentWhenActive="page">Frost cost</a>
+  </nav>
+
+  @for (proposal of proposals(); track proposal.key) {
+    <section class="proposal" [attr.aria-label]="proposal.name" [attr.data-key]="proposal.key" [lenziFrostLook]="proposal.look ?? null">
+      <div class="head">
+        <span class="name">{{ proposal.name }}@if (proposal.key === chosenKey) {<span class="picked"> · chosen</span>}</span>
+        <app-choose-button class="choose" [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+        <span class="note">{{ proposal.note }}</span>
+      </div>
+      <div class="body">
+        <div class="stage">
+          <app-spowk-mosaic layout="strip" [sections]="strip()" [edge]="edge()" [low]="chosen.low" [fade]="fade()" [coverFit]="chosen.crop"
+            [frostLayers]="proposal.layers" [restLayers]="proposal.rest" />
+        </div>
+        <div class="lenses" aria-hidden="true">
+          @for (lens of lenses; track lens.id) {
+            <figure class="lens">
+              <div class="zoom">
+                <lenzi-media-card [title]="lens.title" [by]="lens.by" [cover]="lens.cover" [id]="lens.id" [edge]="edge()" [low]="chosen.low" [fade]="fade()"
+                  [coverFit]="chosen.crop" titleMotion="hover" [frostLayers]="proposal.layers" [restLayers]="proposal.rest" />
+              </div>
+              @if ($first) {
+                <figcaption>Where its frost comes in, ×3{{ proposal.rest !== null ? ' (cards not playing)' : '' }}</figcaption>
+              }
+            </figure>
+          }
+        </div>
+      </div>
+      <app-mockup-comment [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+    </section>
+  }
+
+  <div class="dock">
+    <lenzi-player-bar [item]="playback.item()" [playing]="audio.playing()" [position]="audio.position()" [duration]="audio.duration()"
+      [peaks]="audio.peaks()" [level]="audio.playing() ? audio.level() : null" (toggled)="playback.toggle()" (next)="playback.move(1)"
+      (previous)="playback.move(-1)" (seek)="audio.seek($event)" />
+  </div>
+</main>

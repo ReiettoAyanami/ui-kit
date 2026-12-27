@@ -27,30 +27,24 @@
   mask-size: calc(100% + var(--lenzi-marquee-fade)) 100%;
   mask-repeat: no-repeat;
   mask-composite: intersect;
+  /* how much of the fade there is at each side, 0 to 1: the kit's clock moves them from one to the other */
+  --lenzi-marquee-left: 0;
+  --lenzi-marquee-right: 1;
   mask-position:
-    calc(-1 * var(--lenzi-marquee-fade)) 0,
-    calc(-1 * var(--lenzi-marquee-fade)) 0;
-  transition: mask-position 300ms ease;
+    calc(var(--lenzi-marquee-fade) * (var(--lenzi-marquee-left) - 1)) 0,
+    calc(-1 * var(--lenzi-marquee-fade) * var(--lenzi-marquee-right)) 0;
 }
 
 :host([data-overflow][data-at='moving']) {
-  mask-position:
-    0 0,
-    calc(-1 * var(--lenzi-marquee-fade)) 0;
+  --lenzi-marquee-left: 1;
 }
 
 :host([data-overflow][data-at='end']) {
-  mask-position:
-    0 0,
-    0 0;
+  --lenzi-marquee-left: 1;
+  --lenzi-marquee-right: 0;
 }
 
-:host([data-overflow]) .line {
+/* a layer of its own only on its way: at rest it is drawn with its card */
+:host([data-overflow][data-at='moving']) .line {
   will-change: translate;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :host([data-overflow]) {
-    transition: none;
-  }
 }

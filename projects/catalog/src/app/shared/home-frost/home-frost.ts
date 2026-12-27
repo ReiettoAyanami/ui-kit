@@ -3,7 +3,8 @@
  * then "blur strong"): from a little above the hero's foot the background turns to frosted glass, coming in along a
  * plain gradient (Plain blur), blurred Strong, with the common static grain on it. Its look is the kit's piece since
  * 2026-12-15 (`LenziFrost`, `@lenzi/ui-kit/backgrounds`: Spowk's card takes the same frost, lenzi: "Usa lo stesso
- * pezzo/effetto della Home del kit, non rifarlo"); the home and the Home frost mockup read its numbers from there.
+ * pezzo/effetto della Home del kit, non rifarlo"); the Home frost mockup reads its numbers from there; the
+ * home itself is the kit's `LenziPageFrost` since 2026-12-21.
  */
 export {
   FROST_BRIGHTNESS,

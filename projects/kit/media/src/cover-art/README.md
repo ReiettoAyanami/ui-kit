@@ -16,6 +16,8 @@ Spowk's home, chosen on the catalog's Spowk covers page: "C · Type cover").
   colours everywhere, never stored, never chosen by the app.
 - **Its name only where no title is beside it** (`named`): a card writes the title under it, so its Type cover goes
   without (`[named]="false"`); a row's small cover or a featured cover keep it.
+- **Where its detail is, read in turns** (`fit="focus"`; 2026-12-21, "lagga troppo": covers arriving in a scroll held it
+  56 ms): decoded off the page's thread, read when the browser has time (within 0.2 s), once an address.
 - Square with corners 12; a person round (`round`); `fill` to lie all over what holds it (a card).
 
 ## API
@@ -29,6 +31,7 @@ Spowk's home, chosen on the catalog's Spowk covers page: "C · Type cover").
 | input | `round` | `boolean` | `false` | round, a person |
 | input | `fill` | `boolean` | `false` | as large as what holds it, no corners |
 | input | `fit` | `'center' \| 'focus' \| 'whole'` | `'center'` | in a box not as square as itself: cut round its middle, round where its detail is (read once it loads, shown only then: it never moves), or all of it over a blurred copy of itself |
+| property | `picture` | `Signal<LenziFrostPicture \| null>` | | what it shows, for a frost over it to blur once (`LenziFrost`'s `picture`); null while it loads and with `whole` |
 | function | `lenziFocusOf(pixels, size)` | | | where a picture's detail is, 0 to 1 each way |
 | function | `lenziTypeTones(key)`, `lenziSeedOf(text)` | | | the Type cover's two colours; a text's number |
 

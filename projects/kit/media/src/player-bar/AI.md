@@ -13,7 +13,16 @@
 - `lyrics`: the app's synced lines (`{ at, text }`, seconds), or `null` when it has none (no button then; never an empty
   list for "unknown"). The bar opens their page itself (over the window, under the bar): never a lyrics page of the
   app's beside it. A line pressed comes out as `seek`.
+- On a new song give `null` while its words come, then them: the page, if open, stays and takes them. Never close or
+  open it, nor scroll it, from the app.
 - Never set `position` in big steps for a clock: a jump of more than 1.5 s (not dragged) springs the knob; a player that
   ticks once a second is fine.
 - The lyrics' line takes the cover's colour by itself (`lenziCoverColor`): give covers that allow reading (CORS, as
-  Spotify's `i.scdn.co`); never a colour of your own on it.
+  Spotify's `i.scdn.co`); never a colour of your own on it. Its
+  ground is glass, one small blur over the app's page: never a second blur, a mask or an opaque ground on it.
+- Their page's first opening must make the GPU no new shader (2026-12-23: 140-160 ms lost at 2560): one `blur()` and
+  no other filter beside it (darker: in the tint's colour), at most four stops in its fade (the first and the last at the ends), no opacity on a
+  layer in its round corners (the icon fades in its colour, `--ghost-shown`).
+- Its width is its holder's (2026-12-20): never cap it again with `--lenzi-player-width` or a max-width round it to put it
+  in the middle; in the shell's dock it lines up with the page by itself. `wide` the same for every page, from the
+  catalog's `/player-wide` choice; `grow` until lenzi chooses.

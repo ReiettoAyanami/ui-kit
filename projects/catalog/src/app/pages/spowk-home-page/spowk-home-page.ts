@@ -4,14 +4,18 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { LenziMarquee, identityColor } from '@lenzi/ui-kit';
-import { lenziCoverColor } from '@lenzi/ui-kit/media';
+import { LenziCardFade, LenziMediaCard, lenziCoverColor } from '@lenzi/ui-kit/media';
 
 import { DEMO_TRACK, DemoAudio } from '../../demos/demo-audio';
 import { demoCover } from '../../demos/media-covers';
 import { ChooseButton } from '../../shared/choose-button/choose-button';
 import { MockupChoices } from '../../shared/mockup-choices';
 import { MockupComment } from '../../shared/mockup-comment/mockup-comment';
+import { SpowkOpen } from '../../shared/spowk-open/spowk-open';
 import { PublicPages } from '../../shared/public-pages';
+import { MY_PLAYLISTS } from '../spowk-home-full-page/spowk-gateway-data';
+import { SPOWK_BEST_FADE, SPOWK_CHOSEN } from '../spowk-home-full-page/spowk-home-full-page';
+import { SPOWK_FROST_LAYERS } from '../spowk-mosaic-page/spowk-mosaic/spowk-mosaic';
 
 /** What a card of the home opens. */
 export type TileKind = 'playlist' | 'album' | 'artist' | 'mix';
@@ -225,7 +229,7 @@ export function initialsOf(title: string): string {
  */
 @Component({
   selector: 'app-spowk-home-page',
-  imports: [ChooseButton, LenziMarquee, MatButtonModule, MatIconModule, MockupComment, NgTemplateOutlet, RouterLink, RouterLinkActive],
+  imports: [ChooseButton, LenziMarquee, LenziMediaCard, MatButtonModule, MatIconModule, MockupComment, NgTemplateOutlet, RouterLink, RouterLinkActive, SpowkOpen],
   providers: [DemoAudio],
   templateUrl: './spowk-home-page.html',
   styleUrls: ['./spowk-home-page.css', './spowk-home-cards.css', './spowk-resume.css'],
@@ -248,7 +252,19 @@ export class SpowkHomePage {
   protected readonly resumeItems = RECENT.filter((item) => !item.cover).map((item) => ({
     ...item, scene: RESUME_SCENES[item.title],
   }));
-  private readonly audio = inject(DemoAudio);
+  /**
+   * C3 (2026-12-21): the same playlists on the home's own card, from what lenzi chose after C1 and C2 were thought of:
+   * the Type cover, the frost, the dots at the foot, here lit as far as the playlist was left.
+   */
+  protected readonly homeCard = {
+    key: 'home-card',
+    name: 'C3 · The home’s card',
+    note: 'The card of the rest of the home: its Type cover all over it, the title on the frost, the song you stopped at under it, the dots lit as far as you got in the playlist. No time left written.',
+  };
+  protected readonly chosen = SPOWK_CHOSEN;
+  protected readonly frostLayers = SPOWK_FROST_LAYERS;
+  protected readonly fade = computed(() => (this.choices.pages()['spowk-fade']?.option as LenziCardFade | undefined) || SPOWK_BEST_FADE);
+  protected readonly audio = inject(DemoAudio);
   private readonly preview = signal<Played | null>(null);
   protected readonly playing = computed(() => this.audio.playing() ? this.preview() : null);
 
@@ -295,6 +311,11 @@ export class SpowkHomePage {
   /** What the art template takes: a playlist's songs' covers for "four of its own". */
   protected artOf(title: string, kind: TileKind, cover: string | null, songs: readonly string[] = []) {
     return { title, kind, cover, tracks: songs.length ? songs.map((song) => `${song} ${title}`) : [`${title} a`, `${title} b`, `${title} c`, `${title} d`] };
+  }
+
+  /** The playlist's id on the home, so its Type cover has the same colours here and there. */
+  protected homeId(title: string): string {
+    return MY_PLAYLISTS.find((playlist) => playlist.title === title)?.id ?? title;
   }
 
   protected songTitles(item: Played): string[] {

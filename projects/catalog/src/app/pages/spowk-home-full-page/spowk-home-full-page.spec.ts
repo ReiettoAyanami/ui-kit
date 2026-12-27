@@ -4,7 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 
 import { FOLLOWED_ARTISTS, MY_PLAYLISTS, RECENTLY_PLAYED, SAVED_ALBUMS, byLine, mostPlayed, playedArtists, recentCards } from './spowk-gateway-data';
-import { PROPOSALS, SPOWK_CHOSEN, SpowkHomeFullPage } from './spowk-home-full-page';
+import { PROPOSALS, SPOWK_CHOSEN, SPOWK_HERO_PHONE_ROWS, SpowkHomeFullPage, collectionTracks } from './spowk-home-full-page';
+import { SpowkPlayback } from './spowk-playback';
 
 describe('SpowkHomeFullPage', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] }));
@@ -128,11 +129,82 @@ describe('SpowkHomeFullPage', () => {
     const page = fixture.componentInstance as unknown as { pickedLow: { set: (key: string) => void }; pickedFade: { set: (key: string) => void }; pickedFont: { set: (key: string) => void } };
     page.pickedLow.set('slim');
     page.pickedFade.set('soft');
-    page.pickedFont.set('inter');
+    page.pickedFont.set('figtree');
     fixture.detectChanges();
     const cards = Array.from(element.querySelectorAll('.whole lenzi-media-card'));
     expect(new Set(cards.map((card) => card.getAttribute('data-low')))).toEqual(new Set(['slim']));
     expect(new Set(cards.map((card) => card.getAttribute('data-fade')))).toEqual(new Set(['soft']));
-    expect(element.querySelector<HTMLElement>('.whole .window')!.style.getPropertyValue('--lenzi-font-title')).toContain('Inter');
+    expect(element.querySelector<HTMLElement>('.whole .window')!.style.getPropertyValue('--lenzi-font-title')).toContain('Figtree');
+  });
+});
+
+// lenzi, 2026-12-19: "qui last played (collection ecc)", "Show all ti deve portare alla pagina dell'album fai che si
+// allinea alla fine del mosaico e che non si espanda cosí, fai che le canzoni ci sono giá tutte devi solo scorrere"
+describe('Spowk home: the hero is the last collection played', () => {
+  let phone = false;
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    phone = false;
+    // jsdom has no matchMedia: one that says whether the window is a phone's
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({ matches: phone && query.includes('899px'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined }) as unknown as MediaQueryList,
+    });
+  });
+  afterEach(() => delete (window as { matchMedia?: unknown }).matchMedia);
+
+  const open = () => {
+    const fixture = TestBed.createComponent(SpowkHomeFullPage);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    const hero = () => element.querySelector('.whole .hero')!;
+    return { fixture, element, hero, playback: fixture.debugElement.injector.get(SpowkPlayback) };
+  };
+
+  it('before any Play the album of the last track played: Last played, its kind, name and author, every track, Show all to its page', () => {
+    const { hero } = open();
+    expect(hero().querySelector('.eyebrow')?.textContent).toBe('Last played');
+    expect(hero().querySelector('.hero-title')?.textContent).toBe('Violet');
+    expect(hero().textContent).toContain('Album, Lowk');
+    expect(hero().textContent).not.toContain('Most played');
+    expect(Array.from(hero().querySelectorAll('.hero-tracks .row .title')).map((title) => title.textContent)).toEqual(['Neon Rivers', 'Glass Harbour', 'Slow Orbit', 'Violet Hours', 'Afterglow']);
+    expect(hero().querySelector('.show-all')?.getAttribute('href')).toBe('/album/al-violet');
+    expect(hero().querySelector('.hero-top')?.getAttribute('href')).toBe('/album/al-violet');
+  });
+
+  it('a Play on a playlist: the hero is that playlist, all its tracks scrolling inside it, never a 0:00 row; Previous and Next do not change it', () => {
+    const { fixture, hero, playback } = open();
+    const playlist = MY_PLAYLISTS[2]!;
+    playback.play(playlist);
+    fixture.detectChanges();
+    expect(hero().querySelector('.hero-title')?.textContent).toBe(playlist.title);
+    const rows = hero().querySelectorAll('.hero-tracks .row');
+    expect(rows.length).toBe(collectionTracks(playlist).length);
+    expect(rows.length).toBeGreaterThan(SPOWK_HERO_PHONE_ROWS);
+    expect(Array.from(hero().querySelectorAll('.hero-tracks .length')).some((length) => length.textContent === '0:00')).toBe(false);
+    expect(hero().querySelector('.hero-tracks')?.getAttribute('role')).toBe('region');
+    expect(hero().querySelector('.show-all')?.getAttribute('href')).toBe(`/playlist/${playlist.id}`);
+    playback.move(1);
+    playback.move(1);
+    fixture.detectChanges();
+    expect(hero().querySelector('.hero-title')?.textContent).toBe(playlist.title);
+  });
+
+  it('every collection’s tracks playable: a name and a length, each once', () => {
+    for (const card of [...MY_PLAYLISTS, ...recentCards(RECENTLY_PLAYED)]) {
+      const tracks = collectionTracks(card);
+      expect(tracks.length).toBeGreaterThan(0);
+      expect(tracks.every((track) => track.duration > 0 && track.title.trim() !== '')).toBe(true);
+      expect(new Set(tracks.map((track) => track.id)).size).toBe(tracks.length);
+    }
+  });
+
+  it('on a phone (below 900 px) its first rows and Show all, the list not a scroller', () => {
+    phone = true;
+    const { fixture, hero, playback } = open();
+    playback.play(MY_PLAYLISTS[0]!);
+    fixture.detectChanges();
+    expect(hero().querySelectorAll('.hero-tracks .row').length).toBe(SPOWK_HERO_PHONE_ROWS);
+    expect(hero().querySelector('.show-all')?.getAttribute('href')).toBe(`/playlist/${MY_PLAYLISTS[0]!.id}`);
   });
 });

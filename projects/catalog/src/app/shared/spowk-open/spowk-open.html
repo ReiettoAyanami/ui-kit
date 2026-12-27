@@ -1,0 +1,9 @@
+<nav class="steps" aria-label="Choices of the home">
+  <a mat-button routerLink="/spowk-app" routerLinkActive="on" ariaCurrentWhenActive="page">Home</a>
+  @for (step of steps(); track step.page) {
+    <a mat-button [routerLink]="'/' + step.page" routerLinkActive="on" ariaCurrentWhenActive="page" [attr.data-chosen]="step.chosen"
+      [attr.aria-label]="step.label + (step.chosen ? ', chosen: ' + step.chosen : ', still to choose')">
+      <mat-icon aria-hidden="true">{{ step.chosen ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>{{ step.label }}
+    </a>
+  }
+</nav>

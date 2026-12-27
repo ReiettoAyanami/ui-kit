@@ -9,7 +9,14 @@
   border-radius: 20px;
   /* its size, both ways: a title can follow how tall the card is (E's, in a short cell) */
   container-type: size;
+  /* far off the screen it is not laid out nor drawn (its size is its cell's, never its content's): a home of many cards
+     recomposed every one at every frame (lenzi, 2026-12-19: "lagga tutto") */
+  content-visibility: auto;
   color: white;
+  /* a very light shadow under it (lenzi, 2026-12-22: "mettila, moltoooo leggera alle card"): one, small and still, drawn
+     once; 8 px at most on any side, the room a strip keeps for it (LENZI_MEDIA_STRIP_ROOM) */
+  --card-shadow: 0 2px 6px rgb(0 0 0 / var(--lenzi-card-shadow, 24%));
+  box-shadow: var(--card-shadow);
   /* The card's focus rings follow its own Play even when another album sets the page accent. */
   --mat-sys-primary: var(--lenzi-album-primary);
   --mat-sys-on-primary: var(--lenzi-album-on-primary);
@@ -32,7 +39,7 @@
 }
 
 :host(:focus-visible) {
-  box-shadow: 0 0 0 2px var(--mat-sys-primary);
+  box-shadow: 0 0 0 2px var(--mat-sys-primary), var(--card-shadow);
 }
 
 .art {
@@ -339,5 +346,83 @@
 /* a deep fade's lighter frost lets the cover show (lenzi, 2026-12-15: "abbassa i blur per permetter che si veda
    l'immagine"); the words kept readable by a soft shadow round them, not by more blur */
 :host([data-frost='deep']) .words {
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.28), 0 2px 14px rgb(0 0 0 / 0.42);
+  text-shadow: 0 0 1px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.4), 0 2px 16px rgb(0 0 0 / 0.5);
+}
+
+/* A small low card's title (200 px wide or less, 180 px tall or less: a phone's mosaic cells), where beside Play it had
+   30 to 90 px and showed a bit of a word at a time (Spowk at 390 px; `small`, proposals on the catalog's Spowk small
+   titles page, until lenzi chooses). `beside`: as above. */
+@container (max-width: 200px) and (max-height: 180px) {
+  /* corner: Play smaller at the card's top right, on the sharp cover; the title the whole width of the foot */
+  :host([data-small='corner']) .words {
+    padding-right: 0;
+  }
+
+  :host([data-small='corner']) .play {
+    right: 10px;
+    bottom: calc(100cqb - 38px);
+    width: 28px;
+    height: 28px;
+  }
+
+  :host([data-small='corner']) .play mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  /* stacked: the title on its own line across; under it Play's row, the dots fading as they go under Play (as the
+     dots at the foot of a tall card) */
+  :host([data-small='stacked']) .foot {
+    padding-top: 30px;
+    padding-bottom: 10px;
+  }
+
+  :host([data-small='stacked']) .words {
+    padding-right: 0;
+  }
+
+  :host([data-small='stacked']) .foot-wave {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: 32px;
+    margin: 4px 0 0;
+    mask-image: linear-gradient(to right, black calc(100% - 64px), transparent calc(100% - 32px));
+  }
+
+  :host([data-small='stacked']) .play {
+    right: 10px;
+    bottom: 10px;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* cramped: stacked only where the title would have less than about 40 px (a cell under 120 px wide) */
+@container (max-width: 119px) and (max-height: 180px) {
+  :host([data-small='cramped']) .foot {
+    padding-top: 30px;
+    padding-bottom: 10px;
+  }
+
+  :host([data-small='cramped']) .words {
+    padding-right: 0;
+  }
+
+  :host([data-small='cramped']) .foot-wave {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: 32px;
+    margin: 4px 0 0;
+    mask-image: linear-gradient(to right, black calc(100% - 64px), transparent calc(100% - 32px));
+  }
+
+  :host([data-small='cramped']) .play {
+    right: 10px;
+    bottom: 10px;
+    width: 32px;
+    height: 32px;
+  }
 }

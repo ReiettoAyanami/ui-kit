@@ -2,7 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { LenziTrack } from '../media';
-import { LenziTrackList } from './track-list';
+import { LenziTrackList, lenziTrackBar } from './track-list';
 
 const TRACKS: LenziTrack[] = [
   { id: 'a', title: 'Night Drive', by: 'Lowk', album: 'Violet', duration: 225 },
@@ -54,6 +54,52 @@ describe('LenziTrackList', () => {
     fixture.detectChanges();
     expect(row.querySelector('.bars')).toBeNull();
     expect(row.classList.contains('current')).toBe(true);
+  });
+
+  // 2026-12-22: three bars left to the browser kept it working at every frame of the screen
+  it('its moving sign goes on the kit’s clock, 30 times a second, only while it is seen', () => {
+    let say: (seen: boolean) => void = () => undefined;
+    const original = window.IntersectionObserver;
+    window.IntersectionObserver = class {
+      constructor(callback: IntersectionObserverCallback) {
+        say = (isIntersecting) => callback([{ isIntersecting } as IntersectionObserverEntry], null!);
+      }
+      observe() {}
+      disconnect() {}
+    } as unknown as typeof IntersectionObserver;
+    vi.useFakeTimers();
+    const asked = vi.spyOn(window, 'requestAnimationFrame');
+    try {
+      const { fixture, element, host } = render();
+      host.current.set('c');
+      host.playing.set(true);
+      fixture.detectChanges();
+      const bar = element.querySelector<HTMLElement>('.bars span')!;
+      expect(bar.style.animation).toContain('none');
+      say(true);
+      const first = bar.style.transform;
+      asked.mockClear();
+      vi.advanceTimersByTime(500);
+      expect(bar.style.transform).not.toBe(first);
+      expect(asked.mock.calls.length).toBeLessThanOrEqual(17);
+      say(false);
+      asked.mockClear();
+      vi.advanceTimersByTime(1000);
+      expect(asked).not.toHaveBeenCalled();
+      fixture.destroy();
+    } finally {
+      asked.mockRestore();
+      vi.useRealTimers();
+      window.IntersectionObserver = original;
+    }
+  });
+
+  it('its bars rise and fall between 0.3 and 1, a third of a rise apart', () => {
+    expect(lenziTrackBar(0, 0)).toBeCloseTo(0.3);
+    expect(lenziTrackBar(0, 900)).toBeCloseTo(1, 2);
+    expect(lenziTrackBar(0, 1800)).toBeCloseTo(0.3);
+    expect(lenziTrackBar(1, 0)).toBe(lenziTrackBar(0, 300));
+    expect(lenziTrackBar(0, 600)).toBe(lenziTrackBar(0, 1200));
   });
 
   it('without its album column, no album', () => {

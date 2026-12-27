@@ -10,10 +10,14 @@ import { LYRICS } from '../../pages/player-spacing-page/player-spacing-page';
 /** A made-up song's words, synced (the Player H page's), for the lyrics' button and page. */
 const DEMO_LYRICS: LenziLyricLine[] = LYRICS.map(([at, text]) => ({ at, text }));
 
+/** The next one's, others: open, the lyrics' page goes from a song's to the next's. */
+const NEXT_LYRICS: LenziLyricLine[] = ['A pane of violet', 'The street bends in it', 'Every lamp a little late', 'Hold it to the light', 'And the whole room turns'].map((text, i) => ({ at: 3 + i * 6, text }));
+
+/** The last one has no words. */
 const TRACKS = [
-  { title: 'Night Drive', by: 'Lowk', duration: 225 },
-  { title: 'Glass Over Violet', by: 'Lowk, Spowk', duration: 192 },
-  { title: 'Fish Under the Lens', by: 'Spowk', duration: 251 },
+  { title: 'Night Drive', by: 'Lowk', duration: 225, lyrics: DEMO_LYRICS },
+  { title: 'Glass Over Violet', by: 'Lowk, Spowk', duration: 192, lyrics: NEXT_LYRICS },
+  { title: 'Fish Under the Lens', by: 'Spowk', duration: 251, lyrics: null },
 ];
 
 /** A player bar that plays nothing but counts: play, pause, next, previous and a place chosen move it. */
@@ -40,7 +44,8 @@ export class PlayerBarDemo {
     return { ...track, cover: demoCover(track.title) };
   });
   protected readonly duration = computed(() => TRACKS[this.index()]!.duration);
-  protected readonly lyrics = computed(() => (this.empty() ? null : DEMO_LYRICS));
+  protected readonly behind = ['Violet', 'Treno', 'Saudade', 'Night Drive', 'Gym', 'Bezel', 'Film Grain', 'Weekly'].map((title) => demoCover(title));
+  protected readonly lyrics = computed(() => (this.empty() ? null : TRACKS[this.index()]!.lyrics));
 
   constructor() {
     const timer = setInterval(() => {

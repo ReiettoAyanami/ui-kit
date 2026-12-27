@@ -1,7 +1,14 @@
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, NgZone, inject, signal } from '@angular/core';
 
 /** The catalog's test track (Spowk's own, `spotify-client/public/demo/spowk-demo.wav`, copied here). */
 export const DEMO_TRACK = 'demo/spowk-demo.wav';
+
+/**
+ * How often how loud it is and where it is are told while it plays, ms: ten times a second, not at every frame (lenzi,
+ * 2026-12-19, "lagga tutto": each frame a new level and a new position, and the whole page checked again for them). The
+ * wave eases between two levels by itself; a tenth of a second is under a px of a bar's progress.
+ */
+export const DEMO_AUDIO_EVERY = 100;
 
 /** How many numbers a track's loudness along it is made of (the bars take what they need). */
 const PEAK_COUNT = 400;
@@ -47,8 +54,9 @@ export class DemoAudio {
   private src: string | null = null;
   private context: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
-  private frame: number | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
   private readonly samples = new Float32Array(1024);
+  private readonly zone = inject(NgZone);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stop());
@@ -88,8 +96,8 @@ export class DemoAudio {
   }
 
   stop(): void {
-    if (this.frame !== null) cancelAnimationFrame(this.frame);
-    this.frame = null;
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
     this.audio?.pause();
     this.audio = null;
     this.src = null;
@@ -112,7 +120,8 @@ export class DemoAudio {
     this.context.createMediaElementSource(audio).connect(this.analyser);
     this.analyser.connect(this.context.destination);
     audio.addEventListener('loadedmetadata', () => this.duration.set(audio.duration));
-    audio.addEventListener('timeupdate', () => this.position.set(audio.currentTime));
+    // while it plays, its own clock tells where it is (ten times a second); paused, the browser's
+    audio.addEventListener('timeupdate', () => audio.paused && this.position.set(audio.currentTime));
     audio.addEventListener('play', () => {
       this.playing.set(true);
       this.listen();
@@ -128,20 +137,21 @@ export class DemoAudio {
       .catch(() => this.peaks.set([]));
   }
 
-  /** How loud it is now, at every frame while it plays (and where it is, smoother than timeupdate). */
+  /** How loud it is now and where it is, ten times a second while it plays (DEMO_AUDIO_EVERY); its clock outside Angular. */
   private listen(): void {
-    if (this.frame !== null) return;
+    if (this.timer !== null) return;
     const step = () => {
-      this.frame = null;
+      this.timer = null;
       if (!this.analyser || !this.audio || !this.playing()) {
         this.level.set(0);
+        if (this.audio) this.position.set(this.audio.currentTime);
         return;
       }
       this.analyser.getFloatTimeDomainData(this.samples);
       this.level.set(levelOf(this.samples));
       this.position.set(this.audio.currentTime);
-      this.frame = requestAnimationFrame(step);
+      this.timer = this.zone.runOutsideAngular(() => setTimeout(step, DEMO_AUDIO_EVERY));
     };
-    this.frame = requestAnimationFrame(step);
+    step();
   }
 }

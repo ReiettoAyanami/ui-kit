@@ -33,7 +33,11 @@ elements that stop the light ("a faint hard shadow ... for if a solid component 
   Chrome either would keep the glass on it from blurring what is under that glass (2026-11-14).
 - **A blob background's blobs are lights too** (lenzi, 2026-11-14: their light "should act more like this
   on the glass surfaces"): each lights the surfaces near it in its colour, from where it is.
-- **Nothing runs while no light is on**; a frame where nothing moved writes nothing. Nothing is put inside an
+- **Nothing runs while no light is on**; a frame where nothing moved writes nothing. **It sleeps when nothing moves**
+  (lenzi, 2026-12-19: "lagga tutto"): at most 30 updates a second by a timer (no frame of the screen asked for in between), outside Angular;
+  after eight that change nothing it stops, its lights as they are, until a lamp or a source changes (the same lights
+  of a source given again change nothing), the page scrolls or changes size, the pointer moves, or a transition or an
+  animation starts. A surface off the screen gets no light. A hidden tab: nothing. Nothing is put inside an
   element: the light is in its `::before` and `::after` (a card's own `::after`, a border for forced colours,
   gives way). With reduced motion the light switches on and off at once.
 

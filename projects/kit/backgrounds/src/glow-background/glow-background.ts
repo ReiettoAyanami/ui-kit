@@ -1,10 +1,21 @@
-import { DOCUMENT, DestroyRef, Directive, ElementRef, OnChanges, afterNextRender, booleanAttribute, effect, inject, input, numberAttribute, signal } from '@angular/core';
+import { DOCUMENT, DestroyRef, Directive, ElementRef, NgZone, OnChanges, afterNextRender, booleanAttribute, effect, inject, input, numberAttribute, signal, untracked } from '@angular/core';
+import { lenziNextFrame } from '@lenzi/ui-kit';
 
 import { LenziAmbientLight } from '../ambient-light/ambient-light';
-import { LenziBackgroundPresence } from '../background-presence/background-presence';
+import { LenziBackgroundDetail, LenziBackgroundPresence, LenziPageCover } from '../background-presence/background-presence';
 import { DEFAULT_SPREAD, LinearRgb, displacedColors, linearToHex, luminance } from '../engine/color';
 import { GlowEngine, GlowLayers, LIGHT_HEIGHT, LIGHT_WIDTH } from '../engine/glow-engine';
 import { LenziLightField, LenziSourceLamp } from '../glow/light-field';
+
+/**
+ * Under a frost that covers the whole window (`LenziPageFrost`) a background is drawn with less in it, never less often
+ * (lenzi, 2026-12-22: "non devono essere solo rallentati ... quando copre togliamo qualcosina a livello di dettaglio ai
+ * blob", "non deve perdere frame, magari renderizza in 50% della risoluzione"): halved this many times each way before
+ * anything is drawn, the glow's own first halving skipped, no noise. Every pass costs by the px (measured: the blobs'
+ * materials 45%, the composite 17%, the copies 20%), so all of them cost a quarter; the glow stays as wide. The clear glass
+ * blobs are left out too (`seenThroughFrost`).
+ */
+export const LENZI_COVERED_HALVINGS = 1;
 
 /** Where a background is: behind the whole page, or behind the box it is in (`.lenzi-backdrop`). */
 export type LenziBackgroundFill = 'page' | 'box';
@@ -128,11 +139,18 @@ export abstract class LenziGlowBackground implements OnChanges {
 
   private engine: GlowEngine | null = null;
   private scene: LenziGlowScene | null = null;
-  private frameId: number | null = null;
+  /** What cancels the wait for the next picture; null: it does not move. */
+  private nextFrame: (() => void) | null = null;
   private stillId: number | null = null;
+  /** Its frames run outside Angular: a picture never starts a change detection. */
+  private readonly zone = inject(NgZone);
   private visible = true;
   /** The window is the one in use. */
   private focused = true;
+  /** The frost over the whole window it gives its pictures to; null: it is seen. */
+  private cover: LenziPageCover | null = null;
+  /** How much of it is drawn: less only where the frost says the change is not seen. */
+  private detail: LenziBackgroundDetail = 'whole';
   /** The share of `resolution` it draws now (adapt lowers it). */
   private quality = 1;
   /** When the pictures of the last two seconds were drawn, to know whether they come late; how many spans in a row did. */
@@ -140,6 +158,8 @@ export abstract class LenziGlowBackground implements OnChanges {
   private lastDrawn = 0;
   /** Where the space's top left is in the window, until the page scrolls or changes size. */
   private originAt: { x: number; y: number } | null = null;
+  /** Its box's size, px, read when it changes size, never on a change of its parameters; null: to be read. */
+  private boxSize: { width: number; height: number } | null = null;
   private reducedMotion = false;
   private last = 0;
   private lastLight = 0;
@@ -177,6 +197,24 @@ export abstract class LenziGlowBackground implements OnChanges {
     const presence = inject(LenziBackgroundPresence);
     effect((onCleanup) => {
       if (this.fill() === 'page') onCleanup(presence.add());
+    });
+    // covered whole by a frost, it gives it its pictures, and rests once the frost says so (lenzi, 2026-12-22: no jerk at
+    // the change); seen again, it is whole in one step, before the frost's own picture leaves
+    effect((onCleanup) => {
+      const cover = this.fill() === 'page' ? presence.cover() : null;
+      if (!cover) return;
+      untracked(() => this.rest(cover, cover.detail()));
+      onCleanup(() =>
+        untracked(() => {
+          this.rest(null, 'whole');
+          cover.clear();
+        }),
+      );
+    });
+    effect(() => {
+      const cover = this.fill() === 'page' ? presence.cover() : null;
+      const detail = cover?.detail();
+      if (cover && detail) untracked(() => this.rest(cover, detail));
     });
     afterNextRender(() => {
       const view = this.document.defaultView;
@@ -336,8 +374,33 @@ export abstract class LenziGlowBackground implements OnChanges {
       return;
     }
     this.fit();
+    if (this.cover) return this.wake();
     this.loop();
     this.drawSoon();
+  }
+
+  /** Under a frost over the whole window, in the detail it asks for, or seen again (null): drawn at once so, and on. */
+  private rest(cover: LenziPageCover | null, detail: LenziBackgroundDetail): void {
+    if (this.cover === cover && this.detail === detail) return;
+    this.cover = cover;
+    this.detail = detail;
+    if (!this.engine) return;
+    this.fit();
+    this.draw();
+    this.wake();
+  }
+
+  /** The next picture at the next frame, whatever it was waiting for. */
+  private wake(): void {
+    this.stop();
+    this.lastColours = 0;
+    this.loop();
+    this.drawSoon();
+  }
+
+  /** Pictures a second now, at most (0: as many as the screen shows). */
+  private pace(): number {
+    return Math.max(0, this.fps());
   }
 
   /** The space the scene lives in, in CSS px. */
@@ -399,8 +462,29 @@ export abstract class LenziGlowBackground implements OnChanges {
     return this.tints;
   }
 
-  /** The theme's colours, as the browser resolves them now. */
+  /** The theme's variables as last read (their text, from one style read): the same, nothing is resolved again. */
+  private themeKey = '';
+
+  /**
+   * The theme's colours, as the browser resolves them now. One style read of the host for the text of every variable
+   * they come from; only when one changed are they resolved again (each a style read of its own: five of them twice a
+   * second for each background before; lenzi, 2026-12-19, "lagga tutto").
+   */
   private readColours(): void {
+    const view = this.document.defaultView;
+    if (view) {
+      const style = view.getComputedStyle(this.host);
+      const text = (css: string) => (css.trim().startsWith('--') ? style.getPropertyValue(css.trim()).trim() : css);
+      const theme = [
+        this.accent(),
+        text(this.accent()),
+        this.base(),
+        text(this.base()),
+        ...['--mat-sys-outline-variant', '--mat-sys-surface-container-high', '--lenzi-lit-glass', '--lenzi-lit-veil', '--lenzi-lit-rim', '--lenzi-border', '--lenzi-shadow'].map(text),
+      ].join('|');
+      if (theme === this.themeKey) return;
+      this.themeKey = theme;
+    }
     const key = `${this.accent()}|${this.base()}`;
     const accent = this.resolve(this.accent());
     const base = this.resolve(this.base());
@@ -478,17 +562,21 @@ export abstract class LenziGlowBackground implements OnChanges {
     const engine = this.engine;
     const view = this.document.defaultView;
     if (!engine || !view) return;
-    const width = this.host.clientWidth;
-    const height = this.host.clientHeight;
+    // its size as the last look at it found it (`resize`): read here, on a change of colours, it made the browser lay the
+    // whole page out in the middle of the change (2026-12-21: up to 17 ms at each Play)
+    this.boxSize ??= { width: this.host.clientWidth, height: this.host.clientHeight };
+    const { width, height } = this.boxSize;
     if (width === 0 || height === 0) return;
     const scale = Math.min(view.devicePixelRatio || 1, Math.max(0.25, this.resolution() * this.quality));
-    engine.resize(width, height, scale);
+    engine.least = this.detail === 'least';
+    engine.resize(width, height, scale, this.detail === 'whole' ? 0 : LENZI_COVERED_HALVINGS);
     this.resized(width, height);
   }
 
   /** The box changed size: drawn again at once (a canvas that changes size is emptied). */
   private resize(): void {
     this.originAt = null;
+    this.boxSize = null;
     this.fit();
     this.draw();
   }
@@ -514,19 +602,20 @@ export abstract class LenziGlowBackground implements OnChanges {
       },
       scene,
     );
+    this.cover?.paint(engine.picture, engine.cssWidth, engine.cssHeight, this.detail);
   }
 
   /** A still background is drawn again at the next frame (its parameters or its colours changed). */
   private drawSoon(): void {
     const view = this.document.defaultView;
-    if (!this.engine || !view || this.frameId !== null || this.stillId !== null) return;
-    this.stillId = view.requestAnimationFrame((now) => {
+    if (!this.engine || !view || this.nextFrame !== null || this.stillId !== null) return;
+    this.stillId = this.zone.runOutsideAngular(() => view.requestAnimationFrame((now) => {
       this.stillId = null;
       this.fit();
       this.readColours();
       this.draw();
       this.shine(now, true);
-    });
+    }));
   }
 
   /**
@@ -583,23 +672,22 @@ export abstract class LenziGlowBackground implements OnChanges {
       this.drawSoon();
       return;
     }
-    if (this.frameId !== null) return;
+    if (this.nextFrame !== null) return;
     this.last = view.performance.now();
     this.late = { since: this.last, frames: 0, windows: 0 };
     this.lastDrawn = this.last;
+    // at most fps pictures a second, on the kit's clock, in the same frames as what else moves on the page: until the
+    // next one is due it asks for no frame (at every frame of a 144 Hz screen it woke for nothing four times in five;
+    // lenzi, 2026-12-19: "lagga tutto")
+    const every = () => (this.pace() > 0 ? 1000 / this.pace() : 0);
+    const schedule = () => (this.nextFrame = lenziNextFrame(view, tick, this.pace()));
     const tick = (now: number) => {
       if (!this.moving()) {
-        this.frameId = null;
+        this.nextFrame = null;
         this.drawSoon();
         return;
       }
-      // at most fps pictures a second: a frame in between waits (a little early is on time)
-      const every = this.fps() > 0 ? 1000 / this.fps() : 0;
-      if (every && now - this.lastDrawn < every - 4) {
-        this.frameId = view.requestAnimationFrame(tick);
-        return;
-      }
-      this.keepUp(now, now - this.lastDrawn, every || 1000 / 60);
+      this.keepUp(now, now - this.lastDrawn, every() || 1000 / 60);
       this.lastDrawn = now;
       const delta = Math.min(0.1, Math.max(0, (now - this.last) / 1000)) * Math.max(0, this.speed());
       this.last = now;
@@ -614,9 +702,9 @@ export abstract class LenziGlowBackground implements OnChanges {
       this.scene?.advance(delta);
       this.draw();
       this.shine(now);
-      this.frameId = view.requestAnimationFrame(tick);
+      schedule();
     };
-    this.frameId = view.requestAnimationFrame(tick);
+    this.zone.runOutsideAngular(() => (this.nextFrame = lenziNextFrame(view, tick, 0)));
   }
 
   /**
@@ -646,7 +734,7 @@ export abstract class LenziGlowBackground implements OnChanges {
   }
 
   private stop(): void {
-    if (this.frameId !== null) this.document.defaultView?.cancelAnimationFrame(this.frameId);
-    this.frameId = null;
+    this.nextFrame?.();
+    this.nextFrame = null;
   }
 }

@@ -15,6 +15,7 @@
 - **A tap on a row plays it**; pointed at, its number becomes ▶ and the row is tinted.
 - **The one that plays** has its title in the accent and, while it plays, a moving sign in place of its number (still
   with reduced motion).
+  The sign moves 30 times a second on the kit's clock, only while it is seen.
 - `album` off for an album's own tracks (they are all of it); `covers` on for a playlist (each its own cover).
 - **On a phone** no header and no album.
 - Empty, loading, failed: the page shows `LenziStatusMessage` instead of the list.

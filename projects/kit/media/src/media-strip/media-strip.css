@@ -1,0 +1,164 @@
+/* One row going on sideways, its pages or cards side by side; no scroll bar: the arrows say there is more (lenzi,
+   2026-12-15: "metti una > al posto dello scroll"). */
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+  /* its width only from where it is, never from what it holds (nor from the space after its last child) */
+  container-type: inline-size;
+}
+
+.strip {
+  display: flex;
+  gap: var(--lenzi-media-strip-gap, 12px);
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  /* room round what it holds (LENZI_MEDIA_STRIP_ROOM, none in a grid), taken back outside: a scroller cuts at its edge,
+     and a card lifted while pointed at lost its top (lenzi, 2026-12-22: "le card si tagliano a fine animazione perché
+     escono dal border"), its shadow and focus ring too; nothing moves, a stop is still the strip's own edge */
+  margin: calc(-1 * var(--strip-room, 0px));
+  padding: var(--strip-room, 0px);
+  scroll-padding-inline: var(--strip-room, 0px);
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* from gridFrom: no strip, a grid that goes down (lenzi, 2026-12-19: on a computer "non ... dev'essere una striscia
+   orizzontale"); its columns from --lenzi-media-strip-columns (cards: as many as fit, 180 px at least; pages: 1fr) */
+:host([data-grid]) .strip {
+  display: grid;
+  grid-template-columns: var(--lenzi-media-strip-columns, repeat(auto-fill, minmax(180px, 1fr)));
+  overflow: visible;
+  scroll-snap-type: none;
+}
+
+/* ">" at the right edge while there is more after, "<" at the left once it moved on: rounds as the cards' Play, a
+   little larger, over the row's middle, in the interface's colours (lenzi, 2026-12-19: "anche le > devono cambiare
+   colore con ui"): the playing album's palette where it is on the page (they change with it, in its circle from the
+   Play), the theme's cyan without one */
+.arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--lenzi-album-primary, var(--mat-sys-tertiary));
+  color: var(--lenzi-album-on-primary, var(--mat-sys-on-tertiary));
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  translate: 0 -50%;
+  transition:
+    scale 150ms,
+    background-color 300ms,
+    color 300ms;
+}
+
+.arrow:hover {
+  scale: 1.08;
+}
+
+.arrow:focus-visible {
+  outline: 2px solid var(--lenzi-album-primary, var(--mat-sys-tertiary));
+  outline-offset: 2px;
+}
+
+.arrow.on {
+  right: 8px;
+}
+
+.arrow.back {
+  left: 8px;
+}
+
+.arrow mat-icon {
+  width: 28px;
+  height: 28px;
+  font-size: 28px;
+}
+
+/* title (A): both side by side above the row, at the right of the section's title, smaller; the one with nothing past
+   it off. --lenzi-media-strip-head: how far above the row the pair's top is (the title's line, centred on it) */
+.pair {
+  position: absolute;
+  top: calc(-1 * var(--lenzi-media-strip-head, 44px));
+  right: 0;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+.pair .arrow {
+  position: static;
+  width: 32px;
+  height: 32px;
+  box-shadow: none;
+  translate: none;
+}
+
+.pair .arrow mat-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+
+.pair .arrow:disabled {
+  opacity: 0.38;
+  cursor: default;
+  scale: 1;
+}
+
+/* edge (B): on the row's edges, half outside it, a little smaller: over a cut card by 18 px at most */
+:host([data-arrows='edge']) .arrow {
+  width: 36px;
+  height: 36px;
+}
+
+:host([data-arrows='edge']) .arrow mat-icon {
+  width: 24px;
+  height: 24px;
+  font-size: 24px;
+}
+
+:host([data-arrows='edge']) .arrow.on {
+  right: -18px;
+}
+
+:host([data-arrows='edge']) .arrow.back {
+  left: -18px;
+}
+
+/* hover (C): as over, shown only while the row is pointed at or has the focus; never on a touch screen (the thumb
+   scrolls), where a tap would only show them */
+:host([data-arrows='hover']) .arrow {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 200ms,
+    scale 150ms,
+    background-color 300ms,
+    color 300ms;
+}
+
+@media (hover: hover) {
+  :host([data-arrows='hover']:hover) .arrow,
+  :host([data-arrows='hover']:focus-within) .arrow {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+}

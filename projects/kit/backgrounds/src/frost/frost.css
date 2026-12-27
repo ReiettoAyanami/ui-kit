@@ -8,6 +8,11 @@
   pointer-events: none;
 }
 
+/* far from the screen (LENZI_FROST_NEAR): none of its layers drawn, nothing of them seen there */
+:host([data-away]) > * {
+  display: none;
+}
+
 .frost,
 .grain {
   position: absolute;
@@ -176,6 +181,18 @@
   backdrop-filter: blur(var(--lenzi-frost-layer-blur)) saturate(var(--lenzi-frost-saturate)) brightness(var(--lenzi-frost-brightness));
 }
 
+/* its one blur of a picture that stands still, blurred once (`picture`): small, stretched over it, nothing live */
+.layer-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-mode: alpha;
+  mask-size: 100% 100%;
+  mask-position: 0 0;
+  mask-repeat: no-repeat;
+}
+
 .deep-wash {
   opacity: var(--lenzi-frost-veil, 1);
 }
@@ -185,9 +202,15 @@
 }
 
 .deep-wash,
-.deep-grain {
+.deep-grain,
+.even-wash {
   mask-mode: alpha;
   mask-size: 100% 100%;
   mask-position: 0 0;
   mask-repeat: no-repeat;
+}
+
+/* an even frost's grain as specks (dissolve): its mask is a picture of grey, white where a speck is */
+.deep-grain.dissolve {
+  mask-mode: luminance;
 }

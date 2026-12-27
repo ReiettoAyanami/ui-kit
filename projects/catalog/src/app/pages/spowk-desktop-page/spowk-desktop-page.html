@@ -1,0 +1,109 @@
+<!-- Spowk's "Playlists and albums" on a computer (2026-12-19): a stage for each proposal, Recently played as on the
+     whole home; below 1024 px of window every one is the strip. Each its "Choose this" and notes. -->
+<ng-template #cardTpl let-card let-key="key" let-stage="stage">
+  <lenzi-media-card fill [title]="card.title" [by]="byLine(card)" [cover]="card.cover" [id]="card.id" [edge]="edge" [coverFit]="crop" low="slim"
+    [progress]="playback.progress(card)" [playing]="playback.isPlaying(card)" [peaks]="audio.peaks()" [level]="audio.level()"
+    (toggled)="play(key, card, stage)" />
+</ng-template>
+
+<main class="page lenzi-accent-cyan">
+  <p class="lead">
+    On a phone, Playlists and albums is a strip that goes on sideways. On a computer it need not be: three ways to lay it
+    from 1024 px of window, all aligned as a table, with the home’s cards. Press a Play: the album’s colours spread from
+    it. Narrow the window under 1024 px and every one is the strip again.
+  </p>
+  <nav class="parts" aria-label="Parts">
+    <a mat-button routerLink="/spowk-app" routerLinkActive="on" ariaCurrentWhenActive="page">9 · Home</a>
+    <a mat-button routerLink="/spowk-arrows" routerLinkActive="on" ariaCurrentWhenActive="page">Strip arrows</a>
+    <a mat-button routerLink="/spowk-desktop" routerLinkActive="on" ariaCurrentWhenActive="page">On a computer</a>
+  </nav>
+
+  @for (proposal of proposals; track proposal.key) {
+    @let key = proposal.key;
+    <section class="proposal" [attr.aria-label]="proposal.name">
+      <div class="head">
+        <span class="name">{{ proposal.name }}</span>
+        <app-choose-button class="choose" [page]="pageKey" [option]="key" [name]="proposal.name" />
+        <span class="note">{{ proposal.note }}</span>
+      </div>
+
+      <div #stage class="stage lenzi-accent-cyan" [attr.data-desktop]="key" [style]="styleOf(key)" (pointerdown)="pressAt($event)">
+        <h2 class="stage-title">Recently played</h2>
+        <div class="featured">
+          <article class="hero" [lenziAlbumPalette]="most.card.cover">
+            <div class="hero-top">
+              <lenzi-cover-art class="hero-art" [src]="most.card.cover" [name]="most.card.title" [id]="most.card.id" />
+              <div class="hero-words">
+                <span class="eyebrow">Most played lately</span>
+                <span class="hero-title">{{ most.card.title }}</span>
+                <span class="hero-by">{{ byLine(most.card) }} · played {{ most.plays }} times in your last {{ recentCount }} tracks</span>
+              </div>
+            </div>
+            <lenzi-track-list class="hero-songs" label="Its songs" [tracks]="most.tracks" [album]="false" [playing]="playback.isPlaying(most.card)" (played)="play(key, most.card, stage)" />
+            <div class="hero-actions">
+              <button mat-flat-button type="button" (click)="play(key, most.card, stage)">
+                <mat-icon>{{ playback.isPlaying(most.card) ? 'pause' : 'play_arrow' }}</mat-icon>{{ playback.isPlaying(most.card) ? 'Pause' : 'Play' }}
+              </button>
+            </div>
+          </article>
+
+          <section class="block artists-block" aria-label="Artists">
+            <h3 class="block-title">Artists</h3>
+            <div class="artists">
+              @for (artist of artists; track artist.card.id) {
+                <span class="artist">
+                  <lenzi-cover-art class="artist-art" round [src]="artist.card.cover" [name]="artist.card.title" [id]="artist.card.id" />
+                  <span class="artist-name">{{ artist.card.title }}</span>
+                  <span class="artist-line">{{ artist.plays }} plays</span>
+                </span>
+              }
+            </div>
+          </section>
+
+          <section class="shelf" aria-label="Playlists and albums">
+            <h3 class="shelf-title">Playlists and albums</h3>
+            <lenzi-media-strip #strip class="strip" label="Playlists and albums" [gridFrom]="key === 'strip' ? 0 : gridFrom">
+              <ng-container *ngTemplateOutlet="content; context: { strip, key, stage }" />
+            </lenzi-media-strip>
+            @if (strip.gridded() && visible(key) < cards.length) {
+              <button mat-stroked-button type="button" class="more" (click)="more(key)">Show more</button>
+            }
+          </section>
+        </div>
+      </div>
+
+      <app-mockup-comment [page]="pageKey" [option]="key" [name]="proposal.name" />
+    </section>
+  }
+</main>
+
+<!-- what a strip holds: the pages of mosaic A going sideways, or, from 1024 px, the proposal's grid -->
+<ng-template #content let-strip="strip" let-key="key" let-stage="stage">
+  @if (!strip.gridded()) {
+    @for (page of pages(); track $index) {
+      <div class="strip-page">
+        @for (card of page; track card.id; let i = $index) {
+          <div class="cell" lenziMediaStripItem [style.grid-area]="areas[i]">
+            <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: card, key, stage }" />
+          </div>
+        }
+      </div>
+    }
+  } @else if (key === 'down') {
+    @for (page of blocks(visible(key)); track $index) {
+      <div class="block-page">
+        @for (card of page; track card.id; let i = $index) {
+          <div class="cell" [style.grid-area]="areas[i]">
+            <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: card, key, stage }" />
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    @for (card of cards.slice(0, visible(key)); track card.id) {
+      <div class="cell square">
+        <ng-container *ngTemplateOutlet="cardTpl; context: { $implicit: card, key, stage }" />
+      </div>
+    }
+  }
+</ng-template>

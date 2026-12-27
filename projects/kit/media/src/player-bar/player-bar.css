@@ -7,8 +7,35 @@
 :host {
   display: block;
   width: min(var(--lenzi-player-width), 100%);
-  --lenzi-player-width: 880px;
+  /* as wide as its holder, the page's content (lenzi, 2026-12-20: "la prima pagina é ancora tutta impiccata nel
+     centro"); it was 880 px at most, in the middle of a page that now fills the window */
+  --lenzi-player-width: 100%;
   --lenzi-player-cover: 76px;
+}
+
+/* In the shell's dock (fixed, a float gap in from the window and the bar of pages) wider than a phone, it keeps to the
+   page's content: its side, clamp(24px, 3vw, 48px), as the home's, less the dock's own gap; a phone's as before. */
+@media (min-width: 600px) {
+  :host-context(.lenzi-shell-dock) {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    margin-inline: max(0px, calc(clamp(24px, 3vw, 48px) - var(--lenzi-float-gap, 8px)));
+  }
+
+  /* gathered: the wave under the controls (between the title's column and the end's), 960 px at most */
+  :host([data-wide='gathered']) .where {
+    grid-area: auto;
+    grid-row: 2;
+    grid-column: 2 / -2;
+    justify-self: center;
+    width: min(100%, 960px);
+  }
+
+  /* held: what it holds in the middle, 1280 px at most; the glass as wide as the bar */
+  :host([data-wide='held']) .bar {
+    padding-inline: max(12px, calc((100% - 1280px) / 2));
+  }
 }
 
 .bar {
@@ -282,6 +309,8 @@
   width: 20px;
   height: 20px;
   color: var(--mat-sys-on-surface);
+  /* how much of it shows, written by its spring */
+  opacity: var(--ghost-shown, 1);
   translate: -50% -50%;
   pointer-events: none;
 }
@@ -399,9 +428,10 @@
 }
 
 /* ---- the pointer on the lyrics' button: the line sung now, one line (lenzi, 2026-12-11: "mostra solo una linea nel
-   preview con animazione da giù a su"), over the bar's middle, solid in the cover's colour (2026-12-11: "centra la
-   preview delle lyrics, ma rendila solida di sottofondo e fagli prendere il colore dell album"); white words, as
-   Spotify's lyrics. Without the cover's colour, the page's own deep one. ---- */
+   preview con animazione da giù a su"), over its button; white words, as Spotify's lyrics. Its ground, and their page's,
+   is glass: what is behind it blurred a little, the cover's colour a light tint on it (lenzi, 2026-12-21: "questo sfondo
+   delle lyrics dev essere leggermente blurrato"; solid until then). One small blur, no mask; a little darker, so the
+   white words read over a bright cover. Without the cover's colour, the page's own deep one. ---- */
 
 :host {
   /* the cover's colour (set by the bar from the cover); without it, the theme's violet, deep */
@@ -409,19 +439,32 @@
     --lenzi-player-tint,
     color-mix(in srgb, var(--mat-sys-primary-container) 70%, black)
   );
+  --lenzi-player-lyrics-blur: 40px;
+}
+
+/* The tint at 45 % over what is behind darkened to 0.6, in one colour: 0.45 tint + 0.55 × 0.6 behind = 67 % of (the tint,
+   67.164 % of it in black) + 33 % behind. A brightness() beside the blur is one more shader, made at the first opening
+   (14-18 ms, a frame lost: 2026-12-23) */
+.lyric,
+.page {
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--lenzi-player-tint-shown) 67.164%, black) 67%, transparent);
+  backdrop-filter: blur(var(--lenzi-player-lyrics-blur));
+}
+
+/* the button's icon in them fades in its colour, not in its opacity: a layer see-through in the page's round corners is a
+   shader of its own (about 20 ms at the first opening, 2026-12-23) */
+.lyric .ghost,
+.page .ghost {
+  opacity: 1;
+  color: rgb(255 255 255 / var(--ghost-shown, 1));
 }
 
 /* its box and corners set by its spring (.morph), out of the lyrics' button */
 .lyric {
-  background-color: var(--lenzi-player-tint-shown);
   color: white;
   text-align: center;
   pointer-events: none;
   transition: background-color 400ms ease;
-}
-
-.lyric .ghost {
-  color: white;
 }
 
 .lyric .content {
@@ -475,7 +518,7 @@
 /* ---- the lyrics' page (lenzi, 2026-12-11: "clicking it will directly show the page, no popup an actual page like
    spotify", "with the new bar of course"): over the whole window, under the bar (before it, in the dock's layer), out
    of the lyrics' button as iOS opens an app. In the song's colour, every line large and bold, the one sung now white,
-   those sung a little less, those to come dark (as Spotify's); the line sung now a third of the way down ---- */
+   those sung a little less, those to come fainter (dark words do not read on glass over a dark page); the line sung now a third of the way down ---- */
 
 .layer {
   position: fixed;
@@ -493,14 +536,8 @@
   left: 0;
   overflow: hidden;
   visibility: hidden;
-  /* the cover's colour, as Spotify's (lenzi, 2026-12-11: "la cui pagina deve mantenere il colore dell album"), as the
-     line it grows from */
-  background-color: var(--lenzi-player-tint-shown);
+  /* its ground, the cover's colour on glass, is the line's it grows from (.lyric, .page above) */
   transition: background-color 400ms ease;
-}
-
-.page .ghost {
-  color: white;
 }
 
 .all {
@@ -510,13 +547,12 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  /* faded at the top, and at the foot behind the bar */
-  mask-image: linear-gradient(
-    transparent,
-    #000 72px,
-    #000 calc(100% - var(--lenzi-dock-height, 100px) - 100px),
-    transparent calc(100% - 48px)
-  );
+  /* faded at the top, and at the foot behind the bar, nothing in the last 48 px: four stops on a picture 48 px shorter; a
+     last stop before the end is a fifth, and over four the GPU makes another shader (120-147 ms at the first opening,
+     2026-12-23) */
+  mask-image: linear-gradient(transparent, #000 72px, #000 calc(100% - var(--lenzi-dock-height, 100px) - 52px), transparent);
+  mask-size: 100% calc(100% - 48px);
+  mask-repeat: no-repeat;
 }
 
 .verses {
@@ -533,7 +569,7 @@
   font: var(--mat-sys-headline-large);
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: color-mix(in srgb, var(--mat-sys-scrim) 62%, transparent);
+  color: rgb(255 255 255 / 0.45);
   text-align: start;
   background: none;
   cursor: pointer;
@@ -551,6 +587,17 @@
 .verse.quiet {
   color: rgb(255 255 255 / 0.72);
   cursor: default;
+}
+
+/* a new song's words take a moment to come: "none" is not said before it */
+.verse.waiting {
+  animation: verse-in 300ms ease 1200ms backwards;
+}
+
+@keyframes verse-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .verse:not(.quiet):hover,

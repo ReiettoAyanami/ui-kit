@@ -56,6 +56,10 @@ describe('PageBackgrounds', () => {
     expect(backgrounds.sceneFor('components', true)).toBe(OVERVIEW_HERO_PHONE_SCENE);
     expect(backgrounds.sceneFor('rules', false)).toBe(OVERVIEW_HERO_SCENE);
     expect(backgrounds.sceneFor(null, false)).toBeNull();
+    // Spowk's home has a scene of its own: nothing of the catalog's behind it (2026-12-21)
+    expect(backgrounds.sceneFor('spowk-app', false)).toBeNull();
+    expect(backgrounds.sceneFor('spowk-app', true)).toBeNull();
+    expect(backgrounds.sceneFor('spowk-fade', false)).toBe(OVERVIEW_HERO_SCENE);
     expect(backgrounds.of('rules')).toEqual({ computer: { code: 'overview-hero' }, phone: { code: 'overview-hero-phone' } });
   });
 

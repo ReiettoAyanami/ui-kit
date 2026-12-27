@@ -6,6 +6,7 @@
  */
 
 // Setup
+export * from './lib/util/frame-clock';
 export * from './lib/provide-kit';
 export * from './lib/appearance/appearance';
 

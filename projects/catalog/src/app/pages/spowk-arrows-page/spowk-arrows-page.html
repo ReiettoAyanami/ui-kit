@@ -1,0 +1,32 @@
+<!-- Spowk's strip arrows (2026-12-19): where the ">" and "<" go, the strip as wide as the home's column, once per place;
+     each its "Choose this" and notes. Now until lenzi chooses; the chosen layout unchanged. -->
+<main class="page lenzi-accent-cyan">
+  <p class="lead">
+    The strip’s arrows sit over the row’s middle and sometimes cover a cut card by its Play. Three other places, the rest
+    of the home as chosen; Now first, to compare. Each strip is as wide as the home’s column beside Recently played (on a
+    phone, the phone’s width). Press ">" to move on; Play a card and the arrows take its colours, as on the home.
+  </p>
+  <app-spowk-open />
+
+  @for (proposal of proposals; track proposal.key) {
+    <section class="proposal" [attr.aria-label]="proposal.name">
+      <div class="head">
+        <span class="name">{{ proposal.name }}</span>
+        <app-choose-button class="choose" [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+        <span class="note">{{ proposal.note }}</span>
+      </div>
+
+      <!-- the playing card's palette round the strip, as the home's window -->
+      <div class="stage" [lenziAlbumPalette]="playback.currentCard()?.cover" [lenziAlbumPaletteId]="playback.currentCard()?.id" [lenziAlbumPaletteLazy]="false">
+        <app-spowk-mosaic layout="strip" [arrows]="proposal.key" [low]="low" [sections]="strip" [edge]="edge()" [fade]="fade()" [coverFit]="coverFit()" [small]="small()" />
+      </div>
+      <app-mockup-comment [page]="pageKey" [option]="proposal.key" [name]="proposal.name" />
+    </section>
+  }
+
+  <div class="dock">
+    <lenzi-player-bar [item]="playback.item()" [playing]="audio.playing()" [position]="audio.position()" [duration]="audio.duration()"
+      [peaks]="audio.peaks()" [level]="audio.playing() ? audio.level() : null" (toggled)="playback.toggle()" (next)="playback.move(1)"
+      (previous)="playback.move(-1)" (seek)="audio.seek($event)" />
+  </div>
+</main>

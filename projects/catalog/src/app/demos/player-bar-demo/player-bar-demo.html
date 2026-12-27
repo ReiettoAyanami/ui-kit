@@ -1,4 +1,10 @@
 <div class="stage">
+  <!-- covers behind it, as in an app: what its glass and the lyrics’ blur -->
+  <div class="behind" aria-hidden="true">
+    @for (cover of behind; track $index) {
+      <img [src]="cover" alt="" />
+    }
+  </div>
   <lenzi-player-bar
     [item]="item()"
     [playing]="playing()"

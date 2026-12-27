@@ -10,4 +10,6 @@ export * from './cover-header/cover-header';
 export * from './sound-wave/sound-wave';
 export * from './cover-art/cover-art';
 export * from './media-card/media-card';
+export * from './media-strip/media-strip';
+export * from './media-strip/media-strip-item';
 export * from './album-palette/album-palette';

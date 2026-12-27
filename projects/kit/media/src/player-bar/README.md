@@ -14,8 +14,8 @@ bottom; and "i pezzi nuovi ... nel kit").
 - **In the shell's dock**: it floats at the bottom, as tall as `--lenzi-dock-height` (100 px, 64 on a phone), and the
   pages, the "+" and the version end above it.
 - **H, "Two lines"** (lenzi, 2026-12-11, chosen on the catalog's Player spacing and Player H pages: "Mi piace la H,
-  tienila cosi com'é"): 100 tall (12 + the first line 40 + 12 + the wave 24 + 12), 880 wide at most
-  (`--lenzi-player-width`), corners 24. On the first line, all their middles at 32: the title bold and who made it
+  tienila cosi com'é"): 100 tall (12 + the first line 40 + 12 + the wave 24 + 12), as wide as
+  its holder (`--lenzi-player-width`, 100 %), corners 24. On the first line, all their middles at 32: the title bold and who made it
   under it (never joined by "·"; a tap opens what plays, as the cover's), previous, play and next in the middle (play
   in the middle of the bar), and shuffle, repeat, the volume and the lyrics at the end. On the second the wave of where
   it is, as wide as all of it, with its times. The cover 76, square, as tall as both lines, corner 12.
@@ -39,17 +39,31 @@ bottom; and "i pezzi nuovi ... nel kit").
 - **The lyrics** (only when the app gives `lyrics`): the pointer on the button, a small window with the line sung now,
   one line, the next coming up from under it ("mostra solo una linea nel preview con animazione da giù a su"). It comes
   **out of the button** on the menus' spring ("rimetti l'animazione che parte da sopra il tasto") to **over the button** ("metti la preview sopra al
-  tasto"; its middle on the button's, within the bar), 420 by 48, **solid in the cover's colour**, white words ("centra la preview delle lyrics, ma rendila solida
-  di sottofondo e fagli prendere il colore dell album"; the colour read from the cover, `lenziCoverColor`: the cover
+  tasto"; its middle on the button's, within the bar), 420 by 48, **on glass, blurred** (40 px, one blur),
+  the cover's colour a light tint on it, white words (lenzi, 2026-12-21: "questo sfondo delle lyrics dev essere
+  leggermente blurrato"; solid until then; the colour read from the cover, `lenziCoverColor`: the cover
   must allow it, CORS, else the theme's deep violet). Pressed, **their page** over the whole window, under the bar ("no
   popup an actual page like spotify", "with the new bar of course"), **grown from the line's box** ("fallo diventare
   le lyrics con un'animazione che espande il box della preview"; from the button when the line was not out), 460 ms,
-  bounce 14 %; **in the cover's colour** too ("la cui pagina deve mantenere il colore dell album"): every line large and
-  bold, the one sung now white, those sung a little less, those to come dark, the line sung now a third of the way
+  bounce 14 %; **on the same glass, in the cover's colour** too ("la cui pagina deve mantenere il colore dell album"): every line large and
+  bold, the one sung now white, those sung a little less, those to come fainter, the line sung now a third of the way
   down; a line pressed says where (`seek`). The button a ✕ while it is open; Escape closes it, back into the button.
+  **Open, it stays open from a song to the next** (2026-12-22, as Spotify's): the new song's words at once where it is
+  (from the top before its first line), or "No words for this one", said after 1.2 s while `lyrics` is `null` (they may
+  still be coming), at once when it is empty; the button stays with it. Nothing playing closes it. **It scrolls only when
+  the line sung changes**, never at a step of the clock on the same line.
+  **Its first opening loses no frame** (2026-12-23): it looks the same, drawn only with what the GPU has already used for
+  the Home (a fade of four stops, the darker ground in the tint's own colour, the icon fading in its colour). In an app
+  that shows no other fade of four stops before it, that one is still made at the first opening.
 - **On a phone** the cover and the words, play and next; where it is, a thin line along its foot.
 - **Nothing playing**: it says "Nothing is playing" and its controls are off.
 - It shows and says; the app plays (no media in it).
+- **As wide as the page's content** (lenzi, 2026-12-20: "la prima pagina é ancora tutta impiccata nel centro"): it
+  fills its holder; in the shell's dock, wider than a phone, it keeps to the page's side, `clamp(24px, 3vw, 48px)` (the
+  home's) less the dock's gap, so it lines up with the page's sections. A phone's bar as before. With the room of a wide
+  screen (`wide`): `grow`, the wave as long as the bar (the default, the simplest); `gathered`, the wave under the
+  controls, 960 px at most; `held`, all of it in the middle, 1280 px at most, the glass as wide as the bar. Proposals
+  on the catalog's Player wide page, until lenzi chooses.
 
 ## API
 
@@ -65,8 +79,10 @@ bottom; and "i pezzi nuovi ... nel kit").
 | model | `repeat` | `LenziRepeat` | `'off'` | `'off' \| 'all' \| 'one'` |
 | model | `volume` | `number` | `70` | 0 to 100 |
 | input | `label` | `string` | `'Player'` | its name for a screen reader |
-| variable | `--lenzi-player-width` | length | `880px` | its widest |
+| input | `wide` | `'grow' \| 'gathered' \| 'held'` | `'grow'` | what it does with the room when wide (Rules) |
+| variable | `--lenzi-player-width` | length | `100%` | its widest (it was 880 px until 2026-12-20) |
 | variable | `--lenzi-player-tint` | colour | the cover's | the lyrics' line and page (set by the bar from the cover) |
+| variable | `--lenzi-player-lyrics-blur` | length | `40px` | how much the lyrics' ground blurs what is behind it (lenzi, 2026-12-22: "troppo poco blur" at 8 px, then "alto blur di più" at 20); one blur, drawn again at every frame |
 | const | `PLAYER_GLASS` | | | its glass: the bar of pages', blurred 3 px |
 | const | `PLAYER_KNOB_SPRING`, `PLAYER_PAGE_SPRING` | | | the knob's spring, the lyrics' page's |
 | function | `playerVolumeBox(bar, window)`, `playerLyricBox(button, bar)` | `Box` | | where the volume's menu and the lyrics' line stand open |

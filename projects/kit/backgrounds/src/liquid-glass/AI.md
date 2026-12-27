@@ -27,3 +27,4 @@
   glass.
 - An entering animation of something that holds glass (opacity, filter, transform with opacity): `backwards`, never
   `both` or `forwards` (a filling opacity animation keeps it a backdrop root after it ends).
+- Never ask for a frame at every frame to count time (the old `check()` loop): look by a timer (`look()`, every `LENZI_GLASS_LOOK_EVERY` ms), skipped off the screen and in a hidden tab, outside Angular; frames only to build a filter.

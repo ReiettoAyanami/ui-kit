@@ -6,6 +6,9 @@
  * roles are tones of its hue for a dark theme (Material's Tonal Spot), computed in OKLCH. No dependency.
  */
 
+import { lenziDecoded, lenziPictureTurn } from '../picture-turns';
+
+
 /** A cover's palette: the roles a player colours with, as hex colours for the dark theme. */
 export interface LenziPalette {
   /** The cover's own colour the palette grew from, as it is in the picture. */
@@ -204,8 +207,31 @@ const between = (value: number, low: number, high: number) => Math.min(high, Mat
  */
 export function lenziPaletteOf(pixels: ArrayLike<number>): LenziPalette | null {
   const source = sourceOf(pixels);
-  if (!source) return null;
-  const { l, c, h } = source;
+  return source ? paletteOfSource(source) : null;
+}
+
+/** An OKLCH colour from CSS: `oklch(L C H)` (L 0..1 or a %) or `#rrggbb`; null when it is neither. */
+function oklchOf(colour: string): { l: number; c: number; h: number } | null {
+  const oklch = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)/i.exec(colour.trim());
+  if (oklch) return { l: Number(oklch[1]) / (oklch[2] ? 100 : 1), c: Number(oklch[3]), h: Number(oklch[4]) };
+  const hexColour = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(colour.trim());
+  if (!hexColour) return null;
+  const [L, a, b] = linearToOklab(...([1, 2, 3].map((i) => LINEAR[parseInt(hexColour[i]!, 16)]!) as Triple));
+  return { l: L, c: Math.hypot(a, b), h: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 };
+}
+
+/**
+ * The palette of a cover drawn from colours, not read from pixels (lenzi, 2026-12-15: "ogni card deve usare i suoi
+ * colori per il play"): a Type cover's two tones (`lenziTypeTones`, as `LenziCoverArt` draws it), the most colourful
+ * of them the source, the same roles and the same 4.5:1 as a picture's. Null when none has a colour.
+ */
+export function lenziPaletteOfColours(...colours: readonly string[]): LenziPalette | null {
+  const sources = colours.map(oklchOf).filter((source) => source !== null && source.c >= MIN_SOURCE_CHROMA);
+  if (!sources.length) return null;
+  return paletteOfSource(sources.reduce((best, source) => (source!.c > best!.c ? source : best))!);
+}
+
+function paletteOfSource({ l, c, h }: { l: number; c: number; h: number }): LenziPalette {
   const corrected: ('dark' | 'grey')[] = [];
   if (l < 0.45) corrected.push('dark');
   if (c > 0 && c < 0.08) corrected.push('grey');
@@ -266,6 +292,17 @@ export function lenziPaletteStyle(palette: LenziPalette | null): Record<string, 
 /** Palettes already read, by the cover's address: a cover is read once a page's life (the last 100 kept). */
 const CACHE = new Map<string, Promise<LenziPalette | null>>();
 const CACHE_SIZE = 100;
+/** Addresses whose picture did not load (an error, nothing there): their cover art draws its Type cover instead. */
+const FAILED = new Set<string>();
+
+/**
+ * Whether the picture at this address failed to load when its palette was read (lenzi, 2026-12-15: "ogni card deve
+ * usare i suoi colori per il play"): the cover art shows its Type cover then, so the palette is the Type cover's.
+ * A picture that loads but cannot be read (no CORS) is not a failure: it shows, and its palette is the theme's cyan.
+ */
+export function lenziCoverFailed(url: string): boolean {
+  return FAILED.has(url);
+}
 
 /** How long the last covers took to read, in ms (drawing, reading the pixels, the palette): for a catalog's measures. */
 export const lenziPaletteTimings = new Map<string, number>();
@@ -280,7 +317,11 @@ function cached(key: string, make: () => Promise<LenziPalette | null>): Promise<
   }
   const made = make();
   CACHE.set(key, made);
-  if (CACHE.size > CACHE_SIZE) CACHE.delete(CACHE.keys().next().value!);
+  if (CACHE.size > CACHE_SIZE) {
+    const oldest = CACHE.keys().next().value!;
+    CACHE.delete(oldest);
+    FAILED.delete(oldest);
+  }
   return made;
 }
 
@@ -307,8 +348,12 @@ function load(url: string, document: Document): Promise<LenziPalette | null> {
     const image = new (document.defaultView?.Image ?? Image)();
     image.crossOrigin = 'anonymous';
     image.decoding = 'async';
-    image.onload = () => resolve(read(image, document, url) ?? null);
-    image.onerror = () => resolve(null);
+    // decoded off the page's thread, then read at its turn: never many in one frame of a scroll
+    image.onload = () => void lenziDecoded(image).then(() => lenziPictureTurn(() => resolve(read(image, document, url) ?? null)));
+    image.onerror = () => {
+      FAILED.add(url);
+      resolve(null);
+    };
     image.src = url;
   });
 }

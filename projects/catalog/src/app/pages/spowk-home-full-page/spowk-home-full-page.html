@@ -31,6 +31,9 @@
     on the edge and in the bar moves with its sound. Under them the whole home, cyan, over a scene of Spowk's own.
     Pictures: local photos (Lorem Picsum, from Unsplash); data in the shapes Spowk's Gateway gives.
   </p>
+  @if (only) {
+    <app-spowk-open />
+  }
   <nav class="parts" aria-label="Parts">
     <a mat-button routerLink="/spowk-recent" routerLinkActive="on" ariaCurrentWhenActive="page">1 · Recently played</a>
     <a mat-button routerLink="/spowk-covers" routerLinkActive="on" ariaCurrentWhenActive="page">2 · Missing covers</a>
@@ -48,8 +51,8 @@
   <!-- a grid of cards on the given edge -->
   <ng-template #cardsOf let-cards let-edge="edge">
     @for (card of cards; track card.id) {
-      <lenzi-media-card [title]="card.title" [by]="byLine(card)" [cover]="card.cover" [id]="card.id" [edge]="edge" [low]="low()" [fade]="fade()" [titleMotion]="titleMotion()"
-        [progress]="progress(card)" [playing]="isPlaying(card)" [peaks]="audio.peaks()" [level]="audio.level()" (toggled)="play(card)" />
+      <lenzi-media-card [title]="card.title" [by]="byLine(card)" [cover]="card.cover" [id]="card.id" [edge]="edge" [low]="low()" [fade]="fade()" [titleMotion]="titleMotion()" [frostLayers]="frostLayers"
+        [progress]="progress(card)" [playing]="isPlaying(card)" [peaks]="audio.peaks()" [level]="levelOf(card)" (toggled)="play(card)" />
     }
   </ng-template>
 
@@ -88,23 +91,50 @@
   <section class="whole" aria-label="The whole home">
     <div class="whole-head">
       <h2 class="name">The whole home</h2>
-      <div class="pickers">
+      <!-- each picker said: its title, what it changes and where, the page its choice is made on (lenzi, 2026-12-20: "metti
+           titolo per ogni selettore cosa fa") -->
+      <app-picker-grid class="picker-grid">
         @if (only) {
-          <lenzi-glass-segmented label="Title font" [options]="fonts" [value]="font().key" (valueChange)="pickedFont.set($event)" />
-          <lenzi-glass-segmented label="Low cards" [options]="lows" [value]="lowChoice().key" (valueChange)="pickedLow.set($event)" />
-          <lenzi-glass-segmented label="Fade" [options]="fades" [value]="fade()" (valueChange)="pickedFade.set($event)" />
-          <lenzi-glass-segmented label="Covers" [options]="crops" [value]="coverFit()" (valueChange)="pickedCrop.set($event)" />
-          <lenzi-glass-segmented label="Album colour" [options]="colourOptions" [value]="colouring()" (valueChange)="pickedColouring.set($event)" />
+          <app-picker-field label="Title font" page="spowk-fonts" about="The font of the section titles (Recently played, Jump back in) and, from J to M, of the cards' titles too.">
+            <lenzi-glass-segmented label="Title font" [options]="fonts" [value]="font().key" (valueChange)="pickedFont.set($event)" />
+          </app-picker-field>
+          <app-picker-field label="Low cards" page="spowk-low" about="What a short cell of the mosaic shows: its words beside the cover, over it, on one line.">
+            <lenzi-glass-segmented label="Low cards" [options]="lows" [value]="lowChoice().key" (valueChange)="pickedLow.set($event)" />
+          </app-picker-field>
+          <app-picker-field label="Fade" page="spowk-fade" wide about="How the card's frost fades in over the cover, behind its title: where it starts, how soft.">
+            <lenzi-glass-segmented label="Fade" [options]="fades" [value]="fade()" (valueChange)="pickedFade.set($event)" />
+          </app-picker-field>
+          <app-picker-field label="Covers" page="spowk-crop" about="How a cover fills a wide or tall cell of the mosaic: cut round the middle, round its detail, or whole.">
+            <lenzi-glass-segmented label="Covers" [options]="crops" [value]="coverFit()" (valueChange)="pickedCrop.set($event)" />
+          </app-picker-field>
+          <app-picker-field label="Small titles" page="spowk-small-title" about="On a phone, where a small card's title goes: beside Play, Play in the corner, or a line of its own.">
+            <lenzi-glass-segmented label="Small titles" [options]="smalls" [value]="small()" (valueChange)="pickedSmall.set($event)" />
+          </app-picker-field>
+          <app-picker-field label="Strip arrows" page="spowk-arrows" about="Where the arrows of Playlists and albums go: over the row, beside its title, on its edges, or only when pointed at.">
+            <lenzi-glass-segmented label="Strip arrows" [options]="arrowOptions" [value]="stripArrows()" (valueChange)="pickedArrows.set($event)" />
+          </app-picker-field>
+          <app-picker-field label="Album colour" page="spowk-colour" about="What takes the album's colours once its Play is pressed: the accents only, or the background too.">
+            <lenzi-glass-segmented label="Album colour" [options]="colourOptions" [value]="colouring()" (valueChange)="pickedColouring.set($event)" />
+          </app-picker-field>
           <!-- when a title too long slides: kept as /marquee's choice -->
-          <div class="picker-choice">
+          <app-picker-field label="Title motion" page="marquee" about="When a card's title too long for its line slides: always, when pointed at, or while it plays.">
             <lenzi-glass-segmented label="Title motion" [options]="titleMotions" [value]="titleMotion()" (valueChange)="pickedTitleMotion.set($event)" />
             <app-choose-button [page]="marqueeKey" [option]="titleMotion()" [name]="titleMotionName()" />
-          </div>
+          </app-picker-field>
+          <!-- how the album's colours spread from the Play: kept as /spowk-reveal's choice -->
+          <app-picker-field label="Colour from Play" page="spowk-reveal" about="How the album's colours spread over the window from the Play pressed: an oil stain, drops, a seep.">
+            <lenzi-glass-segmented label="Colour from Play" [options]="reveals" [value]="reveal()" (valueChange)="pickedReveal.set($event)" />
+            <app-choose-button [page]="revealKey" [option]="reveal()" [name]="revealName()" />
+          </app-picker-field>
         } @else {
-          <lenzi-glass-segmented label="The frost's edge" [options]="edges" [value]="edge()" (valueChange)="picked.set($event)" />
-          <lenzi-glass-segmented label="The lower part" [options]="lowers" [value]="lower()" (valueChange)="pickedLower.set($event)" />
+          <app-picker-field label="The frost's edge" page="spowk-home" about="What keeps each card's time: an outline round it, the dots at its foot, or the dots on the frost's top edge.">
+            <lenzi-glass-segmented label="The frost's edge" [options]="edges" [value]="edge()" (valueChange)="picked.set($event)" />
+          </app-picker-field>
+          <app-picker-field label="The lower part" page="spowk-mosaic" about="What comes under Playlists and albums: mosaic B, another mosaic, or the table.">
+            <lenzi-glass-segmented label="The lower part" [options]="lowers" [value]="lower()" (valueChange)="pickedLower.set($event)" />
+          </app-picker-field>
         }
-      </div>
+      </app-picker-grid>
     </div>
 
     <div #window class="window lenzi-backdrop lenzi-accent-cyan" [style]="windowStyle()" [style.background-color]="backgroundTint()" (pointerdown)="pressAt($event)" [style.--lenzi-font-title]="font().face" [style.--lenzi-font-display]="font().tall ?? null">
@@ -115,26 +145,32 @@
       <div class="content">
         <h2 class="section-title">Recently played</h2>
         <div class="featured-grid">
-          <!-- the most played on liquid glass in its cover's colour (lenzi, 2026-12-15: "questo liquid glass"); the lists
-               beside it solid -->
-          <!-- the hero is a card too: its Play in its own album's colours, always -->
-          <article class="hero" [lenziAlbumPalette]="most.card.cover" (pointerenter)="pointedTitle.set(most.card.id)" (pointerleave)="pointedTitle.set(null)">
+          <!-- the last collection put in play on liquid glass in its cover's colour (lenzi, 2026-12-15: "questo liquid
+               glass"; 2026-12-19: "qui last played (collection ecc)"), the lists beside it solid; a card too: its Play
+               in its own colours, always. As tall as the mosaic beside it, every track there, scrolling inside it -->
+          @let last = hero();
+          <article class="hero" [lenziAlbumPalette]="last.card.cover" [lenziAlbumPaletteId]="last.card.id" [lenziAlbumPaletteName]="last.card.title"
+            (pointerenter)="pointedTitle.set(last.card.id)" (pointerleave)="pointedTitle.set(null)">
             <div class="glass" lenziLiquidGlass [bezel]="20" [thickness]="72" [refraction]="1.5" [blur]="3" aria-hidden="true"></div>
-            <div class="hero-top">
-              <lenzi-cover-art class="hero-art" [src]="most.card.cover" [name]="most.card.title" [id]="most.card.id" />
+            <!-- its page in Spowk (the catalog has none: it goes nowhere here, as the artists) -->
+            <a class="hero-top" [attr.href]="last.link" (click)="$event.preventDefault()">
+              <lenzi-cover-art class="hero-art" [src]="last.card.cover" [name]="last.card.title" [id]="last.card.id" />
               <div class="hero-words">
-                <span class="eyebrow">Most played lately</span>
-                <lenzi-marquee class="hero-title" [running]="titleRuns(most.card)">{{ most.card.title }}</lenzi-marquee>
-                <span class="hero-by">{{ byLine(most.card) }}</span>
-                <span class="hero-by">Played {{ most.plays }} times in your last {{ recentCount }} tracks</span>
+                <span class="eyebrow">Last played</span>
+                <lenzi-marquee class="hero-title" [running]="titleRuns(last.card)" [asked]="pointedTitle() === last.card.id">{{ last.card.title }}</lenzi-marquee>
+                <span class="hero-by">{{ byLine(last.card) }}</span>
+                <span class="hero-by">{{ last.tracks.length }} {{ last.tracks.length === 1 ? 'track' : 'tracks' }}</span>
               </div>
+            </a>
+            <div class="hero-tracks" tabindex="0" role="region" [attr.aria-label]="last.card.title">
+              <lenzi-track-list class="hero-songs" [label]="last.card.title" [tracks]="heroTracks()" [album]="false"
+                [current]="heroTrack()" [playing]="isPlaying(last.card)" (played)="play(last.card)" />
             </div>
-            <lenzi-track-list class="hero-songs" label="Its songs" [tracks]="most.tracks" [album]="false"
-              [current]="heroTrack()" [playing]="isPlaying(most.card)" (played)="play(most.card)" />
             <div class="hero-actions">
-              <button mat-flat-button type="button" (click)="play(most.card)">
-                <mat-icon>{{ isPlaying(most.card) ? 'pause' : 'play_arrow' }}</mat-icon>{{ isPlaying(most.card) ? 'Pause' : 'Play' }}
+              <button mat-flat-button type="button" (click)="play(last.card)">
+                <mat-icon>{{ isPlaying(last.card) ? 'pause' : 'play_arrow' }}</mat-icon>{{ isPlaying(last.card) ? 'Pause' : 'Play' }}
               </button>
+              <a mat-button class="show-all" [attr.href]="last.link" (click)="$event.preventDefault()">Show all</a>
             </div>
           </article>
 
@@ -144,7 +180,7 @@
               @for (artist of artists; track artist.card.id) {
                 <a class="artist" href="" (click)="$event.preventDefault()" (pointerenter)="pointedTitle.set(artist.card.id)" (pointerleave)="pointedTitle.set(null)">
                   <lenzi-cover-art class="artist-art" round [src]="artist.card.cover" [name]="artist.card.title" [id]="artist.card.id" />
-                  <lenzi-marquee class="title" [running]="titleRuns(artist.card)">{{ artist.card.title }}</lenzi-marquee>
+                  <lenzi-marquee class="title" [running]="titleRuns(artist.card)" [asked]="pointedTitle() === artist.card.id">{{ artist.card.title }}</lenzi-marquee>
                   <span class="line">{{ artist.plays }} plays</span>
                 </a>
               }
@@ -153,7 +189,7 @@
 
           <!-- no panel behind it (lenzi, 2026-12-15: "no panel behind this") -->
           <section class="strip-block" aria-label="Playlists and albums">
-            <app-spowk-mosaic [layout]="stripLayout()" [sections]="strip" [edge]="edge()" [low]="low()" [fade]="fade()" [coverFit]="coverFit()" [titleMotion]="titleMotion()" />
+            <app-spowk-mosaic [layout]="stripLayout()" [sections]="strip" [edge]="edge()" [low]="low()" [fade]="fade()" [coverFit]="coverFit()" [titleMotion]="titleMotion()" [small]="small()" [arrows]="stripArrows()" />
           </section>
         </div>
 
@@ -170,7 +206,7 @@
               <ng-container *ngTemplateOutlet="cardsOf; context: { $implicit: playlists, edge: edge() }" />
             </div>
           } @else {
-            <app-spowk-mosaic class="lower" [layout]="lower" [sections]="mosaicSections" [edge]="edge()" [low]="low()" [fade]="fade()" [coverFit]="coverFit()" [titleMotion]="titleMotion()" />
+            <app-spowk-mosaic class="lower" [layout]="lower" [sections]="mosaicSections" [edge]="edge()" [low]="low()" [fade]="fade()" [coverFit]="coverFit()" [titleMotion]="titleMotion()" [small]="small()" />
           }
         }
 

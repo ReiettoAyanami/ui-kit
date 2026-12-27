@@ -1,0 +1,10 @@
+<div class="head">
+  <span class="title">{{ label() }}</span>
+  @if (page(); as page) {
+    <a class="page" [routerLink]="'/' + page">/{{ page }}</a>
+  }
+</div>
+<p class="about">{{ about() }}</p>
+<div class="control">
+  <ng-content />
+</div>

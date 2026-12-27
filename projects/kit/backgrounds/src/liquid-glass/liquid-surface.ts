@@ -4,8 +4,10 @@
 import { LenziGlassSurface, LenziLiquidGlassMaps, LenziLiquidGlassShape, largestShift, liquidGlassMaps, liquidGlassOutlineMaps } from './liquid-glass-maps';
 
 const SVG = 'http://www.w3.org/2000/svg';
-/** How many frames apart the glass looks at its corners again (about half a second). */
+/** How many frames apart the glass looks at its corners again (about half a second), when `check` is called each frame. */
 const RADIUS_FRAMES = 30;
+/** How often a glass looks at its corners again, ms (`look`): about twice a second, by a timer, never a frame. */
+export const LENZI_GLASS_LOOK_EVERY = 500;
 
 /**
  * Where the glass takes each pixel from, in px of the screen past the point it bends to (a tap: the map moved that far).
@@ -1039,6 +1041,15 @@ export class LenziLiquidSurface {
   check(): boolean {
     if (!this.svg || ++this.framesSinceRadius < RADIUS_FRAMES) return false;
     this.framesSinceRadius = 0;
+    return this.look();
+  }
+
+  /**
+   * Looks at its corners now (a timer calls it, about twice a second: `LENZI_GLASS_LOOK_EVERY`; lenzi, 2026-12-19,
+   * "lagga tutto": a frame asked for at every frame only to count to thirty). Says whether they changed.
+   */
+  look(): boolean {
+    if (!this.svg) return false;
     // the window went to a screen of another density, or the page was zoomed
     if (screenDensity(this.document) !== this.density) return true;
     // its corners, or its tint (a variable the app changed: the filter draws it), or the line on its edge (the kit's

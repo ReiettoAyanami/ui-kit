@@ -1,0 +1,8 @@
+.page {
+  padding: 60px 24px 16px;
+}
+
+.tile {
+  flex: none;
+  width: var(--tile);
+}

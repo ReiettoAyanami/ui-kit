@@ -1,15 +1,16 @@
 /* the faces of the title font proposals (spowk-fonts), for the home's picker: their latin letters */
-@import '@fontsource/fraunces/latin-800.css';
-@import '@fontsource/space-grotesk/latin-700.css';
-@import '@fontsource/inter/latin-800.css';
+@import '@fontsource/big-shoulders-display/latin-800';
+@import '@fontsource/unbounded/latin-800';
+@import '@fontsource/figtree/latin-800';
+@import '@fontsource/bodoni-moda/latin-800';
 
 /* Spowk's whole home, mockup: only the page's layout; every card, cover, frost, list and the bar are the kit's, the
-   accent cyan the kit's (.lenzi-accent-cyan), the scene behind the whole home Spowk's own. Laid out as a table. */
+   accent cyan the kit's (.lenzi-accent-cyan), the scene behind the whole home Spowk's own. Laid out as a table.
+   As wide as the main area, a fluid side (lenzi, 2026-12-20: "la prima pagina é ancora tutta impiccata nel centro"):
+   no middle column; 24 px up to 800 px (768 as before), 48 px from 1600; long words kept to their 80-90ch below. */
 .page {
   box-sizing: border-box;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 8px 24px 48px;
+  padding: 8px clamp(24px, 3vw, 48px) 48px;
 }
 
 .lead {
@@ -74,6 +75,9 @@
 /* ---- the whole home: Spowk's window, its scene behind ---- */
 .whole {
   display: grid;
+  /* never wider than the page: a picker too wide for a phone scrolls inside its own row (its segmented's scroller),
+     it does not widen the window and the page (2026-12-19: 544 px at 390) */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -92,6 +96,8 @@
 .pickers {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   gap: 12px;
 }
 
@@ -100,6 +106,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
   gap: 8px;
 }
 
@@ -160,7 +168,9 @@
 /* ---- Recently played, A: the most played two rows tall, the artists and the playlists beside ---- */
 .featured-grid {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  /* the hero five twelfths, as before, but never wider than 720 px: on a large screen the strip beside it takes the
+     rest (more of it showing), not a list of tracks a screen wide */
+  grid-template-columns: min(calc((100% - 16px) * 5 / 12), 720px) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   gap: 16px;
 }
@@ -172,6 +182,13 @@
   position: relative;
   grid-row: span 2;
   display: grid;
+  /* as tall as the mosaic beside it, never taller (lenzi, 2026-12-19: "fai che si allinea alla fine del mosaico e che
+     non si espanda cosí"): its size counts for nothing in the row, the tracks scroll in what is left */
+  contain: size;
+  min-height: 0;
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   align-content: start;
   gap: 12px;
   padding: 20px;
@@ -200,6 +217,8 @@
 }
 
 .hero-top {
+  color: inherit;
+  text-decoration: none;
   display: grid;
   grid-template-columns: 136px minmax(0, 1fr);
   align-items: end;
@@ -228,6 +247,23 @@
 .hero-by {
   font: var(--mat-sys-body-small);
   color: rgb(255 255 255 / 0.78);
+}
+
+/* every track there already, scrolling inside the panel, faded at its foot ("le canzoni ci sono giá tutte devi solo
+   scorrere") */
+.hero-tracks {
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 20px;
+  mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+  scrollbar-width: thin;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 /* the lists beside it: solid (lenzi: "the right ones be solid") */
@@ -339,14 +375,39 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* alone in its row: as tall as its first rows, the list not a scroller (a swipe on it moves the page); "Show all"
+     for the rest */
   .hero {
     grid-row: auto;
+    contain: none;
+  }
+
+  .hero-tracks {
+    overflow: visible;
+    padding-bottom: 0;
+    mask-image: none;
   }
 }
 
 @media (max-width: 599px) {
   .page {
     padding: 8px 12px 32px;
+  }
+
+  /* a segmented's scroller reaches 16 px past it (room for its capsule and focus ring), more than the page's 12 px
+     side: the row and its pickers take the page's sides (out to the screen's edges), the pickers 16 px in, so that room
+     is inside both boxes and on the screen; the pickers stay where they were, 4 px further in */
+  .whole-head {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+
+  .pickers {
+    box-sizing: border-box;
+    flex: 0 0 calc(100% + 24px);
+    max-width: none;
+    margin-inline: -12px;
+    padding-inline: 16px;
   }
 
   .section-title {

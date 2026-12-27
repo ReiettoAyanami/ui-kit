@@ -1,7 +1,18 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, inject, input, signal } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
-import { LenziCardEdge, LenziCardFade, LenziCardLow, LenziCardTitleMotion, LenziCoverFit, LenziMediaCard, lenziSeedOf } from '@lenzi/ui-kit/media';
+import { Component, DOCUMENT, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal } from '@angular/core';
+import {
+  LenziCardEdge,
+  LenziCardFade,
+  LenziCardLow,
+  LenziCardSmall,
+  LenziCardTitleMotion,
+  LenziCoverFit,
+  LenziMediaCard,
+  LenziMediaStrip,
+  LenziMediaStripItem,
+  LenziStripArrows,
+  lenziSeedOf,
+} from '@lenzi/ui-kit/media';
 
 import { Card, byLine } from '../../spowk-home-full-page/spowk-gateway-data';
 import { SpowkPlayback } from '../../spowk-home-full-page/spowk-playback';
@@ -12,11 +23,85 @@ import { SpowkPlayback } from '../../spowk-home-full-page/spowk-playback';
  * un po'"), its pattern again every 8 cards; and that strip with no low cell (`strip-tall`, 7 cards a page, every cell
  * taller than wide: lenzi, 2026-12-15, the low cards "mostrano troppo poco l'immagine").
  */
+/**
+ * How many blurs Spowk's cards' frost has: one, B on /spowk-frost-cost (lenzi, 2026-12-20: "get the least costing one",
+ * its GPU the lowest of the four at 1280 and 390 px); the kit card's `frostLayers`, none apart while a card does not play.
+ */
+export const SPOWK_FROST_LAYERS = 1;
+
 export type SpowkMosaicLayout = 'bento' | 'playing' | 'collage' | 'strip' | 'strip-tall';
 
 export interface SpowkMosaicSection {
   title: string;
   cards: readonly Card[];
+}
+
+/**
+ * B's cells keep the size they have on a laptop at every width (lenzi, 2026-12-20: "Troppo grandi le schede"): about
+ * 262 px wide (the gap 12), 200 tall; a wider mosaic has more columns, never larger cards. 4 columns at the least (a
+ * laptop, 768 px, a phone's 2 are its CSS's).
+ */
+export const SPOWK_CELL_WIDTH = 262;
+export const SPOWK_CELL_GAP = 12;
+export const SPOWK_MIN_COLUMNS = 4;
+/** Its rows: 3 (4 or 5 columns), 2 from 6 columns on, so a section is never taller than on a laptop. */
+export function spowkPlayingRows(columns: number): number {
+  return columns >= 6 ? 2 : 3;
+}
+/** The cards made wide when a section has too few to fill its rows otherwise: after the one of before (6th), spread. */
+const WIDE_ORDER = [5, 2, 7, 3, 6, 4, 1, 8, 9, 10, 11];
+
+export interface SpowkPlayingCell<T> {
+  card: T;
+  big: boolean;
+  wide: boolean;
+}
+
+/**
+ * Whether cells placed as the browser places them (`grid-auto-flow: dense`: each, in order, in the first place from the
+ * top left where it fits) fill that many columns and rows exactly: no hole, no row more.
+ */
+function fills(cells: readonly SpowkPlayingCell<unknown>[], columns: number, rows: number): boolean {
+  const taken = Array.from({ length: rows }, () => new Array<boolean>(columns).fill(false));
+  for (const cell of cells) {
+    const [w, h] = cell.big ? [2, 2] : cell.wide ? [2, 1] : [1, 1];
+    let placed = false;
+    for (let r = 0; r + h <= rows && !placed; r++) {
+      for (let c = 0; c + w <= columns && !placed; c++) {
+        let free = true;
+        for (let y = r; y < r + h && free; y++) for (let x = c; x < c + w && free; x++) free = !taken[y]![x];
+        if (!free) continue;
+        for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) taken[y]![x] = true;
+        placed = true;
+      }
+    }
+    if (!placed) return false;
+  }
+  return taken.every((row) => row.every(Boolean));
+}
+
+/**
+ * B's cells for a section on that many columns: the big one (2 by 2) first, one wide (2 by 1, the 6th), the rest small,
+ * as many cards as fill its rows exactly (columns × rows − 4); a section with fewer (the catalog's 8) fills them with
+ * more wide ones instead. Null when its cards cannot fill them with no hole.
+ */
+export function spowkPlayingCells<T>(cards: readonly T[], columns: number): SpowkPlayingCell<T>[] | null {
+  const rows = spowkPlayingRows(columns);
+  const total = columns * rows;
+  const shown = cards.slice(0, total - 4);
+  const wides = new Set(WIDE_ORDER.filter((i) => i < shown.length).slice(0, Math.max(1, total - 3 - shown.length)));
+  const cells = shown.map((card, i) => ({ card, big: i === 0, wide: wides.has(i) }));
+  return fills(cells, columns, rows) ? cells : null;
+}
+
+/**
+ * How many columns a mosaic B as wide as that has, for sections of so many cards: the nearest to cells of 262 px (4 at
+ * the least), else the nearest to it whose cells every section fills with no hole; 4 if none.
+ */
+export function spowkPlayingColumns(width: number, counts: readonly number[]): number {
+  const ideal = Math.max(SPOWK_MIN_COLUMNS, Math.round((width + SPOWK_CELL_GAP) / (SPOWK_CELL_WIDTH + SPOWK_CELL_GAP)));
+  const tries = [ideal, ideal - 1, ideal + 1, ideal - 2, ideal + 2].filter((columns) => columns >= SPOWK_MIN_COLUMNS);
+  return tries.find((columns) => counts.every((n) => spowkPlayingCells(Array.from({ length: n }, (_, i) => i), columns))) ?? SPOWK_MIN_COLUMNS;
 }
 
 /** A's and C's patterns, 8 cards: the cells' names (their places are in the CSS, a computer's and a phone's). */
@@ -30,10 +115,10 @@ const BENTO_AREAS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
  */
 @Component({
   selector: 'app-spowk-mosaic',
-  imports: [LenziMediaCard, MatIconModule, NgTemplateOutlet],
+  imports: [LenziMediaCard, LenziMediaStrip, LenziMediaStripItem, NgTemplateOutlet],
   templateUrl: './spowk-mosaic.html',
   styleUrl: './spowk-mosaic.css',
-  host: { '[attr.data-mosaic]': 'layout()' },
+  host: { '[attr.data-mosaic]': 'layout()', '[style.--spowk-playing-columns]': "layout() === 'playing' ? columns() : null" },
 })
 export class SpowkMosaic {
   readonly layout = input.required<SpowkMosaicLayout>();
@@ -48,11 +133,18 @@ export class SpowkMosaic {
   readonly coverFit = input<LenziCoverFit>('center');
   /** When its cards' titles too long slide (the kit card's `titleMotion`; the Title marquee page's choice). */
   readonly titleMotion = input<LenziCardTitleMotion>('always');
+  /** Where a small low card's title goes (the kit card's `small`; the Spowk small titles page's proposals). */
+  readonly small = input<LenziCardSmall>('beside');
+  /** Its cards' frost, how many blurs (the kit card's `frostLayers`, `restLayers`): as chosen, `SPOWK_FROST_LAYERS`, when not said. */
+  readonly frostLayers = input(SPOWK_FROST_LAYERS);
+  readonly restLayers = input<number | null>(null);
   /**
    * The strip's pages: as chosen (`peek`, 790 px, wider than a narrow column: the rest cut at its edge, there by
    * scrolling), or A's same pattern as wide as the strip (`fit`, a proposal on the catalog's Spowk strip edge page).
    */
   readonly stripFit = input<'peek' | 'fit'>('peek');
+  /** Where the strip's arrows are (the kit strip's `arrows`; the Spowk arrows page's proposals, as now until chosen). */
+  readonly arrows = input<LenziStripArrows>('over');
 
   protected readonly playback = inject(SpowkPlayback);
   protected readonly audio = this.playback.audio;
@@ -61,42 +153,23 @@ export class SpowkMosaic {
   /** B: the big card of each section, by its title: the last one played there. */
   protected readonly big = signal<Record<string, string>>({});
   private readonly document = inject(DOCUMENT);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-
-  /**
-   * The strip: an arrow where there is more of it, instead of its scroll bar (lenzi, 2026-12-15: "metti una > al posto
-   * dello scroll se è sotto un certo x"): ">" while it is short of its end, "<" once it has moved on; by section.
-   */
-  protected readonly ends = signal<Record<string, { before: boolean; after: boolean }>>({});
+  /** B: how wide it is (measured, only for B), its columns from that. */
+  private readonly width = signal(0);
+  protected readonly columns = computed(() => spowkPlayingColumns(this.width(), this.sections().map((section) => section.cards.length)));
 
   constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
-      const strips = () => Array.from(this.host.querySelectorAll<HTMLElement>('.strip'));
-      const all = () => strips().forEach((strip) => this.measure(strip));
-      all();
-      const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(all) : null;
-      strips().forEach((strip) => observer?.observe(strip));
-      destroyRef.onDestroy(() => observer?.disconnect());
+      const Observer = this.document.defaultView?.ResizeObserver;
+      if (!Observer) return;
+      const seen = new Observer(([entry]) => {
+        const width = Math.round(entry!.contentRect.width);
+        if (width !== this.width()) this.width.set(width);
+      });
+      seen.observe(host);
+      destroyRef.onDestroy(() => seen.disconnect());
     });
-  }
-
-  /** Where a strip is: anything before it, anything after it (its section's title on it). */
-  protected measure(strip: EventTarget | null): void {
-    if (!(strip instanceof HTMLElement)) return;
-    const end = strip.scrollWidth - strip.clientWidth;
-    const ends = { before: strip.scrollLeft > 1, after: strip.scrollLeft < end - 1 };
-    const key = strip.dataset['section'] ?? '';
-    const was = this.ends()[key];
-    if (was?.before !== ends.before || was?.after !== ends.after) this.ends.update((all) => ({ ...all, [key]: ends }));
-  }
-
-  /** On or back along a strip by about a page (most of what shows). */
-  protected scroll(button: HTMLElement, direction: -1 | 1): void {
-    const strip = button.parentElement?.querySelector<HTMLElement>('.strip');
-    if (!strip) return;
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    strip.scrollBy({ left: direction * strip.clientWidth * 0.85, behavior: still ? 'auto' : 'smooth' });
   }
 
   protected bentoArea(index: number): string {
@@ -109,6 +182,13 @@ export class SpowkMosaic {
     const pages: Card[][] = [];
     section.cards.forEach((card, i) => (pages[Math.floor(i / size)] ??= []).push(card));
     return pages;
+  }
+
+  /** B: the section's cells on its columns, the big one first. */
+  protected cellsOf(section: SpowkMosaicSection): SpowkPlayingCell<Card>[] {
+    const cards = this.bigFirst(section);
+    // a section too small for any of them: all its cards, the 6th wide, as before
+    return spowkPlayingCells(cards, this.columns()) ?? cards.map((card, i) => ({ card, big: i === 0, wide: i === 5 }));
   }
 
   /** B: the section's cards, the big one first. */
@@ -133,7 +213,9 @@ export class SpowkMosaic {
     if (this.layout() !== 'playing' || this.big()[section.title] === card.id) return;
     const grow = () => this.big.update((big) => ({ ...big, [section.title]: card.id }));
     const doc = this.document as Document & { startViewTransition?: (update: () => void) => unknown };
-    if (doc.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) doc.startViewTransition(grow);
+    // the page's own window (none in a server, no matchMedia in a test's jsdom: then it grows at once, no transition)
+    const still = this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
+    if (doc.startViewTransition && !still) doc.startViewTransition(grow);
     else grow();
   }
 }

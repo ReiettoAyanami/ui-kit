@@ -1,0 +1,99 @@
+/* Spowk's colours from the Play, mockup: the page as the other Spowk mockups, a stage for each proposal. */
+.page {
+  box-sizing: border-box;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 24px 32px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 56px;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+
+.choose {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.note {
+  max-width: 90ch;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* the stage: Spowk's window in small, its surface tinted by the album playing (B), its accent the album's */
+.stage {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--lenzi-panel-radius);
+  background-color: var(--mat-sys-surface-container-lowest);
+}
+
+.stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+}
+
+.stage-title {
+  margin: 0;
+  font-family: var(--lenzi-font-title);
+  font-size: 28px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.now {
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+}
+
+.reset {
+  margin-left: auto;
+}
+
+/* four cards in a row, two on a phone: aligned, as a table */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 700px) {
+  .stage {
+    padding: 16px;
+  }
+
+  .stage-title {
+    font-size: 22px;
+  }
+
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

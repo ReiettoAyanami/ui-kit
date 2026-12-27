@@ -16,6 +16,10 @@ mostra sulla card una piccola barra dinamica").
 
 - **4 by 5, corners 20, the cover all over it, sharp** (`LenziCoverArt`; the Type cover when there is none, without its
   name). **No sign in a corner, no box at the foot.**
+- **A very light shadow under it** (lenzi, 2026-12-22, taking it off Spowk's titles: "mettila, moltoooo leggera alle
+  card"): one, `0 2px 6px`, black at `--lenzi-card-shadow` (24 %), just seen on a dark page. It never moves nor grows (the
+  lift carries it) and reaches 8 px at most, what a `LenziMediaStrip` leaves round its cards: another scroller must
+  leave as much.
 - **From the title down, the home's frost** (`LenziFrost`, the same piece as the catalog's home: blurred Strong, the
   light dark tint, the static grain). **Its top edge is the line**, at the title's height: above it the cover sharp,
   under it the title large and one line, its kind and who made it ("Album, The Authors"; never joined by "·").
@@ -40,7 +44,8 @@ mostra sulla card una piccola barra dinamica").
   wave on the frost's edge always, fading in and out at its ends.
 - **Play** sits at the end of that line and becomes **Pause** during playback. Its fill, icon and focus ring
   follow this card's own `LenziAlbumPalette` even while another album colours the page (lenzi, 2026-12-15).
-  Greyscale artwork keeps neutral tones. A missing, unreadable or transparent picture uses the theme's cyan.
+  Greyscale artwork keeps neutral tones. No picture, or one that does not load: its Type cover's tones (from its
+  `id`, else its `title`). A picture that loads but cannot be read (no CORS), or a transparent one: the theme's cyan.
 - **Playing, the player bar's wave on the edge**, alive with the sound (`LenziSoundWave`, white), its played bars how
   far it is: the same in `progress`, `wave` and `soft` (`dots` keeps it at the foot, `outline` has none).
 - **A low card shows its cover** (`low`, 180 px tall or less (never a mosaic's 200 px cell), a mosaic's wide and short cell; lenzi, 2026-12-15: "questi
@@ -52,15 +57,32 @@ mostra sulla card una piccola barra dinamica").
   netta così", then "il blur deve sì arrivare alla stessa altezza, ma il blur deve essere meno netto"; proposals on the
   catalog's Spowk card fade page): `short`, the home's mask (as it was); `soft`, the same 40 px on an ease curve;
   `progressive`, the same 40 px, the blur itself growing (`LenziFrost` `curve="progressive"`). The same for a small
-  square's frost round Play. `eased` (80 px) and `hero` (100 px) start higher: kept, not the home's.
+  square's frost round Play. `eased` (80 px) and `hero` (100 px) start higher: kept, not the home's. Then the deep ones
+  (lenzi, 2026-12-15: "i blur sono ancora dei muri"; "abbassa i blur per permetter che si veda l'immagine", "non
+  esagerato troppo"), as high again, no wall: the blur grows from nothing at the frost's top (`LenziFrost`
+  `curve="deep"`, six blurs, an S curve) and is whole at half (`half`) or two thirds (`two-thirds`) of the frost;
+  `late-tint`, two thirds, its tint and grain later still; their blur about a third less than the home's (38 px; 32
+  px `two-thirds-light`), the tint and grain lighter, the words on a soft text shadow so they read on a light cover.
+  Round Play the same, as far out, whole only near Play. Then the even ones (lenzi, 2026-12-19: "la fine del blur, la
+  sfumatura dello stesso e quanto questa é netta devono essere le stesse, troppo netta, sarebbe da scurire un
+  pelissimo"; `LenziFrost` `even`): blur, grain and tint on one smoother S from the frost's top, whole at four fifths of
+  it, a hair darker (tint 0.19): `even`; `dissolve`, its grain as specks; `haze`, its tint the album's own
+  (`--lenzi-album-tint`, half of it).
 - **Its cover in a cell not square** (`coverFit`, the kit cover art's `fit`; lenzi, 2026-12-15: "le foto si tagliano
   male"): cut round its middle (`center`), round where its detail is (`focus`), or all of it over a blurred copy of
   itself (`whole`).
 - **A small square** (220 px or less both ways, a mosaic's small cell) **has its frost round from Play** (lenzi,
   2026-12-15: "un radiale dal che parte dal play"): whole round Play and the words, fading to the top left on an ease
   curve, the cover showing above (`LenziFrost` `from="play"`). Only as `low` frost.
+- **A small low card's title** (200 px wide or less, 180 px tall or less: a phone's mosaic cells) had 30 to 90 px beside
+  Play at 390 px, a bit of a word at a time (2026-12-17; `small`, proposals on the catalog's Spowk small titles page,
+  until lenzi chooses): `beside`, as before; `corner`, Play 28 px at the top right, the title the whole width;
+  `stacked`, the title on its own line, Play's row under it, the dots fading under Play; `cramped`, `stacked` only under
+  120 px wide.
 - A tap on the card opens it (`opened`); Play is apart (`toggled`), its tap never reaches the card.
 - Laid out in a grid of equal columns, aligned like a table (never staggered).
+- **Far off the screen it is not laid out nor drawn** (`content-visibility: auto`; lenzi, 2026-12-19: "lagga tutto"):
+  its size is always its cell's, never its content's. Its frost does the same nearer (`LenziFrost`, `LENZI_FROST_NEAR`).
 
 ## API
 
@@ -74,7 +96,12 @@ mostra sulla card una piccola barra dinamica").
 | input | `playing` | `boolean` | `false` | it plays now |
 | input | `peaks`, `level` | | | what plays's loudness along it and now (the wave) |
 | input | `fill` | `boolean` | `false` | as large as its cell (a mosaic's), not 4 by 5 |
-| input | `titleMotion` | `'always' \| 'hover' \| 'playing'` | `'always'` | when its title, one line (`LenziMarquee`), slides if too long (lenzi, 2026-12-15: "testo scorrevole su una sola linea con fade ambo i lati"; never "…") |
+| input | `titleMotion` | `'always' \| 'hover' \| 'playing'` | `'always'` | when its title, one line (`LenziMarquee`), slides if too long; `always` with reduced motion too (2026-12-21) (lenzi, 2026-12-15: "testo scorrevole su una sola linea con fade ambo i lati"; never "…") |
+| input | `small` | `'beside' \| 'corner' \| 'stacked' \| 'cramped'` | `'beside'` | where a small low card's title goes (Rules) |
+| input | `frostLayers` | `number` | `1` | how many blurs its frost is drawn with (`LenziFrost`'s `layers`): one, lenzi's choice (2026-12-20) |
+| input | `restLayers` | `number \| null` | `null` | while it does not play, that many instead (the whole frost only on the card that plays) |
+| input | `fade` | `'short' \| 'soft' \| 'progressive' \| 'eased' \| 'hero' \| 'half' \| 'two-thirds' \| 'two-thirds-light' \| 'late-tint' \| 'even' \| 'dissolve' \| 'haze'` | `'short'` | how its frost comes in (the deep ones: no wall, lighter, see Rules) |
+| variable | `--lenzi-card-shadow` | percent | `24%` | how dark its shadow is (global, the Variables page) |
 | output | `opened` | `void` | | the card tapped |
 | output | `toggled` | `void` | | Play or Pause pressed |
 

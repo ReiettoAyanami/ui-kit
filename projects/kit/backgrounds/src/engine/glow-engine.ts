@@ -67,8 +67,8 @@ export interface GlowLayers {
   /** How much of the lamps' glow a shadow takes away, 0..1; not said: the frame's (the page's `--lenzi-shadow`). */
   shadowAmount?: number;
   /**
-   * Solid things into the finished picture, before glass blurs it (so glass shows them): one fullscreen pass that
-   * writes every pixel. `blurred` is the picture itself there. False: nothing drawn, the picture stays.
+   * Solid things into the finished picture, before glass blurs it (so glass shows them): a pass that writes
+   * every pixel (`under` and `within`: only the parts it has). `blurred` is the picture itself there. False: nothing drawn, the picture stays.
    */
   solids?(inputs: GlowSurfaceInputs): boolean;
   /**
@@ -76,6 +76,16 @@ export interface GlowLayers {
    * is no surface). The engine binds the target first. False: nothing drawn, the picture stays.
    */
   surfaces?(inputs: GlowSurfaceInputs): boolean;
+  /** Whether the surfaces read the picture blurred (`GlowSurfaceInputs.blurred`) now; not said: they do. No: it is not made. */
+  frosts?(): boolean;
+}
+
+/** A part of the space, CSS px. */
+interface EnginePart {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
 }
 
 /** What one frame looks like. */
@@ -231,11 +241,34 @@ void main() {
   color = vec4(c + (hash(gl_FragCoord.xy) - 0.5) * dither / 255.0, 1.0);
 }`;
 
+/** All the engine draws into for one size of its picture. */
+interface EngineTargets {
+  scene: [Target | null, Target | null];
+  bloom: Target[];
+  near: Target | null;
+  final: Target | null;
+  surfaced: Target | null;
+  solided: Target | null;
+  blurs: Target[];
+  lightTarget: Target | null;
+}
+
 export class GlowEngine {
   /** The space the scene is drawn in, in CSS px, and how many device px one of them is. */
   cssWidth = 1;
   cssHeight = 1;
   scale = 1;
+  /**
+   * How many of the glow's halvings are skipped, the scene drawn that much smaller to begin with (0: whole, none). The
+   * glow is as wide and as strong as the whole picture's: only the detail is less (under a blur that hides it).
+   */
+  private skipped = 0;
+  /** What a blur over the whole picture almost hides is left out of the scene (`seenThroughFrost`). */
+  least = false;
+  /** Skipping: the glow's halvings that were skipped, all in one, over the wider ones. */
+  private near: Target | null = null;
+  /** The targets of the other detail, whole or halved, kept: going back to it makes none, so no frame is late for it. */
+  private other: EngineTargets | null = null;
 
   private readonly float: boolean;
   private scene: [Target | null, Target | null] = [null, null];
@@ -309,6 +342,11 @@ export class GlowEngine {
     return this.float;
   }
 
+  /** Its pictures have all their detail; false: drawn small, for a blur over all of them (`resize`). */
+  get whole(): boolean {
+    return this.skipped === 0;
+  }
+
   /** The canvas's size, device px. */
   get pixelWidth(): number {
     return this.canvas.width;
@@ -354,6 +392,12 @@ export class GlowEngine {
     this.gl.viewport(0, 0, target.width, target.height);
   }
 
+  /** Draws from now on onto the canvas itself, all of it. */
+  private ontoScreen(): void {
+    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
+    this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+  }
+
   /** A texture for a sampler of a program, on a texture unit. */
   useTexture(program: WebGLProgram, name: string, texture: WebGLTexture, unit: number): void {
     const gl = this.gl;
@@ -396,6 +440,52 @@ export class GlowEngine {
   }
 
   /**
+   * Before a pass that draws only some parts of a picture (`within`): the picture as it is, under them, into the target
+   * bound now. Not when the parts are nearly all of it: then `within` draws all of it. Leaves another program in use.
+   */
+  under(picture: WebGLTexture, parts: readonly EnginePart[]): void {
+    if (this.nearlyAll(parts)) return;
+    const gl = this.gl;
+    gl.useProgram(this.copy);
+    this.useTexture(this.copy, 'source', picture, 0);
+    gl.uniform1f(this.uniform(this.copy, 'gain'), 1);
+    this.fullscreen();
+  }
+
+  /**
+   * Draws with the program in use only where the parts are (CSS px of the space); where two overlap it is drawn twice only
+   * if they are drawn over (blending off): blending on, their box is drawn once.
+   */
+  within(parts: readonly EnginePart[]): void {
+    if (this.nearlyAll(parts)) return this.fullscreen();
+    if (!parts.length) return;
+    const gl = this.gl;
+    const { width, height } = this.canvas;
+    const once = gl.isEnabled(gl.BLEND) && parts.length > 1;
+    const drawn = once
+      ? [parts.reduce((a, b) => ({ left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) }))]
+      : parts;
+    gl.enable(gl.SCISSOR_TEST);
+    for (const part of drawn) {
+      const left = Math.max(0, Math.floor(part.left * this.scale));
+      const right = Math.min(width, Math.ceil(part.right * this.scale));
+      // the first row of WebGL is the bottom one
+      const bottom = Math.max(0, Math.floor(height - part.bottom * this.scale));
+      const top = Math.min(height, Math.ceil(height - part.top * this.scale));
+      if (right <= left || top <= bottom) continue;
+      gl.scissor(left, bottom, right - left, top - bottom);
+      this.fullscreen();
+    }
+    gl.disable(gl.SCISSOR_TEST);
+  }
+
+  /** Whether parts cover so much of the picture that drawing all of it costs no more. */
+  private nearlyAll(parts: readonly EnginePart[]): boolean {
+    const area = parts.reduce((sum, part) => sum + (part.right - part.left) * (part.bottom - part.top), 0);
+    return area > 0.85 * this.cssWidth * this.cssHeight;
+  }
+
+  /**
    * While a scene draws its light (`draw`): whether what it draws now is a lamp's light, the light a shadow takes from.
    * On, a shader writes it twice: as light (location 0) and as the lamps' light alone (location 1: its r + g + b in red,
    * and its alpha, so a lamp that covers what is under it covers both). Off again after: the rest of the light (the
@@ -406,19 +496,55 @@ export class GlowEngine {
     gl.drawBuffers(on ? [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1] : [gl.COLOR_ATTACHMENT0]);
   }
 
-  /** The canvas's size in CSS px, and how many device px one of them is: the targets follow. */
-  resize(cssWidth: number, cssHeight: number, scale: number): void {
+  /** The canvas it draws on: its last picture can be read until the browser shows it. */
+  get picture(): HTMLCanvasElement {
+    return this.canvas;
+  }
+
+  /**
+   * The canvas's size in CSS px, and how many device px one of them is: the targets follow. `skipped`: drawn that many
+   * times halved, without the glow's first halvings (see there), and without the noise against steps (a blur has none).
+   */
+  resize(cssWidth: number, cssHeight: number, whole: number, skipped = 0): void {
+    const scale = whole / 2 ** skipped;
     const width = Math.max(2, Math.round(cssWidth * scale));
     const height = Math.max(2, Math.round(cssHeight * scale));
     this.cssWidth = Math.max(1, cssWidth);
     this.cssHeight = Math.max(1, cssHeight);
     this.scale = scale;
-    if (this.canvas.width === width && this.canvas.height === height && this.final) return;
+    if (this.canvas.width === width && this.canvas.height === height && this.skipped === skipped && this.final) return;
     this.canvas.width = width;
     this.canvas.height = height;
+    // more or less detail: what stays of the last picture (trails) goes on in the new one
+    const last = this.final && this.skipped !== skipped ? this.held() : null;
+    if (last) {
+      const kept = this.other;
+      this.other = last;
+      this.skipped = skipped;
+      if (kept && kept.final?.width === width && kept.final.height === height) Object.assign(this, kept);
+      else {
+        this.freeAll(kept);
+        this.makeTargets(width, height, skipped);
+      }
+      this.into(this.scene[0]!);
+      this.gl.disable(this.gl.BLEND);
+      this.lampLight(true);
+      this.trail(last.scene[0]!, 1);
+      this.lampLight(false);
+      return;
+    }
     this.freeTargets();
+    this.skipped = skipped;
+    this.makeTargets(width, height, skipped);
+  }
+
+  private makeTargets(width: number, height: number, skipped: number): void {
+    this.bloom = [];
+    this.near = null;
+    this.blurs = [];
     this.scene = [this.sceneTarget(width, height), this.sceneTarget(width, height)];
-    for (let level = 1; level <= BLOOM_LEVELS; level++) {
+    if (skipped > 0) this.near = this.target(width, height, this.float);
+    for (let level = 1; level <= BLOOM_LEVELS - skipped; level++) {
       const w = width >> level;
       const h = height >> level;
       if (w < 2 || h < 2) break;
@@ -488,42 +614,62 @@ export class GlowEngine {
       this.into(this.bloom[level - 1]!);
       this.kawase(this.up, this.bloom[level]!, 1, wide);
     }
-    for (let level = 0; level < this.bloom.length; level++) weight += wide ** level;
+    const skipped = this.near ? this.skipped : 0;
+    for (let level = 0; level < this.bloom.length + skipped; level++) weight += wide ** level;
+    if (this.near) {
+      // the halvings not made are the scene itself, already as small: their weights together, then the wider ones
+      let own = 0;
+      for (let level = 0; level < skipped; level++) own += wide ** level;
+      this.into(this.near);
+      gl.blendColor(own, own, own, own);
+      gl.blendFunc(gl.CONSTANT_COLOR, gl.ZERO);
+      this.kawase(this.downLamps, current, 0, 1, current.textures[1]);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      if (this.bloom[0]) this.kawase(this.up, this.bloom[0], 1, wide ** skipped);
+    }
     gl.disable(gl.BLEND);
     // the same glow in all, however wide: `halo` spreads it, `glow` is how much there is
     const strength = (frame.glow * GLOW) / Math.max(1, weight);
-    const bloom = this.bloom[0] ?? current;
+    const bloom = this.near ?? this.bloom[0] ?? current;
     const deepest = this.bloom[this.bloom.length - 1] ?? current;
 
     // 3. on the base colour, the glow darkened where something solid stops the light
     this.into(this.final);
     const shadow = layers.shadow?.() ?? null;
-    this.compose(current, bloom, frame, frame.core, strength, 1, 1, shadow, shadow ? (layers.shadowAmount ?? frame.shadow ?? 0.6) : 0);
+    this.compose(current, bloom, frame, frame.core, strength, skipped ? 0 : 1, 1, shadow, shadow ? (layers.shadowAmount ?? frame.shadow ?? 0.6) : 0);
 
     // 3½. the scene's surfaces over the picture (glass, solid): from the picture, the picture blurred as glass
     // blurs, and the light alone
     let picture = this.final;
     // what reaches a place from all around: a wide halving, but not the widest (a few pixels, it shows its steps)
-    const ambient = this.bloom[Math.min(AMBIENT_LEVEL, this.bloom.length - 1)] ?? current;
+    const ambient = this.bloom[Math.max(0, Math.min(AMBIENT_LEVEL - skipped, this.bloom.length - 1))] ?? current;
     const light = { light: bloom.texture, ambient: ambient.texture, ambientSize: [ambient.width, ambient.height] as [number, number], lightGain: strength, core: frame.core };
     // the solid things first, into the picture: glass shows them blurred through itself
     if (layers.solids) {
       this.into(this.solided);
       if (layers.solids({ ...light, picture: picture.texture, blurred: picture.texture })) picture = this.solided;
     }
+    let onScreen = false;
     if (layers.surfaces) {
-      const blurred = this.blurred(picture, GLASS_BLUR * this.scale);
-      this.into(this.surfaced);
-      if (layers.surfaces({ ...light, picture: picture.texture, blurred: blurred.texture })) picture = this.surfaced;
+      const blurred = layers.frosts?.() === false ? picture : this.blurred(picture, GLASS_BLUR * this.scale);
+      // the last pass of all, with no blur over it: straight to the screen, no copy after
+      const last = frame.blur * this.scale < 0.5;
+      if (last) this.ontoScreen();
+      else this.into(this.surfaced);
+      if (layers.surfaces({ ...light, picture: picture.texture, blurred: blurred.texture })) {
+        if (last) onScreen = true;
+        else picture = this.surfaced;
+      }
     }
 
-    // 4. the blur of the finished picture
-    const shown = this.blurred(picture, frame.blur * this.scale);
+    if (!onScreen) {
+      // 4. the blur of the finished picture
+      const shown = this.blurred(picture, frame.blur * this.scale);
 
-    // 5. the screen
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-    this.blit(this.copy, shown, 1);
+      // 5. the screen
+      this.ontoScreen();
+      this.blit(this.copy, shown, 1);
+    }
 
     // 6. the light of the whole picture, very small: what the page's lit surfaces take
     this.into(this.lightTarget);
@@ -747,10 +893,25 @@ export class GlowEngine {
     return target;
   }
 
+  /** The targets in use now, as one. */
+  private held(): EngineTargets {
+    const { scene, bloom, near, final, surfaced, solided, blurs, lightTarget } = this;
+    return { scene, bloom, near, final, surfaced, solided, blurs, lightTarget };
+  }
+
+  private freeAll(targets: EngineTargets | null): void {
+    if (!targets) return;
+    const { scene, bloom, near, final, surfaced, solided, blurs, lightTarget } = targets;
+    for (const target of [...scene, ...bloom, near, final, surfaced, solided, ...blurs, lightTarget]) this.freeTarget(target);
+  }
+
   private freeTargets(): void {
-    for (const target of [...this.scene, ...this.bloom, this.final, this.surfaced, this.solided, ...this.blurs, this.lightTarget]) this.freeTarget(target);
+    this.freeAll(this.held());
+    this.freeAll(this.other);
+    this.other = null;
     this.scene = [null, null];
     this.bloom = [];
+    this.near = null;
     this.final = null;
     this.surfaced = null;
     this.solided = null;

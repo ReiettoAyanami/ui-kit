@@ -1,0 +1,128 @@
+/* Spowk's frost cost, mockup: the page round the strips (as on /spowk-fade), and beside each its frost's edge close up. */
+.page {
+  box-sizing: border-box;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 8px 24px 32px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 24px;
+}
+
+.parts .on {
+  background-color: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 56px;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+
+.choose {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.picked {
+  color: var(--mat-sys-primary);
+}
+
+.note {
+  max-width: 90ch;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 24px;
+}
+
+.stage {
+  min-width: 0;
+}
+
+/* where the frost comes in, close up, on three covers: each a card 240 px wide, three times as large, only round its
+   frost's top edge and the title's start */
+.lenses {
+  display: grid;
+  gap: 8px;
+}
+
+.lens {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.zoom {
+  position: relative;
+  width: 300px;
+  height: 240px;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.zoom lenzi-media-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 240px;
+  transform: translate(-210px, -450px) scale(3);
+  transform-origin: 0 0;
+}
+
+.lens figcaption {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* the bar H at the page's foot, always in reach */
+.dock {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: grid;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+@media (max-width: 899px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 24px;
+  }
+}

@@ -15,3 +15,5 @@
 - A scene that is a desktop wallpaper (or anywhere nothing has the focus): `[pauseUnfocused]="false"`, else it shows a
   still frame. In the catalog its link with `&wallpaper` does it (24 pictures a second, `adapt` on). Leave it on in a
   page: a window in the background stops costing.
+- Its glass and solid passes are drawn only where those objects are (`partsOf`, 2026-12-21): glass that covers the whole
+  window costs the whole window. A new pass over the picture goes through the engine's `under` and `within`.

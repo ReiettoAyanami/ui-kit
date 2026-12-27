@@ -78,12 +78,14 @@ export const SITE = [
   { path: 'player-spacing', title: 'Player spacing', mockup: "Spowk's bar spaced up and down three ways, its lines measured; the lyrics' window on hover." },
   // H perfected, a page of its own (lenzi, 2026-12-11: "the h let's make me a page")
   { path: 'player-h', title: 'Player H', mockup: "Spowk's bar H perfected: H as chosen and H refined, each measured." },
+  // the bar as wide as the page's content (lenzi, 2026-12-20: "la prima pagina é ancora tutta impiccata nel centro")
+  { path: 'player-wide', title: 'Player wide', mockup: "Spowk's bar as wide as the page's content, its room on a wide screen: the wave growing, the wave under the controls, or all of it held in the middle." },
   // Spowk's home, a section at a time (lenzi, 2026-12-11: "let's make some mockups for the homepage ... we gotta do
   // something to replace not existing images and rework the individual tabs a bit"; "lo dividerei a sezioni: Una
   // sezione sopra con i Recently played"; laid out as a table, never staggered)
   { path: 'spowk-recent', title: 'Spowk recently played', mockup: "Spowk's home, its Recently played: the most played with two lists beside, a table, resume cards." },
   // The comparison under C has its own choice, independent of the layout at the top of Recently played.
-  { path: 'spowk-resume', title: 'Spowk resume cards', mockup: 'Resume cards for the library with initials or miniature scenes on playlists without a cover.' },
+  { path: 'spowk-resume', title: 'Spowk resume cards', mockup: 'Resume cards for the library on playlists without a cover: initials, miniature scenes, or the card of the rest of the home.' },
   { path: 'spowk-covers', title: 'Spowk covers', mockup: "What stands for a missing cover on Spowk's home: a monogram, four of its own, a type cover." },
   { path: 'spowk-cards', title: 'Spowk cards', mockup: "Spowk's home's card: caption, tinted, frosted." },
   // the whole home from the choices (lenzi, 2026-12-14): Type cover, Recently played A with the hero glass in its
@@ -101,6 +103,17 @@ export const SITE = [
   { path: 'spowk-crop', title: 'Spowk covers in cells', mockup: "How Spowk's covers fill a wide or tall cell: cut round the middle, round their detail, or whole over a blur of themselves." },
   { path: 'spowk-strip', title: 'Spowk strip edge', mockup: "Spowk's strip of Playlists and albums, mosaic A as chosen: its pages wider than the column (cut at its edge), or A's same pattern as wide as the column." },
   { path: 'spowk-fade', title: 'Spowk card fade', mockup: "Spowk's cards' frost from the bottom, softer: as now, on an ease curve, or as the kit home's hero; small squares round from Play." },
+  // the cards' frost lighter to draw (lenzi, 2026-12-19: "lagga tutto"; six blurs, six layers, at every frame of a scroll)
+  { path: 'spowk-frost-cost', title: 'Spowk frost cost', mockup: "Spowk's cards' frost lighter to draw, as close to now as it can: three blurs instead of six, one on its whole mask, or six only on the card that plays; B, one blur, chosen: every Spowk page's." },
+  // the small cells' title on a phone (2026-12-17: beside Play it had 30 to 90 px at 390 px)
+  { path: 'spowk-arrows', title: 'Spowk arrows', mockup: "Spowk's strip arrows, sometimes over a cut card by its Play: beside the section's title, on the row's edges, or only when pointed at." },
+  { path: 'spowk-small-title', title: 'Spowk small titles', mockup: "Spowk's small cells on a phone, their title beside Play cramped: Play in the corner, the title on its own line, or its own line only where it is cramped." },
+  // the album's colours spreading from the Play as an oil stain (lenzi, 2026-12-19: "fate in modo che l'animazione parta
+  // macchia d'olio a partire dal play della card")
+  { path: 'spowk-reveal', title: 'Spowk colour from Play', mockup: "Spowk's album colours spreading from the Play pressed: an oil stain, a stain throwing drops, a slow seep, or the circle of now." },
+  // Playlists and albums on a computer (lenzi, 2026-12-19: "non é che se l'interfaccia deve girare anche su mobile poi su
+  // web dev'essere una striscia orizzontale")
+  { path: 'spowk-desktop', title: 'Spowk on a computer', mockup: "Spowk's Playlists and albums on a wide window: mosaic A going down, a grid beside the hero, or rows that fill; the strip on a phone." },
   { path: 'spowk-fonts', title: 'Spowk title font', mockup: "Spowk's cards' title font, on the strip of Playlists and albums: a warm serif, a technical grotesk, a heavy plain one." },
   { path: 'player-glass', title: 'Player glass', mockup: "Spowk's player bar of Liquid Glass: squarer, the volume in a popup, the knob's light." },
   // the Play in the album's colour (lenzi, 2026-12-15: "fai adattare il pulsante play ecc all'album. Hai presente la

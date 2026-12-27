@@ -1,0 +1,346 @@
+/* Spowk's Playlists and albums on a computer, mockup: the page as the other Spowk mockups, a stage for each proposal,
+   Recently played in it as on the whole home. Below 1024 px of window (LENZI_MEDIA_STRIP_GRID_FROM) every stage is the
+   strip, as now; from it each proposal lays the section its way. Aligned as a table, never staggered. */
+.page {
+  box-sizing: border-box;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 8px 24px 32px;
+}
+
+.lead {
+  max-width: 80ch;
+  margin: 8px 0 16px;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 24px;
+}
+
+.parts .on {
+  background-color: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.proposal {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin-bottom: 56px;
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
+}
+
+.choose {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.note {
+  max-width: 90ch;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* the stage: Spowk's window in small, its surface tinted by the album playing, its accent the album's */
+.stage {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: var(--lenzi-panel-radius);
+  background-color: var(--mat-sys-surface-container-lowest);
+}
+
+.stage-title {
+  margin: 0;
+  font-family: var(--lenzi-font-title);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+/* Recently played, as the whole home: the hero beside the artists and the section, one column under 900 px */
+.featured {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: auto 1fr;
+  gap: 16px;
+}
+
+.hero {
+  grid-row: span 2;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 24px;
+  background-color: color-mix(in srgb, var(--lenzi-album-tint, transparent) 22%, var(--mat-sys-surface-container));
+  --mat-sys-primary: var(--lenzi-album-primary);
+  --mat-sys-on-primary: var(--lenzi-album-on-primary);
+}
+
+.hero-top {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: end;
+  gap: 16px;
+}
+
+.hero-art {
+  width: 112px;
+  border-radius: 12px;
+}
+
+.hero-words {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.eyebrow {
+  font: var(--mat-sys-label-small);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.hero-title {
+  overflow: hidden;
+  font: var(--mat-sys-headline-medium);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.hero-by {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.block {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 20px;
+  background-color: var(--mat-sys-surface-container);
+}
+
+.block-title,
+.shelf-title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.shelf-title {
+  font-family: var(--lenzi-font-title);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.artists {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.artist {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  text-align: center;
+}
+
+.artist-art {
+  width: 100%;
+  max-width: 88px;
+}
+
+.artist-name {
+  max-width: 100%;
+  overflow: hidden;
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.artist-line {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.shelf {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cell {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* the strip (below 1024 px, and Now at every width): mosaic A small, a page of 8 on 5 columns, as the whole home */
+.strip-page {
+  display: grid;
+  flex: none;
+  width: 790px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 140px);
+  grid-template-areas:
+    'a a b c c'
+    'a a d e f'
+    'g g d h h';
+  gap: 10px;
+  scroll-snap-align: start;
+}
+
+.more {
+  justify-self: center;
+}
+
+/* from 1024 px: the section's own grid (the kit strip as a grid, LenziMediaStrip gridFrom) */
+@media (min-width: 1024px) {
+  /* A and C: three bands as wide as the stage, aligned: the hero (its words, its songs beside them), the artists, the
+     section */
+  .stage[data-desktop='down'] .featured,
+  .stage[data-desktop='row'] .featured {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .stage[data-desktop='down'] .hero,
+  .stage[data-desktop='row'] .hero {
+    grid-row: auto;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas:
+      'top songs'
+      'actions songs';
+    column-gap: 24px;
+  }
+
+  .stage[data-desktop='down'] .hero-top,
+  .stage[data-desktop='row'] .hero-top {
+    grid-area: top;
+    align-self: start;
+  }
+
+  .stage[data-desktop='down'] .hero-songs,
+  .stage[data-desktop='row'] .hero-songs {
+    grid-area: songs;
+  }
+
+  .stage[data-desktop='down'] .hero-actions,
+  .stage[data-desktop='row'] .hero-actions {
+    grid-area: actions;
+    align-self: end;
+  }
+
+  /* A: mosaic A's own pattern, 6 columns by 3 rows, a block of 8 under the other */
+  .stage[data-desktop='down'] .strip {
+    --lenzi-media-strip-columns: minmax(0, 1fr);
+    --lenzi-media-strip-gap: 12px;
+  }
+
+  .block-page {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(3, 170px);
+    grid-template-areas:
+      'a a b c c d'
+      'a a b e f d'
+      'g g g e f h';
+    gap: 12px;
+  }
+
+  /* B: square cards, three to a row, where the strip is */
+  .stage[data-desktop='beside'] .strip {
+    --lenzi-media-strip-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* C: square cards, as many as fit in a row, 200 px at least (the page's ROW_CARD), every row full */
+  .stage[data-desktop='row'] .strip {
+    --lenzi-media-strip-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  .square {
+    aspect-ratio: 1;
+  }
+}
+
+@media (max-width: 899px) {
+  .featured {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero {
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 8px 12px 32px;
+  }
+
+  .stage {
+    padding: 12px;
+  }
+
+  .stage-title {
+    font-size: 28px;
+  }
+
+  .hero {
+    padding: 16px;
+  }
+
+  .hero-top {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+
+  .hero-art {
+    width: 88px;
+  }
+
+  .artists {
+    grid-template-columns: repeat(5, 64px);
+    overflow-x: auto;
+  }
+
+  /* the strip keeps A's own pattern on a phone, a page a little narrower than the screen (as the whole home) */
+  .strip-page {
+    width: 86vw;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(5, 112px);
+    grid-template-areas:
+      'a a b'
+      'a a c'
+      'd e e'
+      'f e e'
+      'g g h';
+  }
+}
